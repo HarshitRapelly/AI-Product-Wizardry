@@ -286,3 +286,24 @@ export async function fetchLiveAnnouncements(): Promise<AdminResult<Announcement
     return { ok: false, ...adminErrorMessage(err) };
   }
 }
+
+// ---- Registration approvals (20261130002300) -------------------------------------------------
+export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
+export interface RegistrationApplication {
+  id: number; email: string; full_name: string; mobile: string | null; college: string | null; city: string | null;
+  status: ApplicationStatus; submissions: number; submitted_at: string; updated_at: string; decided_at: string | null;
+  decided_by_email: string | null; decision_note: string | null;
+  /** An account with this email exists (e.g. signed in with Google). */
+  has_account: boolean;
+  /** The email is on the allowed list (it can register). */
+  allowed: boolean;
+  /** A student registration with this email exists. */
+  registered: boolean;
+}
+export interface RegistrationApplicationDetail extends Omit<RegistrationApplication, 'college' | 'city'> {
+  details: Record<string, unknown>;
+}
+export const listRegistrationApplications = () => rpc<RegistrationApplication[]>('admin_list_registration_applications');
+export const getRegistrationApplication = (id: number) => rpc<RegistrationApplicationDetail>('admin_get_registration_application', { p_id: id });
+export const decideRegistrationApplication = (id: number, decision: 'approve' | 'reject', note: string | null = null) =>
+  rpc<ApplicationStatus>('admin_decide_registration_application', { p_id: id, p_decision: decision, p_note: note });

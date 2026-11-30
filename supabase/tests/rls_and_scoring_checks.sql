@@ -24,6 +24,9 @@
 -- =============================================================================
 
 begin;
+-- Since 20261130002300 only listed emails can register; this suite's example students use the owner-only
+-- test switch (transaction-local; it cannot be set through the API).
+select set_config('aiw.registration_allowlist_bypass', 'on', true);
 
 -- 20261125001300: the Module 0 quiz must be PASSED (70%) before its subtopic completes, so the
 -- fixture below submits the correct answers (built from the key, as postgres).
