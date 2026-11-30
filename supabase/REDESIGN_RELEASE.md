@@ -571,15 +571,13 @@ Staging data operation (requested): the admin account that also had student data
 - **Quiz page of a quiz already taken:** the latest result and "Review your answers ↓" sit under the heading (no
   scrolling needed), and "Review Answers" sits next to "Retake quiz"; both open the review and scroll to it.
 
-**Production (status 30 Nov 2026): read-only pre-check done; NOTHING applied** (the production write was blocked
-by the tool's permission check). Pre-check: 0600/1000/1100/1300/1700 present; 34 unedited programme rows; 2
-registrations (both APW + 7 digits); Module 1 released, 1 student with Module 1 progress; 7 quiz attempts;
-the first admin account also has student data; the second admin's new account exists and is REGISTERED AS A STUDENT;
-the old address is not an admin. Order to apply (each: apply, then its read-only verification; stop at the first error):
-1. `20261130001800_programme_calendar_dates.sql`
-2. `20261130001900_student_id_registry.sql`
-3. `20261130002100_student_id_month_format.sql`
-4. `20261130002000_module1_topic1_quizzes.sql`
-5. admin data: clear the first admin account's student data (script outside the repo); the new admin account only after its
-   student registration is cleared (decision pending).
-Then merge the frontend (until then the live site hides new-format IDs: its old check only accepts APW + 7 digits).
+**Production — applied 30 Nov 2026 (user approved the rollout).** Read-only pre-check (prerequisites present; 34
+unedited programme rows; 2 registrations, both APW + 7 digits; 1 account with Module 1 progress; 7 quiz attempts) →
+`20261130001800` → verification all true → `20261130001900` → all true (2 legacy IDs recorded) →
+`20261130002100` → all true → `20261130002000` → all true. Admin data: both admin accounts' student data removed
+(registration, progress, quiz attempts, cohort profile …; logins and profiles kept); the second admin's new account
+added to `private.admin_users`; the old address had no account. Final read-only check: 0 registrations, 2 admins,
+2 old IDs reserved, new-format counter at the start (next student: `APWOF112600001` in Nov 2026), Module 1 starts
+Mon 30 Nov 2026, 80 Module 1 quiz questions, Online lock on.
+Remaining: merge the PR so the live site runs this frontend (until then it hides new-format IDs: its old check only
+accepts APW + 7 digits).
