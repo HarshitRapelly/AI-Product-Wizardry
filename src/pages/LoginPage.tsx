@@ -103,7 +103,7 @@ export const LoginPage: React.FC = () => {
           </span>
         </Link>
         <h2 className="mt-6 text-center font-serif text-3xl font-semibold text-white">
-          Log In to Your Account
+          Login to Your Account
         </h2>
         <p className="mt-2 text-center text-sm text-cream/70">
           New student?{' '}
@@ -237,7 +237,7 @@ export const LoginPage: React.FC = () => {
                 disabled={isSubmitting}
                 className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl shadow-subtle bg-accent hover:bg-accent-hover text-white text-sm font-bold transition-all disabled:opacity-70"
               >
-                <span>{isSubmitting ? 'Verifying...' : 'Sign In to Academy'}</span>
+                <span>{isSubmitting ? 'Verifying...' : 'Login to the Academy'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

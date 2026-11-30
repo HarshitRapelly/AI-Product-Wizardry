@@ -102,10 +102,13 @@ export const LandingPage: React.FC = () => (
           })}
         </svg>
         <ol className="jsteps jmobile" aria-label="Your six-month journey">
-          {JOURNEY.map(({ icon, label }) => (
+          {JOURNEY.map(({ icon, label }, k) => (
             <li key={label} className="jstep" style={{ listStyle: 'none' }}>
               <div className="dot"><Icon name={icon} size={22} /></div>
-              <b>{label}</b>
+              <div className="jtext">
+                <span className="jnum">Step {k + 1}</span>
+                <b>{label}</b>
+              </div>
             </li>
           ))}
         </ol>

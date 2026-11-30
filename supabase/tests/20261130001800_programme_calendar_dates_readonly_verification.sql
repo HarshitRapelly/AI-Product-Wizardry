@@ -1,0 +1,48 @@
+-- Read-only verification of 20261130001800 (run with --read-only). Every boolean must be true.
+with v(seed_key, title, description, category, start_at, kind, module_number) as (values
+  ('programme:orientation', 'Orientation', 'Programme orientation. The programme commences on Mon 30 Nov.', 'other', '2026-11-13 00:00:00+05:30'::timestamptz, 'orientation', null),
+  ('programme:m1:start', 'Module 1 begins: Foundations of Product Management', '5 classes and 10 presentations (2 per class, 1 subtopic each), Mon 30 Nov – Tue 15 Dec. Assignment due Tue 22 Dec.', 'live_session', '2026-11-30 00:00:00+05:30'::timestamptz, 'module_start', 1),
+  ('programme:m1:end', 'Module 1: last class', 'Last class of Foundations of Product Management. Assignment due Tue 22 Dec.', 'live_session', '2026-12-15 00:00:00+05:30'::timestamptz, 'module_end', 1),
+  ('programme:m1:due', 'Module 1 assignment due', 'Foundations of Product Management: written assignment due.', 'assignment_due', '2026-12-22 00:00:00+05:30'::timestamptz, 'assignment_due', 1),
+  ('programme:m2:start', 'Module 2 begins: Market Discovery & Opportunity Assessment', '4 classes and 8 presentations (2 per class, 1 subtopic each), Fri 18 Dec – Tue 5 Jan. Assignment due Tue 12 Jan.', 'live_session', '2026-12-18 00:00:00+05:30'::timestamptz, 'module_start', 2),
+  ('programme:m2:end', 'Module 2: last class', 'Last class of Market Discovery & Opportunity Assessment. Assignment due Tue 12 Jan.', 'live_session', '2027-01-05 00:00:00+05:30'::timestamptz, 'module_end', 2),
+  ('programme:m2:due', 'Module 2 assignment due', 'Market Discovery & Opportunity Assessment: written assignment due.', 'assignment_due', '2027-01-12 00:00:00+05:30'::timestamptz, 'assignment_due', 2),
+  ('programme:m3:start', 'Module 3 begins: Problem Framing: Empathize & Define', '3 classes and 6 presentations (2 per class, 1 subtopic each), Wed 6 Jan – Fri 8 Jan. Assignment due Fri 15 Jan.', 'live_session', '2027-01-06 00:00:00+05:30'::timestamptz, 'module_start', 3),
+  ('programme:m3:end', 'Module 3: last class', 'Last class of Problem Framing: Empathize & Define. Assignment due Fri 15 Jan.', 'live_session', '2027-01-08 00:00:00+05:30'::timestamptz, 'module_end', 3),
+  ('programme:m3:due', 'Module 3 assignment due', 'Problem Framing: Empathize & Define: written assignment due.', 'assignment_due', '2027-01-15 00:00:00+05:30'::timestamptz, 'assignment_due', 3),
+  ('programme:m4:start', 'Module 4 begins: User Research: Methods & Synthesis', '3 classes and 6 presentations (2 per class, 1 subtopic each), Mon 18 Jan – Wed 20 Jan. Assignment due Wed 27 Jan.', 'live_session', '2027-01-18 00:00:00+05:30'::timestamptz, 'module_start', 4),
+  ('programme:m4:end', 'Module 4: last class', 'Last class of User Research: Methods & Synthesis. Assignment due Wed 27 Jan.', 'live_session', '2027-01-20 00:00:00+05:30'::timestamptz, 'module_end', 4),
+  ('programme:m4:due', 'Module 4 assignment due', 'User Research: Methods & Synthesis: written assignment due.', 'assignment_due', '2027-01-27 00:00:00+05:30'::timestamptz, 'assignment_due', 4),
+  ('programme:m5:start', 'Module 5 begins: Ideation & Concept Validation', '4 classes and 8 presentations (2 per class, 1 subtopic each), Fri 22 Jan – Tue 2 Feb. Assignment due Tue 9 Feb.', 'live_session', '2027-01-22 00:00:00+05:30'::timestamptz, 'module_start', 5),
+  ('programme:m5:end', 'Module 5: last class', 'Last class of Ideation & Concept Validation. Assignment due Tue 9 Feb.', 'live_session', '2027-02-02 00:00:00+05:30'::timestamptz, 'module_end', 5),
+  ('programme:m5:due', 'Module 5 assignment due', 'Ideation & Concept Validation: written assignment due.', 'assignment_due', '2027-02-09 00:00:00+05:30'::timestamptz, 'assignment_due', 5),
+  ('programme:m6:start', 'Module 6 begins: Product Definition: From MVP to Roadmap', '4 classes and 8 presentations (2 per class, 1 subtopic each), Fri 5 Feb – Tue 16 Feb. Assignment due Tue 23 Feb.', 'live_session', '2027-02-05 00:00:00+05:30'::timestamptz, 'module_start', 6),
+  ('programme:m6:end', 'Module 6: last class', 'Last class of Product Definition: From MVP to Roadmap. Assignment due Tue 23 Feb.', 'live_session', '2027-02-16 00:00:00+05:30'::timestamptz, 'module_end', 6),
+  ('programme:m6:due', 'Module 6 assignment due', 'Product Definition: From MVP to Roadmap: written assignment due.', 'assignment_due', '2027-02-23 00:00:00+05:30'::timestamptz, 'assignment_due', 6),
+  ('programme:m7:start', 'Module 7 begins: Prototyping & Usability Testing', '4 classes and 8 presentations (2 per class, 1 subtopic each), Fri 19 Feb – Tue 2 Mar. Assignment due Tue 9 Mar.', 'live_session', '2027-02-19 00:00:00+05:30'::timestamptz, 'module_start', 7),
+  ('programme:m7:end', 'Module 7: last class', 'Last class of Prototyping & Usability Testing. Assignment due Tue 9 Mar.', 'live_session', '2027-03-02 00:00:00+05:30'::timestamptz, 'module_end', 7),
+  ('programme:m7:due', 'Module 7 assignment due', 'Prototyping & Usability Testing: written assignment due.', 'assignment_due', '2027-03-09 00:00:00+05:30'::timestamptz, 'assignment_due', 7),
+  ('programme:m8:start', 'Module 8 begins: Execution: Agile Delivery with Engineering', '4 classes and 8 presentations (2 per class, 1 subtopic each), Fri 5 Mar – Tue 16 Mar. Assignment due Tue 23 Mar.', 'live_session', '2027-03-05 00:00:00+05:30'::timestamptz, 'module_start', 8),
+  ('programme:m8:end', 'Module 8: last class', 'Last class of Execution: Agile Delivery with Engineering. Assignment due Tue 23 Mar.', 'live_session', '2027-03-16 00:00:00+05:30'::timestamptz, 'module_end', 8),
+  ('programme:m8:due', 'Module 8 assignment due', 'Execution: Agile Delivery with Engineering: written assignment due.', 'assignment_due', '2027-03-23 00:00:00+05:30'::timestamptz, 'assignment_due', 8),
+  ('programme:m9:start', 'Module 9 begins: Metrics, Analytics & Experimentation', '3 classes and 6 presentations (2 per class, 1 subtopic each), Fri 19 Mar – Fri 26 Mar. Assignment due Fri 2 Apr.', 'live_session', '2027-03-19 00:00:00+05:30'::timestamptz, 'module_start', 9),
+  ('programme:m9:end', 'Module 9: last class', 'Last class of Metrics, Analytics & Experimentation. Assignment due Fri 2 Apr.', 'live_session', '2027-03-26 00:00:00+05:30'::timestamptz, 'module_end', 9),
+  ('programme:m9:due', 'Module 9 assignment due', 'Metrics, Analytics & Experimentation: written assignment due.', 'assignment_due', '2027-04-02 00:00:00+05:30'::timestamptz, 'assignment_due', 9),
+  ('programme:m10:start', 'Module 10 begins: Go-to-Market & Product Lifecycle', '3 classes and 6 presentations (2 per class, 1 subtopic each), Tue 30 Mar – Tue 6 Apr. Assignment due Tue 13 Apr.', 'live_session', '2027-03-30 00:00:00+05:30'::timestamptz, 'module_start', 10),
+  ('programme:m10:end', 'Module 10: last class', 'Last class of Go-to-Market & Product Lifecycle. Assignment due Tue 13 Apr.', 'live_session', '2027-04-06 00:00:00+05:30'::timestamptz, 'module_end', 10),
+  ('programme:m10:due', 'Module 10 assignment due', 'Go-to-Market & Product Lifecycle: written assignment due.', 'assignment_due', '2027-04-13 00:00:00+05:30'::timestamptz, 'assignment_due', 10),
+  ('programme:m11:start', 'Module 11 begins: Product Sense, Case Studies & Capstone', '4 classes and 8 presentations (2 per class, 1 subtopic each), Fri 9 Apr – Tue 20 Apr. Assignment due Fri 23 Apr.', 'live_session', '2027-04-09 00:00:00+05:30'::timestamptz, 'module_start', 11),
+  ('programme:m11:end', 'Module 11: last class', 'Last class of Product Sense, Case Studies & Capstone. Assignment due Fri 23 Apr.', 'live_session', '2027-04-20 00:00:00+05:30'::timestamptz, 'module_end', 11),
+  ('programme:m11:due', 'Module 11 assignment due', 'Product Sense, Case Studies & Capstone: written assignment due.', 'assignment_due', '2027-04-23 00:00:00+05:30'::timestamptz, 'assignment_due', 11)
+)
+select
+  (select count(*) from public.cohort_events where seed_key like 'programme:%') = 34                         as has_34_programme_rows,
+  not exists (select 1 from v left join public.cohort_events e on e.seed_key = v.seed_key where e.id is null) as none_missing,
+  not exists (select 1 from v join public.cohort_events e on e.seed_key = v.seed_key where e.start_at <> v.start_at) as dates_match_sheet,
+  not exists (select 1 from v join public.cohort_events e on e.seed_key = v.seed_key
+               where e.title <> v.title or e.description <> v.description)                               as texts_match_sheet,
+  not exists (select 1 from v join public.cohort_events e on e.seed_key = v.seed_key
+               where e.kind <> v.kind or e.category <> v.category or e.module_number is distinct from v.module_number) as kinds_unchanged,
+  (select to_char(start_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') from public.cohort_events where seed_key = 'programme:m1:start') = '2026-11-30' as commences_30_nov,
+  (select to_char(start_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') from public.cohort_events where seed_key = 'programme:m11:due') = '2027-04-23'  as last_due_23_apr,
+  (select count(*) from public.cohort_events where seed_key is null)                                         as admin_created_events_count;

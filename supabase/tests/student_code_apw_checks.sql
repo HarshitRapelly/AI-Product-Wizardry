@@ -4,6 +4,8 @@
 -- and is ROLLED BACK; nothing is persisted. Ends with the notice
 -- "ALL APW STUDENT CODE CHECKS PASSED". (student_code_checks.sql describes the earlier
 -- AIW-YYYY-NNNNNN format of 20261121000300 and applies to databases without 0700.)
+-- Applies to databases WITHOUT 20261130001900, which replaces this generator with the permanent
+-- APWOF26001 allocator: there, run student_id_registry_checks.sql instead.
 -- =============================================================================
 
 begin;

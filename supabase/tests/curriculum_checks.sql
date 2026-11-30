@@ -225,8 +225,9 @@ begin
     raise exception 'FAIL: setup checklist wrong';
   end if;
 
-  -- Quiz block inside Plagiarism (and nowhere else), with the reviewer guidance
-  if (select count(*) from public.course_subtopics s, jsonb_array_elements(s.body) b where b->>'type' = 'quiz') <> 1
+  -- Quiz block inside Plagiarism (and nowhere else in Module 0), with the reviewer guidance
+  -- (Module 1 lessons have their own quizzes since 20261130002000: module1_quiz_checks.sql)
+  if (select count(*) from public.course_subtopics s, jsonb_array_elements(s.body) b where s.module_id = 1 and b->>'type' = 'quiz') <> 1
      or not exists (select 1 from public.course_subtopics s, jsonb_array_elements(s.body) b
                      where s.id = 'l0-plagiarism' and b->>'type' = 'quiz' and b->>'quiz_id' = 'l0-plagiarism-quiz'
                        and b->>'post_submission_note' = 'If you got 7 or more right, you passed and are ready for the assignments. If you got fewer, re-read the ground rules above and try again before you start Module 1.'
@@ -264,7 +265,8 @@ begin
   end if;
 
   -- Existing quizzes keep their pass marks
-  select string_agg(quiz_id || '=' || pass_mark, ',' order by quiz_id) into v from private.quiz_definitions where quiz_id <> 'l0-plagiarism-quiz';
+  select string_agg(quiz_id || '=' || pass_mark, ',' order by quiz_id) into v from private.quiz_definitions where quiz_id <> 'l0-plagiarism-quiz'
+     and quiz_id not like 'm1-%-quiz';   -- Module 1 quizzes (20261130002000): module1_quiz_checks.sql
   if v is distinct from 'foundations-practice-quiz=80,l0-topic-1-quiz=66,l0-topic-2-quiz=66,l0-topic-3-quiz=66,l0-topic-4-quiz=66,topic-1-quiz=66,topic-2-quiz=66,topic-3-quiz=66,topic-4-quiz=66' then
     raise exception 'FAIL: existing quiz pass marks changed: %', v;
   end if;

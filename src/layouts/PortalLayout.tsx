@@ -113,6 +113,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
   const [sideOpen, setSideOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
   const [palOpen, setPalOpen] = useState(false);
+  const [prepNote, setPrepNote] = useState(false);
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const location = useLocation();
   const navigate = useNavigate();
@@ -144,7 +145,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
 
   // Page title, close menus on navigation.
   useEffect(() => { document.title = title ? `${title} · ${BRAND.name}` : BRAND.name; }, [title]);
-  useEffect(() => { setSideOpen(false); setCalOpen(false); setPalOpen(false); }, [location.pathname]);
+  useEffect(() => { setSideOpen(false); setCalOpen(false); setPalOpen(false); setPrepNote(false); }, [location.pathname]);
 
   // Ctrl/⌘ K opens search; Escape closes open menus.
   const onKey = useCallback((e: KeyboardEvent) => {
@@ -184,6 +185,21 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
                 {!!n.badge && <span className="badge" aria-label={`${n.badge} upcoming`}>{n.badge}</span>}
               </NavLink>
             ))}
+            {/* Locked for every student for now: shown, not navigable. */}
+            <span
+              className="nav-locked"
+              role="link"
+              aria-disabled="true"
+              tabIndex={0}
+              title="Product interview preparation · Locked. It opens later in the programme."
+              data-testid="nav-interview-prep"
+              onClick={() => setPrepNote((v) => !v)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPrepNote((v) => !v); } }}
+            >
+              <Icon name="target" /> <span className="nl">Product interview preparation</span>
+              <Icon name="lock" size={14} className="nav-lock" />
+              {prepNote && <small className="nav-locked-note" role="status">Locked. It opens later in the programme.</small>}
+            </span>
             <span style={{ flex: 1 }} />
             <Link to="/contact" className="support-link" title={collapsed ? 'Support' : undefined}>
               <Icon name="shield" /> <span className="nl">Support</span><small>Questions & concerns</small>

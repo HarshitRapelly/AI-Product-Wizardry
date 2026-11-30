@@ -203,8 +203,11 @@ values
 on conflict (id) do update
   set module_id = excluded.module_id, topic_number = excluded.topic_number, topic_title = excluded.topic_title,
       position = excluded.position, title = excluded.title, summary = excluded.summary,
-      reading_minutes = excluded.reading_minutes, body = excluded.body,
-      acknowledgment_text = excluded.acknowledgment_text, quiz_id = excluded.quiz_id,
+      reading_minutes = excluded.reading_minutes,
+      -- keep a quiz added later (20261130002000): its block stays at the end, quiz_id stays set
+      body = excluded.body || coalesce((select jsonb_agg(b) from jsonb_array_elements(public.course_subtopics.body) b
+                                         where b ->> 'type' = 'quiz'), '[]'::jsonb),
+      acknowledgment_text = excluded.acknowledgment_text, quiz_id = coalesce(excluded.quiz_id, public.course_subtopics.quiz_id),
       source_document_path = excluded.source_document_path, source_document_name = excluded.source_document_name,
       source_document_sha256 = excluded.source_document_sha256;
 
@@ -228,7 +231,7 @@ begin
   for r in select * from (values {', '.join(checks)}) as t(id, pos, slides, links) loop
     if not exists (
       select 1 from public.course_subtopics s
-       where s.id = r.id and s.module_id = {module_id} and s.topic_number = {topic} and s.position = r.pos and s.quiz_id is null
+       where s.id = r.id and s.module_id = {module_id} and s.topic_number = {topic} and s.position = r.pos
          and s.body -> 0 ->> 'type' = 'slides'
          and jsonb_array_length(s.body -> 0 -> 'slides') = r.slides
          and coalesce((select jsonb_array_length(b -> 'items') from jsonb_array_elements(s.body) b where b ->> 'type' = 'links'), 0) = r.links) then

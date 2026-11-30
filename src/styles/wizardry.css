@@ -1285,3 +1285,50 @@
 @keyframes jmHalo{0%,100%{box-shadow:0 0 0 7px rgba(242,179,61,.14)}50%{box-shadow:0 0 0 10px rgba(242,179,61,.24)}}
 @media (prefers-reduced-motion: reduce){.aiw .jm.cur,.aiw .jm.open{animation:none}}
 @media(max-width:620px){.aiw .jm{width:24px;height:24px;font-size:11px}.aiw .jm.cur,.aiw .jm.open{box-shadow:0 0 0 5px rgba(242,179,61,.17)}}
+
+/* ---- Round 7 ---------------------------------------------------------------- */
+/* Sidebar: "Product interview preparation" (locked for everyone for now) */
+.aiw .side nav .nav-locked{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;color:rgba(250,247,242,.5);font-weight:500;font-size:14.5px;line-height:1.3;cursor:not-allowed;position:relative;transition:.2s}
+.aiw .side nav .nav-locked svg{width:19px;height:19px;flex:none}
+.aiw .side nav .nav-locked .nl{flex:1;min-width:0;white-space:normal;max-width:none}
+.aiw .side nav .nav-locked .nav-lock{width:14px;height:14px;color:var(--sun);opacity:.85}
+.aiw .side nav .nav-locked:hover{background:rgba(255,255,255,.04)}
+.aiw .side nav .nav-locked:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.aiw .side nav .nav-locked-note{width:100%;padding-left:31px;margin-top:-6px;font-size:11.5px;color:rgba(250,247,242,.62)}
+@media(min-width:981px){
+  .aiw .lms.collapsed .side nav .nav-locked{gap:0;justify-content:center;padding:11px 0}
+  .aiw .lms.collapsed .side nav .nav-locked .nl,.aiw .lms.collapsed .side nav .nav-locked-note{display:none}
+  .aiw .lms.collapsed .side nav .nav-locked .nav-lock{position:absolute;top:5px;right:12px;width:11px;height:11px}
+}
+
+/* Home, phone width: the journey as one neat vertical timeline (a flowing dashed line between the steps) */
+@media(max-width:760px){
+.aiw .jmobile{display:flex;flex-direction:column;gap:0;max-width:300px;margin:30px auto 0;padding:0}
+.aiw .jmobile .jstep{position:relative;display:flex;align-items:center;gap:18px;text-align:left;padding-bottom:30px}
+.aiw .jmobile .jstep:last-child{padding-bottom:0}
+.aiw .jmobile .jstep .dot{margin:0;flex:none;position:relative;z-index:1}
+.aiw .jmobile .jstep:last-child .dot{background:var(--orange);border-color:var(--sun);color:#fff}
+.aiw .jmobile .jtext{display:flex;flex-direction:column;gap:2px;min-width:0}
+.aiw .jmobile .jnum{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sun)}
+.aiw .jmobile .jstep b{font-size:16px}
+/* connector: from under this icon to the top of the next one */
+.aiw .jmobile .jstep:not(:last-child)::before{content:"";position:absolute;left:26px;top:60px;bottom:6px;width:3px;border-radius:2px;
+  background:linear-gradient(#F2B33D 55%,transparent 0) 0 0/3px 12px repeat-y;animation:jflow 1.4s linear infinite}
+/* small arrowhead at the end of each connector */
+.aiw .jmobile .jstep:not(:last-child)::after{content:"";position:absolute;left:23px;bottom:6px;width:8px;height:8px;
+  border-right:2.5px solid #F2B33D;border-bottom:2.5px solid #F2B33D;transform:rotate(45deg)}
+}
+@keyframes jflow{to{background-position:0 12px}}
+@media (prefers-reduced-motion: reduce){.aiw .jmobile .jstep::before{animation:none}}
+
+/* Cohort: a card opens as a dialog that zooms out of the card that was clicked */
+.aiw .cohort-grid .cohort-card{position:relative;cursor:pointer}
+.aiw .cohort-grid .cohort-card:hover{border-color:var(--hat)}
+.aiw .cohort-card .cc-open{all:unset;cursor:pointer}
+.aiw .cohort-card .cc-open::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.aiw .cohort-card .cc-open:focus-visible::after{outline:3px solid var(--sun);outline-offset:2px}
+.aiw .cohort-card .cc-more,.aiw .cohort-card .cc-link{position:relative;z-index:1}
+.aiw .modal.prof.zoom{animation:cardZoom .42s cubic-bezier(.2,.9,.25,1) both;text-align:center}
+@keyframes cardZoom{from{opacity:.35;transform:translate(var(--zx,0px),var(--zy,0px)) scale(var(--zs,.6))}to{opacity:1;transform:none}}
+.aiw .modal-bg.zoombg{animation:fade .3s}
+@media (prefers-reduced-motion: reduce){.aiw .modal.prof.zoom{animation:fade .2s}}

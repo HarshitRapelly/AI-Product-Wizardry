@@ -39,7 +39,10 @@ insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, c
 insert into public.student_registrations (user_id, date_of_birth, city, college, degree, branch, year_of_study,
   graduation_year, preferred_slot, main_device, agreed_to_code_of_conduct, registration_source, mobile_number, learning_mode)
 values ('00000000-0000-4000-8000-0000000018a4', '2003-03-03', 'Pune', 'COEP', 'BCA', 'Apps', '3rd year', 2027,
-  'Weekend mornings', 'Desktop', true, 'completion', '9000000184', 'online');
+  'Weekend mornings', 'Desktop', true, 'completion', '9000000184', 'offline');
+-- Since 20261130001900 no new registration row can be Online (no ID is issued for it), so an existing
+-- (pre-0200) Online student is reproduced as the owner: registered, then marked Online.
+update public.student_registrations set learning_mode = 'online' where user_id = '00000000-0000-4000-8000-0000000018a4';
 update public.profiles set learning_mode = 'online' where id = '00000000-0000-4000-8000-0000000018a4';
 
 -- ===========================================================================

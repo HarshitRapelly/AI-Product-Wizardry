@@ -1,11 +1,13 @@
 import { supabase } from '../lib/supabase';
+import { isStudentCode } from '../lib/studentCode';
 
 /**
  * Portal data added by the redesign:
  *  - public.cohort_events            published cohort events (migration 20261121000500), read-only for students
  *  - public.cohort_profiles          own cohort profile (migration 20261121000400), RLS: own row only
  *  - public.list_cohort_profiles()   directory of profiles students chose to share (no ids, emails or phones)
- *  - public.my_student_code()        the caller's permanent Student ID, APW + 7 digits (migrations 0300 + 0700)
+ *  - public.my_student_code()        the caller's permanent Student ID: APWOF112600001 format (20261130002100),
+ *                                     earlier formats (APWOF26001, APW + 7 digits) are kept
  *
  * Every call returns a typed result; "unavailable" means the migration is not applied yet,
  * which the UI shows as a neutral "not available yet" state, never as an empty success.
@@ -185,7 +187,7 @@ export function fetchMyStudentCode(): Promise<PortalResult<string | null>> {
   return guard(async () => {
     const { data, error } = await supabase!.rpc('my_student_code');
     if (error) return mapError(error);
-    return { ok: true, value: typeof data === 'string' && /^APW\d{7}$/.test(data) ? data : null };
+    return { ok: true, value: isStudentCode(data) ? data : null };
   });
 }
 
