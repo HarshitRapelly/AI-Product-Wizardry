@@ -387,7 +387,7 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
         <ul className="mt-4 space-y-1.5 text-[15px] text-secondary list-disc pl-5">
           {(online
             ? ['Live online sessions + recordings', 'Online jury presentations', 'Score above 70% for the certificate']
-            : ['In-person sessions, team build days', 'In-person jury presentations', '80% attendance + 80% content needed']
+            : ['In-person sessions, team build days', 'In-person jury presentations', '80% attendance + 80% content completion']
           ).map((t) => (
             <li key={t}>{t}</li>
           ))}
