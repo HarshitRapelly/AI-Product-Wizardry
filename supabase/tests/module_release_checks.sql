@@ -14,6 +14,9 @@
 -- =============================================================================
 
 begin;
+-- Since 20261130002300 only listed emails can register; this suite's example students use the owner-only
+-- test switch (transaction-local; it cannot be set through the API).
+select set_config('aiw.registration_allowlist_bypass', 'on', true);
 
 -- Default state for this test (the migration seeds exactly this; rolled back at the end)
 update public.curriculum_module_releases set released = (module_id = 1);

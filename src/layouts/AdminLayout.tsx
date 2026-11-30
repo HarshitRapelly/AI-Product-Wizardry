@@ -15,6 +15,7 @@ interface NavItem { name: string; path: string; icon: IconName; end?: boolean }
 export const ADMIN_NAV: NavItem[] = [
   { name: 'Overview', path: '/admin', icon: 'home', end: true },
   { name: 'Students', path: '/admin/students', icon: 'users' },
+  { name: 'Registration approvals', path: '/admin/registrations', icon: 'check' },
   { name: 'Modules & access', path: '/admin/modules', icon: 'lock' },
   { name: 'Calendar & sessions', path: '/admin/calendar', icon: 'cal' },
   { name: 'Announcements', path: '/admin/announcements', icon: 'msg' },

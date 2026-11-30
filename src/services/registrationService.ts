@@ -103,7 +103,8 @@ export async function fetchMyRegistrationDetails(userId: string): Promise<MyRegi
 
 export type CompleteRegistrationResult =
   | { ok: true; status: 'saved' | 'already_registered' }
-  | { ok: false; field: RegistrationField | null; message: string };
+  /** notAllowed: this email is not on the batch's list (20261130002300) — the page sends an application instead. */
+  | { ok: false; field: RegistrationField | null; message: string; notAllowed?: boolean };
 
 /** Saves the registration for the CURRENTLY signed-in student (no user id is sent). */
 export async function completeMyRegistration(payload: RegistrationPayload): Promise<CompleteRegistrationResult> {
@@ -113,6 +114,9 @@ export async function completeMyRegistration(payload: RegistrationPayload): Prom
     if (error) {
       const field = fieldFromServerError(error.message ?? '');
       if (field) return { ok: false, field, message: 'Please check this field.' };
+      if (/registration_not_allowed/.test(error.message ?? '')) {
+        return { ok: false, field: null, message: NOT_ON_LIST_MESSAGE, notAllowed: true };
+      }
       if (error.code === '42501' || /not_authenticated|jwt/i.test(error.message ?? '')) {
         return { ok: false, field: null, message: 'Your session has expired. Please sign in again to finish registering.' };
       }
@@ -161,5 +165,62 @@ export async function isEmailRegistered(email: string): Promise<boolean | null> 
     return data;
   } catch {
     return null;
+  }
+}
+
+/** Shown when a registration email is not on the batch's list (20261130002300). */
+export const NOT_ON_LIST_MESSAGE =
+  'This email is not registered for this batch, so your account cannot be created. We have saved your details as a registration application.';
+
+/**
+ * Final step of the registration form: may this email register? (20261130002300, rate-limited.)
+ *   true  – on the batch's list: register as usual
+ *   false – not on the list: send an application instead (no account, no verification email)
+ *   null  – not checked (busy, limit, network…): register as usual; the database still refuses an email
+ *           that is not on the list, and the person is offered the application after signing in.
+ */
+export async function isRegistrationEmailAllowed(email: string): Promise<boolean | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('registration_email_allowed', { p_email: email.trim().toLowerCase() });
+    if (error || typeof data !== 'boolean') return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export type RegistrationApplicationResult =
+  | { ok: true; status: 'pending' | 'allowed' }
+  | { ok: false; field: RegistrationField | null; message: string };
+
+/**
+ * Saves the registration details of an email that is not on the list as an application for the admins to
+ * approve or reject (never the password — the payload never contains it). 'allowed' = the email is on the
+ * list after all (register as usual).
+ */
+export async function submitRegistrationApplication(email: string, payload: RegistrationPayload): Promise<RegistrationApplicationResult> {
+  if (!supabase) return { ok: false, field: null, message: supabaseConfigError ?? 'Supabase is not configured.' };
+  try {
+    const { data, error } = await supabase.rpc('submit_registration_application', {
+      p_email: email.trim().toLowerCase(), p_registration: payload,
+    });
+    if (error) {
+      const field = fieldFromServerError(error.message ?? '');
+      if (field) return { ok: false, field, message: 'Please check this field.' };
+      if (/rate_limited/.test(error.message ?? '')) {
+        return { ok: false, field: null, message: 'Too many registrations are being sent right now. Please try again in a few minutes.' };
+      }
+      if (/failed to fetch|network|load failed/i.test(error.message ?? '')) {
+        return { ok: false, field: null, message: "Couldn't reach the server. Check your connection and try again." };
+      }
+      return { ok: false, field: null, message: "We couldn't send your registration. Please try again." };
+    }
+    if (data !== 'pending' && data !== 'allowed') {
+      return { ok: false, field: null, message: "We couldn't send your registration. Please try again." };
+    }
+    return { ok: true, status: data };
+  } catch {
+    return { ok: false, field: null, message: "Couldn't reach the server. Check your connection and try again." };
   }
 }

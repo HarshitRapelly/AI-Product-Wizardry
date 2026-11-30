@@ -26,7 +26,6 @@ import { OfflineModule1 } from './pages/offline/OfflineModule1';
 import { QuizSessionPage } from './pages/shared/QuizSessionPage';
 import { ModuleLockGate } from './components/curriculum/ModuleLockGate';
 import { ProfilePage } from './pages/shared/ProfilePage';
-import { AssignmentsPage } from './pages/shared/AssignmentsPage';
 import { GradesPage } from './pages/shared/GradesPage';
 import { DashboardPage } from './pages/shared/DashboardPage';
 import { CalendarPage } from './pages/shared/CalendarPage';
@@ -61,6 +60,8 @@ const AdminQuizzesPage = React.lazy(() => import('./pages/admin/AdminQuizzesPage
 const AdminEnquiriesPage = React.lazy(() => import('./pages/admin/AdminEnquiriesPage'));
 const AdminLeadsPage = React.lazy(() => import('./pages/admin/AdminLeadsPage'));
 const AdminAuditPage = React.lazy(() => import('./pages/admin/AdminAuditPage'));
+const AdminRegistrationsPage = React.lazy(() => import('./pages/admin/AdminRegistrationsPage'));
+const AdminRegistrationDetailPage = React.lazy(() => import('./pages/admin/AdminRegistrationDetailPage'));
 
 const AdminRoute: React.FC<{ page: React.LazyExoticComponent<React.ComponentType> }> = ({ page: Page }) => (
   <AdminGuard>
@@ -182,11 +183,7 @@ export function App() {
           <Route path="/offline/classes" element={<Navigate to="/offline/calendar" replace />} />
           <Route
             path="/offline/assignments"
-            element={
-              <PortalModeGuard requiredMode="offline">
-                <AssignmentsPage mode="offline" />
-              </PortalModeGuard>
-            }
+            element={<Navigate to="/offline/dashboard" replace />}  /* Assignments is locked for everyone for now */
           />
           {/* "View Score": review of one submitted quiz attempt (own attempts only) */}
           <Route
@@ -244,6 +241,8 @@ export function App() {
           <Route path="/admin" element={<AdminRoute page={AdminOverviewPage} />} />
           <Route path="/admin/students" element={<AdminRoute page={AdminStudentsPage} />} />
           <Route path="/admin/students/:userId" element={<AdminRoute page={AdminStudentDetailPage} />} />
+          <Route path="/admin/registrations" element={<AdminRoute page={AdminRegistrationsPage} />} />
+          <Route path="/admin/registrations/:applicationId" element={<AdminRoute page={AdminRegistrationDetailPage} />} />
           <Route path="/admin/modules" element={<AdminRoute page={AdminModulesPage} />} />
           <Route path="/admin/calendar" element={<AdminRoute page={AdminCalendarPage} />} />
           <Route path="/admin/announcements" element={<AdminRoute page={AdminAnnouncementsPage} />} />

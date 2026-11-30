@@ -26,6 +26,9 @@
 -- =============================================================================
 
 begin;
+-- Since 20261130002300 only listed emails can register; this suite's example students use the owner-only
+-- test switch (transaction-local; it cannot be set through the API).
+select set_config('aiw.registration_allowlist_bypass', 'on', true);
 
 -- Helpers (temporary: they vanish with the transaction)
 create function pg_temp.mkuser(p_id uuid, p_email text) returns void language sql as $$

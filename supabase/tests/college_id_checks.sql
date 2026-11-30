@@ -15,6 +15,9 @@
 -- =============================================================================
 
 begin;
+-- Since 20261130002300 only listed emails can register; this suite's example students use the owner-only
+-- test switch (transaction-local; it cannot be set through the API).
+select set_config('aiw.registration_allowlist_bypass', 'on', true);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 select ('00000000-0000-4000-8000-0000000012' || n)::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',

@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, Eye, EyeOff, Mail, AlertCircle, ChevronLeft, ChevronRight, Check, Globe, MapPin, LogOut, Lock } from 'lucide-react';
+import { Sparkles, Eye, EyeOff, Mail, AlertCircle, ChevronLeft, ChevronRight, Check, Globe, MapPin, LogOut, Lock, Clock } from 'lucide-react';
 import { signUpWithEmail, resendSignupConfirmation, updatePassword } from '../services/authService';
-import { completeMyRegistration, isEmailRegistered } from '../services/registrationService';
+import {
+  NOT_ON_LIST_MESSAGE, completeMyRegistration, isEmailRegistered, isRegistrationEmailAllowed, submitRegistrationApplication,
+} from '../services/registrationService';
+import type { RegistrationPayload } from '../lib/registrationDetails';
 import { useAuth } from '../context/AuthContext';
 import {
   DEGREE_OPTIONS,
@@ -184,6 +187,10 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
 
   // "Check your email" state after a successful sign-up
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  // Signed-in form: "Use a different email" (signs out, then the empty registration form).
+  const [changingEmail, setChangingEmail] = useState(false);
+  // Email not on the batch's list: details sent as an application (thank-you page, "pending").
+  const [applicationEmail, setApplicationEmail] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendStatus, setResendStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [isResending, setIsResending] = useState(false);
@@ -241,6 +248,12 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
     const registration = toRegistrationPayload(form); // never contains the password
     setIsSubmitting(true);
 
+    // Only students on this batch's list can register (20261130002300). Anyone else: their details are sent
+    // as an application — no account is created and no verification email is sent — and they see the
+    // thank-you page. (If the check cannot run, registration continues; the database still refuses.)
+    const regEmail = completing ? (form.email || signedInEmail) : form.email;
+    if ((await isRegistrationEmailAllowed(regEmail)) === false && (await sendApplication(regEmail, registration))) return;
+
     if (!completing) {
       // New account: the password goes only to Supabase Auth (which hashes it);
       // confirmPassword never leaves the browser.
@@ -273,6 +286,7 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
 
     // Completing registration for the signed-in student (server uses their own account id).
     const saved = await completeMyRegistration(registration);
+    if (!saved.ok && saved.notAllowed && (await sendApplication(regEmail, registration))) return;
     if (!saved.ok) {
       setIsSubmitting(false);
       if (saved.field) {
@@ -299,6 +313,46 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
     }
     await refreshStudent(); // registered → the route moves the student to their next step
     setIsSubmitting(false);
+  };
+
+  /**
+   * Email not on the list: save the details as an application, show the "not registered" message, then the
+   * thank-you page. Returns false only when the email turned out to be on the list (register as usual).
+   */
+  const sendApplication = async (email: string, registration: RegistrationPayload): Promise<boolean> => {
+    const app = await submitRegistrationApplication(email, registration);
+    if (app.ok && app.status === 'allowed') return false;
+    if (!app.ok) {
+      setIsSubmitting(false);
+      if (app.field) {
+        setErrors({ [app.field]: app.message });
+        setStep(FIELD_STEP[app.field]);
+      } else {
+        setFormError({ kind: 'message', text: app.message });
+      }
+      return true;
+    }
+    setForm((f) => ({ ...f, password: '', confirmPassword: '' }));
+    setFormError({ kind: 'message', text: NOT_ON_LIST_MESSAGE });
+    window.setTimeout(() => {
+      setFormError(null);
+      setIsSubmitting(false);
+      setApplicationEmail(email);
+      window.scrollTo?.({ top: 0, behavior: 'smooth' });
+    }, 2500);
+    return true;
+  };
+
+  /** The sign-in email belongs to the account: to use another one, sign out and start the form again. */
+  const switchToDifferentEmail = async () => {
+    await signOut();
+    setChangingEmail(false);
+    setErrors({});
+    setFormError(null);
+    setEmailTaken(false);
+    setForm(EMPTY_REGISTRATION_FORM);
+    setStep(0);
+    window.setTimeout(() => document.getElementById('reg-email')?.focus(), 300);
   };
 
   const handleResend = async () => {
@@ -455,6 +509,34 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
               <ProgressSteps current={STEPS.length} />
               <div className="mt-10">{view === 'enroll' ? <EnrollmentPanel /> : <EnrollmentConfirmed />}</div>
             </>
+          ) : applicationEmail ? (
+            /* Email not on the batch's list: details sent as an application (20261130002300) */
+            <div className="text-center space-y-5 max-w-md mx-auto" role="status" data-testid="registration-pending">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center">
+                <Clock className="w-7 h-7 text-amber-600" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="font-serif text-2xl font-semibold text-text">Thank you for filling in your details</h2>
+                <p>
+                  <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-800">
+                    Registration application pending
+                  </span>
+                </p>
+                <p className="text-sm text-text-muted leading-relaxed">
+                  <span className="font-semibold text-text break-all">{applicationEmail}</span> is not on the list of students
+                  for this batch, so no account was created. Your details have been sent to the program team for review.
+                </p>
+                <p className="text-sm text-text-muted leading-relaxed">
+                  Once your application is approved, {completing ? 'sign in again with this account' : 'register again with this same email'} to
+                  create your account.
+                </p>
+              </div>
+              <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-center gap-3 text-sm">
+                <Link to="/" state={SHOW_HOME_STATE} className="font-semibold text-accent hover:underline">Back to home</Link>
+                <span className="hidden sm:inline text-border-strong">·</span>
+                <Link to="/contact" className="font-semibold text-text-muted hover:text-text">Contact the program team</Link>
+              </div>
+            </div>
           ) : confirmationEmail ? (
             /* Email verification notice (shown after a successful sign-up) */
             <div className="text-center space-y-5 max-w-md mx-auto" role="status">
@@ -552,7 +634,32 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
                           <Link to="/login" className="font-semibold underline">Go to Login</Link>
                         </span>
                       ) : undefined)}
-                      hint={completing ? 'This is your sign-in email and cannot be changed here.' : undefined}>
+                      hint={completing ? (
+                        changingEmail ? (
+                          <span className="block rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-xs text-secondary" data-testid="change-email-confirm">
+                            To register with a different email, we&apos;ll sign you out of this account. Then enter the other email
+                            here (or continue with Google using that account).
+                            <span className="mt-2 flex flex-wrap gap-2">
+                              <button type="button" onClick={() => void switchToDifferentEmail()}
+                                className="px-3 py-1.5 rounded-lg bg-primary text-white font-semibold" data-testid="change-email-go">
+                                Sign out and change email
+                              </button>
+                              <button type="button" onClick={() => setChangingEmail(false)}
+                                className="px-3 py-1.5 rounded-lg border border-border font-semibold text-secondary">
+                                Keep this email
+                              </button>
+                            </span>
+                          </span>
+                        ) : (
+                          <span>
+                            You signed in with this email.{' '}
+                            <button type="button" onClick={() => setChangingEmail(true)}
+                              className="font-semibold text-accent underline underline-offset-2 hover:text-primary" data-testid="change-email">
+                              Use a different email
+                            </button>
+                          </span>
+                        )
+                      ) : undefined}>
                       <input id="reg-email" type="email" autoComplete="email" value={form.email} readOnly={completing} disabled={completing}
                         aria-required={!completing || undefined}
                         onChange={(e) => { setEmailTaken(false); set('email')(e.target.value); }}

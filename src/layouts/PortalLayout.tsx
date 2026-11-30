@@ -20,6 +20,12 @@ interface PortalLayoutProps {
   title?: string;
 }
 
+/** Sidebar entries that are locked for every student for now (shown at the bottom, not navigable). */
+const LOCKED_NAV: { name: string; icon: IconName; testId: string }[] = [
+  { name: 'Product interview preparation', icon: 'target', testId: 'nav-interview-prep' },
+  { name: 'Assignments', icon: 'clip', testId: 'nav-assignments' },
+];
+
 interface NavItem { name: string; path: string; icon: IconName; end?: boolean; badge?: number }
 
 
@@ -113,7 +119,8 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
   const [sideOpen, setSideOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
   const [palOpen, setPalOpen] = useState(false);
-  const [prepNote, setPrepNote] = useState(false);
+  /** Which locked sidebar entry shows its "Locked" note (tapped). */
+  const [lockedNote, setLockedNote] = useState<string | null>(null);
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const location = useLocation();
   const navigate = useNavigate();
@@ -129,7 +136,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
     { name: 'Home', path: `${prefix}/dashboard`, icon: 'home', end: true },
     { name: 'Modules', path: `${prefix}/modules`, icon: 'book' },
     { name: 'Calendar', path: `${prefix}/calendar`, icon: 'cal' },
-    { name: 'Assignments', path: `${prefix}/assignments`, icon: 'clip' },
     { name: 'Grades', path: `${prefix}/grades`, icon: 'chart' },
     { name: 'Live sessions', path: `${prefix}/live-sessions`, icon: 'video', badge: sessions.confirmedUpcoming },
     { name: 'Cohort', path: `${prefix}/cohort`, icon: 'users' },
@@ -145,7 +151,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
 
   // Page title, close menus on navigation.
   useEffect(() => { document.title = title ? `${title} · ${BRAND.name}` : BRAND.name; }, [title]);
-  useEffect(() => { setSideOpen(false); setCalOpen(false); setPalOpen(false); setPrepNote(false); }, [location.pathname]);
+  useEffect(() => { setSideOpen(false); setCalOpen(false); setPalOpen(false); setLockedNote(null); }, [location.pathname]);
 
   // Ctrl/⌘ K opens search; Escape closes open menus.
   const onKey = useCallback((e: KeyboardEvent) => {
@@ -185,21 +191,24 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
                 {!!n.badge && <span className="badge" aria-label={`${n.badge} upcoming`}>{n.badge}</span>}
               </NavLink>
             ))}
-            {/* Locked for every student for now: shown, not navigable. */}
-            <span
-              className="nav-locked"
-              role="link"
-              aria-disabled="true"
-              tabIndex={0}
-              title="Product interview preparation · Locked. It opens later in the programme."
-              data-testid="nav-interview-prep"
-              onClick={() => setPrepNote((v) => !v)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPrepNote((v) => !v); } }}
-            >
-              <Icon name="target" /> <span className="nl">Product interview preparation</span>
-              <Icon name="lock" size={14} className="nav-lock" />
-              {prepNote && <small className="nav-locked-note" role="status">Locked. It opens later in the programme.</small>}
-            </span>
+            {/* Locked for every student for now: shown at the bottom of the list, not navigable. */}
+            {LOCKED_NAV.map((l) => (
+              <span
+                key={l.name}
+                className="nav-locked"
+                role="link"
+                aria-disabled="true"
+                tabIndex={0}
+                title={`${l.name} · Locked. It opens later in the programme.`}
+                data-testid={l.testId}
+                onClick={() => setLockedNote((v) => (v === l.name ? null : l.name))}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLockedNote((v) => (v === l.name ? null : l.name)); } }}
+              >
+                <Icon name={l.icon} /> <span className="nl">{l.name}</span>
+                <Icon name="lock" size={14} className="nav-lock" />
+                {lockedNote === l.name && <small className="nav-locked-note" role="status">Locked. It opens later in the programme.</small>}
+              </span>
+            ))}
             <span style={{ flex: 1 }} />
             <Link to="/contact" className="support-link" title={collapsed ? 'Support' : undefined}>
               <Icon name="shield" /> <span className="nl">Support</span><small>Questions & concerns</small>

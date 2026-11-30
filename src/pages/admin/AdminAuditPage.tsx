@@ -221,6 +221,16 @@ function describe(e: AuditEntry, quizzes: QuizLookup): Summary {
       const label = (v: unknown) => { const s = str(v); return s ? ENQUIRY_STATUS[s] ?? s : '—'; };
       return { text: `${id === null ? 'Enquiry' : `Enquiry #${id}`}: ${label(d.before)} → ${label(d.after)}`, known: true };
     }
+    case 'registration_approve':
+    case 'registration_reject': {
+      const who = str(d.name) ?? str(d.email) ?? 'an applicant';
+      const email = str(d.email);
+      return {
+        text: `${e.action === 'registration_approve' ? 'Approved' : 'Rejected'} the registration application of ${who}`,
+        sub: email && email !== who ? email : null,
+        known: true,
+      };
+    }
     case 'export_csv': {
       const rows = num(d.rows);
       const kind = str(d.kind) ?? '';
