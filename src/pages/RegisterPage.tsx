@@ -187,6 +187,8 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
 
   // "Check your email" state after a successful sign-up
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  // Signed-in form: "Use a different email" (signs out, then the empty registration form).
+  const [changingEmail, setChangingEmail] = useState(false);
   // Email not on the batch's list: details sent as an application (thank-you page, "pending").
   const [applicationEmail, setApplicationEmail] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -339,6 +341,18 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
       window.scrollTo?.({ top: 0, behavior: 'smooth' });
     }, 2500);
     return true;
+  };
+
+  /** The sign-in email belongs to the account: to use another one, sign out and start the form again. */
+  const switchToDifferentEmail = async () => {
+    await signOut();
+    setChangingEmail(false);
+    setErrors({});
+    setFormError(null);
+    setEmailTaken(false);
+    setForm(EMPTY_REGISTRATION_FORM);
+    setStep(0);
+    window.setTimeout(() => document.getElementById('reg-email')?.focus(), 300);
   };
 
   const handleResend = async () => {
@@ -620,7 +634,32 @@ export const RegisterPage: React.FC<{ mode?: RegisterView }> = ({ mode: view = '
                           <Link to="/login" className="font-semibold underline">Go to Login</Link>
                         </span>
                       ) : undefined)}
-                      hint={completing ? 'This is your sign-in email and cannot be changed here.' : undefined}>
+                      hint={completing ? (
+                        changingEmail ? (
+                          <span className="block rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-xs text-secondary" data-testid="change-email-confirm">
+                            To register with a different email, we&apos;ll sign you out of this account. Then enter the other email
+                            here (or continue with Google using that account).
+                            <span className="mt-2 flex flex-wrap gap-2">
+                              <button type="button" onClick={() => void switchToDifferentEmail()}
+                                className="px-3 py-1.5 rounded-lg bg-primary text-white font-semibold" data-testid="change-email-go">
+                                Sign out and change email
+                              </button>
+                              <button type="button" onClick={() => setChangingEmail(false)}
+                                className="px-3 py-1.5 rounded-lg border border-border font-semibold text-secondary">
+                                Keep this email
+                              </button>
+                            </span>
+                          </span>
+                        ) : (
+                          <span>
+                            You signed in with this email.{' '}
+                            <button type="button" onClick={() => setChangingEmail(true)}
+                              className="font-semibold text-accent underline underline-offset-2 hover:text-primary" data-testid="change-email">
+                              Use a different email
+                            </button>
+                          </span>
+                        )
+                      ) : undefined}>
                       <input id="reg-email" type="email" autoComplete="email" value={form.email} readOnly={completing} disabled={completing}
                         aria-required={!completing || undefined}
                         onChange={(e) => { setEmailTaken(false); set('email')(e.target.value); }}
