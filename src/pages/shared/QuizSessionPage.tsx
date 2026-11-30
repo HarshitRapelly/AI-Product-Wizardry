@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Loader2, Lock, Maximize2,
+  AlertCircle, ArrowDown, ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Loader2, Lock, Maximize2,
   RotateCcw, ShieldCheck, XCircle,
 } from 'lucide-react';
 import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
@@ -289,8 +289,15 @@ const IntroView: React.FC<{
   const block = lesson.quizBlock;
   const latest = attempts.length ? attempts[attempts.length - 1] : null;
   const [showReview, setShowReview] = useState(false);
+  const resultRef = useRef<HTMLDivElement>(null);
   const count = questions.status === 'ready' ? questions.items.length : null;
   const accent = mode === 'online' ? 'bg-accent hover:bg-accent-hover' : 'bg-primary hover:bg-slate-800';
+  /** The latest result and its review sit below the instructions: open the review and bring it into view. */
+  const openReview = () => {
+    setShowReview(true);
+    requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const latestPassed = latest ? latest.passed !== false : false;
   return (
     <div className="space-y-5" data-testid="quiz-intro">
       <Card>
@@ -299,6 +306,19 @@ const IntroView: React.FC<{
           <h2 className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight">{block?.heading}</h2>
           <p className="text-sm text-secondary">{block?.intro}</p>
         </div>
+        {latest && (
+          <div data-testid="quiz-latest-summary"
+            className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${latestPassed ? 'border-emerald-200 bg-emerald-50' : 'border-amber-300 bg-amber-50'}`}>
+            <p className={`text-sm ${latestPassed ? 'text-emerald-900' : 'text-amber-900'}`}>
+              Your latest result: <b>{latest.score} of {latest.totalQuestions}</b> · {latestPassed ? 'Passed' : 'Not passed yet'}
+              <span className="text-xs opacity-80"> (attempt {latest.attemptNumber})</span>
+            </p>
+            <button type="button" onClick={openReview} data-testid="quiz-review-jump"
+              className={`inline-flex items-center gap-1.5 text-sm font-bold underline underline-offset-4 ${latestPassed ? 'text-emerald-800 hover:text-emerald-950' : 'text-amber-900 hover:text-amber-950'}`}>
+              <ClipboardList className="w-4 h-4" aria-hidden="true" />Review your answers<ArrowDown className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <ul className="text-sm text-secondary space-y-2" data-testid="quiz-instructions">
           <li className="flex items-start gap-2"><CheckCircle2 className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" aria-hidden="true" /><span>{count ? `${count} questions` : 'Multiple-choice questions'}, one at a time. You can move back and forth and change answers before you submit.</span></li>
           <li className="flex items-start gap-2"><Lock className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" aria-hidden="true" /><span>You can leave a started quiz and resume it later up to {MAX_QUIZ_EXITS} times; your answers stay saved. Leaving a third time closes the attempt without recording it.</span></li>
@@ -311,12 +331,13 @@ const IntroView: React.FC<{
           <button type="button" onClick={onStart} data-testid="quiz-begin" disabled={questions.status !== 'ready' || !!qstate?.locked} className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white shadow-subtle disabled:opacity-50 disabled:cursor-not-allowed ${accent}`}>
             <span>{latest ? 'Retake quiz' : 'Start quiz'}</span><ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
+          {latest && questions.status === 'ready' && <ReviewButton onClick={openReview} testId="quiz-review-open-top" />}
         </div>
         {questions.status === 'error' && <p role="alert" className="text-xs text-rose-700">{questions.error.message}</p>}
       </Card>
 
       {latest && (
-        <Card testId="quiz-last-result">
+        <div ref={resultRef} className="scroll-mt-4"><Card testId="quiz-last-result">
           {!showReview ? (
             <>
               <Marksheet attempt={latest} attemptCount={attempts.length} heading="Your latest result" qstate={qstate} />
@@ -325,8 +346,49 @@ const IntroView: React.FC<{
           ) : questions.status === 'ready' && block ? (
             <ReviewPanel attemptId={latest.id} items={questions.items} intro={block.review_intro} onBack={() => setShowReview(false)} />
           ) : null}
-        </Card>
+        </Card></div>
       )}
+    </div>
+  );
+};
+
+/** How long the "checking your answers" screen shows after Submit before the result appears (ms). */
+const RESULT_REVEAL_MS = 2500;
+const CHECKING_STEPS = ['Submitting your answers…', 'Checking your answers…', 'Calculating your score…'];
+
+/**
+ * Shown between "Submit" and the result: a ring and a bar that fill over RESULT_REVEAL_MS, with the step
+ * text changing as it goes. Errors skip it (they show at once on the quiz form).
+ */
+const CheckingAnswers: React.FC<{ count: number }> = ({ count }) => {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const t1 = window.setTimeout(() => setStep(1), RESULT_REVEAL_MS * 0.3);
+    const t2 = window.setTimeout(() => setStep(2), RESULT_REVEAL_MS * 0.68);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
+  }, []);
+  const dur = { animationDuration: `${RESULT_REVEAL_MS}ms` } as React.CSSProperties;
+  return (
+    <div className="py-10 sm:py-16 flex items-center justify-center aiw-lesson-enter" data-testid="quiz-checking">
+      <div className="w-full max-w-md bg-surface text-text rounded-2xl border border-border shadow-elevated px-6 py-8 sm:px-8 sm:py-10 text-center space-y-5">
+        <div className="relative mx-auto w-24 h-24" aria-hidden="true">
+          <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90">
+            <circle cx="50" cy="50" r="44" fill="none" stroke="#E5E1D8" strokeWidth="7" />
+            <circle cx="50" cy="50" r="44" fill="none" stroke="#2F6F6A" strokeWidth="7" strokeLinecap="round"
+              pathLength={100} strokeDasharray="100" className="aiw-check-ring" style={dur} />
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center">
+            <ClipboardList className="w-9 h-9 text-primary aiw-check-pulse" />
+          </span>
+        </div>
+        <div className="space-y-1" role="status" aria-live="polite">
+          <p className="text-lg font-bold text-primary" data-testid="quiz-checking-step">{CHECKING_STEPS[step]}</p>
+          <p className="text-sm text-secondary">{count} {count === 1 ? 'answer' : 'answers'} received. Your result is ready in a moment.</p>
+        </div>
+        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+          <div className="h-full rounded-full bg-gold aiw-check-bar" style={dur} />
+        </div>
+      </div>
     </div>
   );
 };
@@ -369,14 +431,22 @@ const ActiveQuiz: React.FC<{
     inFlight.current = true;
     setSubmitting(true);
     setError(null);
+    const startedAt = Date.now();
     const sid = session.submissionId ?? newSubmissionId();
     if (!session.submissionId) save({ submissionId: sid }); // stored BEFORE sending: a refresh retries with the same id
     const payload: Record<number, number> = {};
     for (const [k, v] of Object.entries(answers)) payload[Number(k)] = v;
     const r = await submitQuiz(session.quizId, payload, sid);
+    if (r.ok) {
+      // The attempt is saved. Keep the "checking your answers" screen up for a moment, then reveal the result.
+      const wait = RESULT_REVEAL_MS - (Date.now() - startedAt);
+      if (wait > 0) await new Promise((done) => window.setTimeout(done, wait));
+      inFlight.current = false;
+      onAccepted(r.value);
+      return;
+    }
     inFlight.current = false;
     setSubmitting(false);
-    if (r.ok) { onAccepted(r.value); return; }
     if (REFUSED.has(r.error.kind)) {
       onRefused(r.error.kind === 'order' ? 'The quiz could not be submitted because an earlier lesson is not complete. No attempt was recorded.'
         : r.error.kind === 'reading_required' ? 'The quiz could not be submitted because the reading is not confirmed yet. Confirm the reading, then start the quiz again. No attempt was recorded.'
@@ -385,6 +455,8 @@ const ActiveQuiz: React.FC<{
     }
     setError(r.error); // network / session / unexpected: the same id is reused on retry
   };
+
+  if (submitting) return <CheckingAnswers count={answered} />;
 
   return (
     <div className="space-y-5" data-testid="quiz-active">
@@ -496,7 +568,7 @@ const ResultView: React.FC<{
     );
   }
   return (
-    <div className="space-y-5" data-testid="quiz-result">
+    <div className="space-y-5 aiw-lesson-enter" data-testid="quiz-result">
       <Card>
         <Marksheet attempt={attempt} attemptCount={attemptCount} heading="Marksheet" qstate={qstate} />
         <QuizRules qstate={qstate} compact />
@@ -590,8 +662,8 @@ const QuizRules: React.FC<{ qstate: QuizState | null; compact?: boolean }> = ({ 
   );
 };
 
-const ReviewButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
-  <button type="button" onClick={onClick} data-testid="quiz-review-open"
+const ReviewButton: React.FC<{ onClick: () => void; testId?: string }> = ({ onClick, testId = 'quiz-review-open' }) => (
+  <button type="button" onClick={onClick} data-testid={testId}
     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-accent text-accent text-sm font-bold hover:bg-accent-subtle transition-colors">
     <ClipboardList className="w-4 h-4" aria-hidden="true" /><span>Review Answers</span>
   </button>

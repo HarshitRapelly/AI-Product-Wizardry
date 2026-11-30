@@ -498,3 +498,86 @@ Before the admin portal is live (SQL Editor):
 - **Admin screens** for events, enquiries and releases (SQL Editor for now).
 - **Reopening Online** (needs a new migration reversing 0800's restrictions and a frontend change).
 - The `framer-motion` dependency is no longer imported and can be removed from `package.json` in a later change.
+
+## Round 7 (30 Nov 2026) — revised calendar, permanent student IDs — staging only
+
+| Migration | What it does |
+|---|---|
+| `20261130001800_programme_calendar_dates` | Sets date, title and description of the 34 programme rows (`cohort_events.seed_key 'programme:…'`) to the revised learning calendar: orientation 13 Nov 2026, programme commences **Mon 30 Nov 2026**, last class 20 Apr 2027, last assignment due Fri 23 Apr 2027. Re-inserts a programme row an admin deleted. Keeps `is_published`, venue, link, mode and every admin-created event. Same dates in `src/config/programSchedule.ts` (unit tests compare both). |
+| `20261130001900_student_id_registry` | Student IDs become **APW + OF/ON + YY + NNN** (e.g. `APWOF26001`), one counter (sequence) per mode and year, allocated only in the database (existing BEFORE INSERT trigger). Every ID is recorded forever in `private.student_id_registry` (no FK to the account; UPDATE/DELETE/TRUNCATE blocked), so deleting an account, profile or registration never frees an ID; a failed registration leaves a gap, never a reused number. Admins (`private.admin_users`) never get or consume an ID. Online rows are refused (Online stays closed; APWON needs a separately approved change). Existing `APW` + 7-digit IDs are kept and recorded as `legacy`. Drops 0700's random generator. |
+
+Frontend in the same branch: login texts ("Login to Your Account", "Login to the Academy"); phone home page
+arrows between the journey steps (→ ↙ → ↙ →); date-of-birth field no wider/taller than the other fields (iPhone
+Safari, Chrome); sidebar "Product interview preparation" (locked for everyone, not navigable); "Next module" card
+when a module is finished (open → goes to it; locked → its lock page explains); cohort cards open the full profile
+in a dialog that zooms out of the clicked card; Student ID display accepts both formats (`src/lib/studentCode.ts`).
+
+**Staging (30 Nov 2026):** baseline of 15 database suites (all passed) → 1800 and 1900 applied → read-only
+verifications all true → both re-run as no-ops → `student_id_registry_checks.sql` passed (the 14 requested checks +
+the real registration path) → `student_id_concurrency/run.sh`: **45 simultaneous registrations, 45 distinct IDs**
+(transactions overlapping) → rollback of both + re-apply + verifications (registry kept by the rollback) → the 15
+suites again: all pass after updating test setups that relied on the old format or on inserting new Online rows
+(`admin_checks`, `online_lock_checks`, `registration_offline_checks`; `student_code_apw_checks` now applies only to
+databases without 1900) → browser (WebKit, desktop + phone) all checks passed. Staging's 2026 Offline counter has
+gaps from rolled-back tests (sequences never roll back); production starts at `APWOF26001`.
+Staging data operation (requested): the admin account that also had student data had that data removed
+(registration, 7 progress rows, 4 quiz attempts, cohort profile); account, profile and admin role kept.
+
+**Production — nothing applied. Each step needs explicit approval:**
+1. Read-only pre-check: programme rows (34, unedited?), registrations and their code shapes, admin accounts.
+2. Merge the frontend first (it shows both ID formats and reads calendar dates from the database).
+3. `20261130001800_programme_calendar_dates.sql` → its read-only verification (all true).
+4. `20261130001900_student_id_registry.sql` → its read-only verification (all true; `legacy_ids_recorded` =
+   number of registrations). Do NOT run the behaviour or concurrency tests on production.
+5. Admin data operations (scripts kept outside the repo, they name people): add the new admin account and remove
+   the old one; remove the student data of the admin account that also registered as a student. Each needs the
+   account to exist and its own approval.
+
+### Round 8 additions (30 Nov 2026) — staging only
+
+- **Phone home page:** the journey is a single vertical timeline (Step 1–6, a flowing dashed gold line with an
+  arrowhead between steps) instead of the two-column zig-zag. Desktop unchanged.
+- **Quiz card:** "attempts left" is its own callout (large number, one marker per attempt; teal → amber after a
+  miss → red "Last attempt left"), shown until the quiz is passed.
+- **Student IDs — fresh start** (in `20261130001900`): `select private.student_id_fresh_start();` (owner, SQL
+  Editor). Refuses while any student registration exists; otherwise releases the IDs of deleted accounts and resets
+  every counter, so the next student gets `APWOF<YY>001`. Existing accounts keep their IDs. Never automatic.
+  Run on staging 30 Nov 2026 after all non-admin users were deleted → next staging student gets `APWOF26001`.
+  Test suites that register students use real counter numbers on staging; afterwards run
+  `supabase/tests/student_id_counter_restore_staging_only.sql` (staging only).
+  For production: if test students are deleted before launch, delete them, then run the fresh start once.
+- **`20261130002000_module1_topic1_quizzes`** (generated by `scripts/build-quiz-sql.py` from
+  `scripts/content/module1-topic1-quizzes.json`): a 20-question quiz after each of the 4 Module 1 Topic 1 lessons
+  (questions/options/answers/explanations verbatim from the program team's sheets; question order shuffled once,
+  options keep A–D), pass mark 80 % = 16 of 20, 3 attempts until passed. A lesson is complete only when its quiz is
+  passed; the next lesson opens after that. Staging: applied → verification all true → re-run no-op → rollback (no
+  attempts → quiz rows removed) → re-applied → `module1_quiz_checks.sql` passed (reading first, order, 15/20 fails,
+  16/20 passes, 3 fails lock, admin grant unlocks, review explanations) → regression suites pass after updating
+  `curriculum_checks`, `module1_content_checks`, `module_release_checks` (they assumed Module 1 had no quizzes) →
+  browser: quiz after each lesson, shuffled order, 5/20 fails, 20/20 passes, lesson 2 opens.
+  `scripts/build-slide-lessons.py` now keeps an existing quiz if the slide lessons are regenerated.
+  **Production pre-check needed:** students who already completed Module 1 lessons must pass the new quizzes.
+
+### Round 9 (30 Nov 2026) — ID format with month, quiz review shortcut
+
+- **`20261130002100_student_id_month_format`**: student IDs become **APW + OF|ON + MM + YY + 5-digit enrollment
+  number** (e.g. `APWOF112600001`, `APWON012700001`). MM/YY = registration month and year (India time). One counter
+  per mode and YEAR (the number runs on through the year and restarts at 00001 in January); the new format has its
+  own counters (`private.student_id_seq_v3_<of|on>_<yyyy>`), so the first new-format ID is …00001 on every database.
+  All 1900 rules unchanged; earlier IDs (APW + 7 digits, APWOF26001) are kept. The fresh start also resets the new
+  counters. Staging: applied → verification all true → re-run → rollback → re-applied → `student_id_registry_checks`
+  (rewritten for the new format) passed after one fix (a number used in the same mode and year is skipped even when
+  the month differs) → concurrency 45/45 distinct → all 16 suites pass.
+- **Quiz page of a quiz already taken:** the latest result and "Review your answers ↓" sit under the heading (no
+  scrolling needed), and "Review Answers" sits next to "Retake quiz"; both open the review and scroll to it.
+
+**Production — applied 30 Nov 2026 (user approved the rollout).** Read-only pre-check (prerequisites present; 34
+unedited programme rows; 2 registrations, both APW + 7 digits; 1 account with Module 1 progress; 7 quiz attempts) →
+`20261130001800` → verification all true → `20261130001900` → all true (2 legacy IDs recorded) →
+`20261130002100` → all true → `20261130002000` → all true. Admin data: both admin accounts' student data removed
+(registration, progress, quiz attempts, cohort profile …; logins and profiles kept); the second admin's new account
+added to `private.admin_users`; the old address had no account. Final read-only check: 0 registrations, 2 admins,
+2 old IDs reserved, new-format counter at the start (next student: `APWOF112600001` in Nov 2026), Module 1 starts
+Mon 30 Nov 2026, 80 Module 1 quiz questions, Online lock on.
+Remaining: merge the PR so the live site runs this frontend (until then it hides new-format IDs: its old check only
+accepts APW + 7 digits).

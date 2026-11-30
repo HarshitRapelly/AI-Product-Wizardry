@@ -20,9 +20,9 @@ const TEAL = '#2F6F6A';
 const clamp = (n: number, max: number) => Math.min(Math.max(1, Math.round(n) || 1), max);
 
 /**
- * A slide-deck lesson: one slide at a time, exactly as designed (an image per slide), with the
- * slide's text available as real text. Keyboard (← → Home End), swipe, buttons and the progress
- * bar move between slides; "Present" shows the deck full screen. Images load on demand (the current
+ * A slide-deck lesson: one slide at a time, exactly as designed (an image per slide); the slide's
+ * text is kept for screen readers. Keyboard (← → Home End), swipe, buttons and the progress bar move
+ * between slides; the full-screen button sits inside the slide (top-right corner) and also exits. Images load on demand (the current
  * slide and the ones around it) and only for lessons the student may read (database rule).
  */
 export const SlideDeck: React.FC<Props> = ({ subtopicId, deck, initialSlide, onSlideChange, onReachedEnd }) => {
@@ -30,7 +30,6 @@ export const SlideDeck: React.FC<Props> = ({ subtopicId, deck, initialSlide, onS
   const [n, setN] = useState(() => clamp(initialSlide, total));
   const [images, setImages] = useState<Record<number, string | 'error'>>({});
   const [present, setPresent] = useState<'off' | 'native' | 'window'>('off');
-  const [showText, setShowText] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const reqs = useRef(new Set<number>());
   const alive = useRef(true);
@@ -170,6 +169,12 @@ export const SlideDeck: React.FC<Props> = ({ subtopicId, deck, initialSlide, onS
         <button type="button" onClick={() => go(n + 1)} disabled={n === total} aria-label="Next slide" data-testid="slide-next-edge"
           className="aiw-deck-edge right-2"><ChevronRight className="w-5 h-5" aria-hidden="true" /></button>
 
+        {/* Full screen, inside the slide (top-right corner); the same button exits full screen */}
+        <button type="button" onClick={() => { void togglePresent(); }} data-testid="slide-present"
+          aria-pressed={full} aria-label={full ? 'Exit full screen' : 'Present full screen'} title={full ? 'Exit full screen (Esc)' : 'Present full screen'}
+          className="aiw-deck-full">
+          {full ? <Minimize2 className="w-4 h-4" aria-hidden="true" /> : <Maximize2 className="w-4 h-4" aria-hidden="true" />}
+        </button>
       </div>
 
       {/* Controls: previous · progress (one segment per slide, clickable) · next */}
@@ -202,30 +207,11 @@ export const SlideDeck: React.FC<Props> = ({ subtopicId, deck, initialSlide, onS
           className={`${navBtn} ${full ? 'border-white/25 text-white hover:bg-white/10' : 'border-[#2F6F6A] bg-[#2F6F6A] text-white hover:bg-[#245E5A]'}`}>
           <span className="hidden sm:inline">Next</span><ChevronRight className="w-4 h-4" aria-hidden="true" />
         </button>
-        <button type="button" onClick={() => { void togglePresent(); }} data-testid="slide-present"
-          aria-pressed={full} aria-label={full ? 'Exit full screen' : 'Present full screen'} title={full ? 'Exit full screen (Esc)' : 'Present full screen'}
-          className={`${navBtn} w-9 px-0 ${full ? 'border-white/25 text-white hover:bg-white/10' : 'border-border text-primary hover:bg-slate-50'}`}>
-          {full ? <Minimize2 className="w-4 h-4" aria-hidden="true" /> : <Maximize2 className="w-4 h-4" aria-hidden="true" />}
-        </button>
       </div>
       <p className="sr-only" aria-live="polite">Slide {n} of {total}</p>
 
-      {!full && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {slide.text ? (
-            <button type="button" onClick={() => setShowText((v) => !v)} aria-expanded={showText} aria-controls="slide-text" data-testid="slide-text-toggle"
-              className="text-xs font-semibold text-secondary underline underline-offset-2 hover:text-primary">
-              {showText ? 'Hide the text on this slide' : 'Show the text on this slide'}
-            </button>
-          ) : <span />}
-          <span className="text-[11px] text-text-muted hidden sm:inline">Tip: use ← → to move between slides · swipe on a phone</span>
-        </div>
-      )}
-      {!full && showText && slide.text && (
-        <div id="slide-text" data-testid="slide-text" className="rounded-xl border border-border bg-slate-50 px-4 py-3 text-sm text-secondary leading-relaxed whitespace-pre-line">
-          {slide.text}
-        </div>
-      )}
+      {/* The slide's text is kept for screen readers only (no visible "show text" link or keyboard tip). */}
+      {slide.text && <p className="sr-only" data-testid="slide-text-sr">{slide.text}</p>}
     </section>
   );
 };

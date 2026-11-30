@@ -32,7 +32,10 @@ update public.profiles set learning_mode = 'online'
 insert into public.student_registrations (user_id, date_of_birth, city, college, degree, branch, year_of_study,
   graduation_year, agreed_to_code_of_conduct, registration_source, learning_mode, preferred_slot, main_device)
 values ('00000000-0000-4000-8000-0000000028a1', '2003-03-03', 'Pune', 'COEP', 'BCA', 'Apps', '3rd year', 2027,
-  true, 'completion', 'online', 'Weekday evenings', 'Laptop');
+  true, 'completion', 'offline', 'Weekday evenings', 'Laptop');
+-- Since 20261130001900 no new registration row can be Online (no ID is issued for it), so an existing
+-- (pre-0200) Online student is reproduced as the owner: registered, then marked Online.
+update public.student_registrations set learning_mode = 'online' where user_id = '00000000-0000-4000-8000-0000000028a1';
 
 -- New Offline student through the normal registration path
 select private.apply_registration('00000000-0000-4000-8000-0000000028a3',
@@ -100,7 +103,7 @@ begin
      or (select learning_mode from public.profiles where id = (select auth.uid())) is distinct from 'online' then
     raise exception 'FAIL A4: the stored Online values were changed or are not readable';
   end if;
-  if (select student_code from public.student_registrations where user_id = (select auth.uid())) !~ '^APW[0-9]{7}$' then
+  if (select student_code from public.student_registrations where user_id = (select auth.uid())) !~ '^APW([0-9]{7}|(OF|ON)[0-9]{5,})$' then
     raise exception 'FAIL A4: the historical registration has no valid student ID';
   end if;
 end $$;

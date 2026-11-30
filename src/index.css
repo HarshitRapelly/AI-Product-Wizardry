@@ -109,9 +109,52 @@ button.aiw-ack-btn:disabled { opacity: .55; cursor: not-allowed; }
 .aiw-deck-edge:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .aiw-deck-edge:disabled { opacity: 0 !important; pointer-events: none; }
 @media (hover: none), (max-width: 639px) { .aiw-deck-edge { display: none; } }  /* phones / touch: swipe + the buttons below the slide */
+/* Full-screen button: inside the slide, top-right corner; always visible (also on phones) */
+.aiw-deck-full {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 10px;
+  background: rgba(0, 0, 0, 0.5); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.aiw-deck-full:hover { background: rgba(0, 0, 0, 0.75); transform: scale(1.06); }
+.aiw-deck-full:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 639px) { .aiw-deck-full { top: 6px; right: 6px; width: 32px; height: 32px; } }
+@media (prefers-reduced-motion: reduce) { .aiw-deck-full { transition: none; } }
 @keyframes aiw-slide-in { from { opacity: 0.2; } to { opacity: 1; } }
 .aiw-slide-in { animation: aiw-slide-in 260ms ease-out both; }
 .aiw-deck:fullscreen { width: 100vw; height: 100vh; }
 .aiw-deck:-webkit-full-screen { width: 100vw; height: 100vh; }
 .aiw-deck.is-full { height: 100vh; height: 100dvh; }
 @media (prefers-reduced-motion: reduce) { .aiw-slide-in { animation: none; } .aiw-deck-edge { transition: none; } }
+
+/* Date inputs never grow wider than their field. iPhone Safari draws the native date control with its
+   own width and height (wider than the field and taller than the text inputs next to it); Chrome adds
+   2px of inner padding. Both are reset here so a date field matches the other inputs. */
+input[type='date'] { min-width: 0; max-width: 100%; }
+input[type='date']::-webkit-datetime-edit,
+input[type='date']::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+@supports (-webkit-touch-callout: none) {
+  input[type='date'] { -webkit-appearance: none; appearance: none; display: block; min-height: 3.3rem; line-height: 1.5; }
+  input[type='date']::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 1.5em; }
+}
+
+/* Quiz "attempts left" callout: one short pulse when it appears, so it catches the eye. */
+@keyframes aiw-attn { 0% { transform: scale(.97); box-shadow: 0 0 0 0 rgba(217,119,6,.35); } 60% { transform: scale(1); box-shadow: 0 0 0 10px rgba(217,119,6,0); } 100% { box-shadow: 0 0 0 0 rgba(217,119,6,0); } }
+.aiw-attn { animation: aiw-attn 1.1s ease-out 2; }
+@media (prefers-reduced-motion: reduce) { .aiw-attn { animation: none; } }
+
+/* Quiz: "checking your answers" between Submit and the result (QuizSessionPage, RESULT_REVEAL_MS). */
+@keyframes aiw-check-ring { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes aiw-check-bar { from { width: 4%; } to { width: 100%; } }
+@keyframes aiw-check-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.9); opacity: 0.75; } }
+.aiw-check-ring { stroke-dashoffset: 100; animation: aiw-check-ring 2500ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.aiw-check-bar { width: 4%; animation: aiw-check-bar 2500ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.aiw-check-pulse { animation: aiw-check-pulse 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .aiw-check-ring { animation: none; stroke-dashoffset: 30; }
+  .aiw-check-bar { animation: none; width: 70%; }
+  .aiw-check-pulse { animation: none; }
+}

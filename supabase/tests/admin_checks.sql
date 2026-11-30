@@ -124,7 +124,7 @@ begin
     raise exception 'FAIL: admin listed as a student';
   end if;
   select * into s from public.admin_list_students() x where x.user_id = '00000000-0000-4000-8000-00000000ad11';
-  if not s.is_registered or s.student_code !~ '^APW[0-9]{7}$' or s.items_done <> 0 or s.items_total = 0 or s.college <> 'COEP' then
+  if not s.is_registered or s.student_code !~ '^APW([0-9]{7}|(OF|ON)[0-9]{5,})$' or s.items_done <> 0 or s.items_total = 0 or s.college <> 'COEP' then
     raise exception 'FAIL: S1 row %', row_to_json(s);
   end if;
   if (select x.is_registered from public.admin_list_students() x where x.user_id = '00000000-0000-4000-8000-00000000ad13') then

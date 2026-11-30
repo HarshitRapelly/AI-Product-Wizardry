@@ -69,7 +69,9 @@ do $$
 begin
   if (select string_agg(id || '/' || topic_number || '/' || position || '/' || coalesce(quiz_id, '-'), ' ' order by position)
         from public.course_subtopics where module_id = 2)
-     is distinct from 'm1-what-is-a-product/1/1/- m1-product-vs-engineering/1/2/- m1-who-is-a-pm/1/3/- m1-mindset-of-a-pm/1/4/-' then
+     not in ('m1-what-is-a-product/1/1/- m1-product-vs-engineering/1/2/- m1-who-is-a-pm/1/3/- m1-mindset-of-a-pm/1/4/-',
+             -- after 20261130002000 each lesson has its quiz
+             'm1-what-is-a-product/1/1/m1-what-is-a-product-quiz m1-product-vs-engineering/1/2/m1-product-vs-engineering-quiz m1-who-is-a-pm/1/3/m1-who-is-a-pm-quiz m1-mindset-of-a-pm/1/4/m1-mindset-of-a-pm-quiz') then
     raise exception 'FAIL: Module 1 Topic 1 structure wrong';
   end if;
   if (select string_agg(title, '|' order by position) from public.course_subtopics where module_id = 2)
@@ -131,6 +133,10 @@ end $$;
 reset role;
 
 update public.curriculum_module_releases set released = true where module_id = 2;
+-- Since 20261130002000 each lesson has a quiz: correct answers handed to the student session (owner-level read)
+select set_config('aiw.m1_keys', coalesce((select jsonb_object_agg(quiz_id, k)::text from (
+  select quiz_id, jsonb_object_agg(question_id::text, correct_option) k from private.quiz_answer_keys
+   where quiz_id like 'm1-%-quiz' group by quiz_id) x), '{}'), true);
 
 -- ===========================================================================
 -- C. Released — A (Module 0 complete) reads everything, in order
@@ -138,7 +144,7 @@ update public.curriculum_module_releases set released = true where module_id = 2
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000017a1","role":"authenticated"}', true);
 do $$
-declare p record;
+declare p record; l record;
 begin
   if (select count(*) from public.course_subtopics where module_id = 2) <> 4 or (select count(*) from public.course_slide_images) <> 71 then
     raise exception 'FAIL: A cannot read Module 1 lessons and slides';
@@ -158,8 +164,15 @@ begin
     insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, 'm1-who-is-a-pm', 'reading', true);
     raise exception 'FAIL: lesson 3 before lesson 1';
   exception when insufficient_privilege then null; end;
-  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, 'm1-what-is-a-product', 'reading', true);
-  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, 'm1-product-vs-engineering', 'reading', true);
+  -- lessons 1 and 2 (with a quiz since 20261130002000: reading → quiz passed → lesson completed)
+  for l in select s.id, s.quiz_id from public.course_subtopics s
+            where s.id in ('m1-what-is-a-product', 'm1-product-vs-engineering') order by s.position loop
+    if l.quiz_id is not null then
+      insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, l.id || '-reading', 'reading', true);
+      perform public.submit_quiz_attempt(l.quiz_id, current_setting('aiw.m1_keys')::jsonb -> l.quiz_id, gen_random_uuid());
+    end if;
+    insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, l.id, 'reading', true);
+  end loop;
   -- reading position (a slide number) is a progress row without completion
   insert into public.lesson_progress (module_id, lesson_id, item_type, last_section_id) values (2, 'm1-who-is-a-pm', 'reading', 'slide-5')
   on conflict (user_id, lesson_id) do update set last_section_id = excluded.last_section_id;

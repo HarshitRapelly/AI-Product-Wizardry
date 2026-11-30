@@ -4,7 +4,7 @@ import { fetchMyStudentCode, type PortalError } from '../../services/portalServi
 
 type Load = { status: 'loading' } | { status: 'ready'; code: string | null } | { status: 'error'; error: PortalError };
 
-/** Loads the signed-in student's permanent Student ID (database-assigned, APW + 7 digits). */
+/** Loads the signed-in student's permanent Student ID (database-assigned: APWOF112600001 = APW + mode + month + year + number; earlier formats are kept). */
 export function useStudentCode(): Load {
   const [s, setS] = useState<Load>({ status: 'loading' });
   useEffect(() => {

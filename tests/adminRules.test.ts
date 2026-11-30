@@ -1,5 +1,5 @@
 // Admin portal rules that must not regress: where admins and students land, the programme
-// calendar loaded by migration 20261124001100, edited milestone dates, and formula-safe CSV.
+// calendar loaded by migration 20261124001100 and revised by 20261130001800, edited milestone dates, and formula-safe CSV.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -28,12 +28,23 @@ test('students never return into /admin and keep their normal destinations', () 
   assert.equal(postAuthDestination(student, { pathname: '/administer' }), '/administer'); // not an admin path
 });
 
-test('migration 1100 loads exactly the published programme calendar (34 rows)', () => {
-  const sql = readFileSync(new URL('../supabase/migrations/20261124001100_admin_calendar.sql', import.meta.url), 'utf8');
-  const re = /\('(programme:[^']+)', '((?:[^']|'')*)', '((?:[^']|'')*)', '(\w+)', '(\d{4}-\d{2}-\d{2}) 00:00:00\+05:30'::timestamptz, '(\w+)', (null|\d+)\)/g;
-  const rows = [...sql.matchAll(re)].map((m) => ({ key: m[1], title: m[2].replace(/''/g, "'"), category: m[4], ymd: m[5], kind: m[6], n: m[7] === 'null' ? null : Number(m[7]) }));
+const SEED_ROW = /\('(programme:[^']+)', '((?:[^']|'')*)', '((?:[^']|'')*)', '(\w+)', '(\d{4}-\d{2}-\d{2}) 00:00:00\+05:30'::timestamptz, '(\w+)', (null|\d+)\)/g;
+const seedRows = (file: string) => {
+  const sql = readFileSync(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8');
+  return [...sql.matchAll(SEED_ROW)].map((m) => ({ key: m[1], title: m[2].replace(/''/g, "'"), category: m[4], ymd: m[5], kind: m[6], n: m[7] === 'null' ? null : Number(m[7]) }));
+};
+
+test('migration 1100 loaded the 34 programme rows (keys and kinds; its dates were revised by 1800)', () => {
+  const rows = seedRows('20261124001100_admin_calendar.sql');
   assert.equal(rows.length, 34);
   assert.equal(new Set(rows.map((r) => r.key)).size, 34, 'seed keys are unique');
+  assert.deepEqual(rows.find((r) => r.key === 'programme:orientation')!.kind, 'orientation');
+});
+
+test('migration 1800 sets exactly the revised programme calendar (same 34 keys as 1100)', () => {
+  const rows = seedRows('20261130001800_programme_calendar_dates.sql');
+  assert.equal(rows.length, 34);
+  assert.deepEqual(rows.map((r) => r.key).sort(), seedRows('20261124001100_admin_calendar.sql').map((r) => r.key).sort(), 'same keys as 1100');
   const o = rows.find((r) => r.key === 'programme:orientation')!;
   assert.deepEqual([o.ymd, o.kind, o.category, o.n], [PROGRAMME_CALENDAR.orientation, 'orientation', 'other', null]);
   for (const m of PROGRAMME_CALENDAR.modules) {
@@ -47,18 +58,18 @@ test('migration 1100 loads exactly the published programme calendar (34 rows)', 
 
 test('edited milestone dates replace the published ones; missing ones fall back', () => {
   const edited = applyMilestones([
-    { kind: 'module_end', moduleNumber: 3, ymd: '2027-01-07' },
+    { kind: 'module_end', moduleNumber: 3, ymd: '2027-01-12' },
     { kind: 'assignment_due', moduleNumber: 1, ymd: '2026-12-16' },
     { kind: 'orientation', moduleNumber: null, ymd: '2026-11-14' },
   ]);
-  assert.equal(edited.modules[2].lastClass, '2027-01-07');
+  assert.equal(edited.modules[2].lastClass, '2027-01-12');
   assert.equal(edited.modules[0].assignmentDue, '2026-12-16');
   assert.equal(edited.orientation, '2026-11-14');
   assert.equal(edited.modules[1].firstClass, PROGRAMME_CALENDAR.modules[1].firstClass, 'untouched dates stay');
   assert.equal(edited.modules[0].title, PROGRAMME_CALENDAR.modules[0].title);
-  assert.equal(moduleOnDay('2027-01-07', edited)?.n, 3);
-  assert.equal(moduleOnDay('2027-01-07')?.n, 4, 'the published sheet is unchanged');
-  assert.equal(scheduleStatus('2027-01-07', edited).current?.n, 3);
+  assert.equal(moduleOnDay('2027-01-12', edited)?.n, 3);
+  assert.equal(moduleOnDay('2027-01-12'), null, 'the published sheet is unchanged (between Modules 3 and 4)');
+  assert.equal(scheduleStatus('2027-01-12', edited).current?.n, 3);
   // no milestones (older database, or all deleted) → the published sheet
   assert.deepEqual(applyMilestones([]).modules, PROGRAMME_CALENDAR.modules);
 });

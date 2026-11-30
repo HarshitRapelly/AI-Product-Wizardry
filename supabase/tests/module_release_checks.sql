@@ -257,10 +257,15 @@ end $$;
 -- D. An administrator releases Module 1 → it opens (only after Module 0 is complete)
 -- ===========================================================================
 update public.curriculum_module_releases set released = true, updated_at = now() where module_id = 2;
+-- Since 20261130002000 each Module 1 lesson has a quiz: the student confirms the reading, passes the quiz,
+-- then completes the lesson. The correct answers are handed to the student session here (owner-level read).
+select set_config('aiw.m1_keys', coalesce((select jsonb_object_agg(quiz_id, k)::text from (
+  select quiz_id, jsonb_object_agg(question_id::text, correct_option) k from private.quiz_answer_keys
+   where quiz_id like 'm1-%-quiz' group by quiz_id) x), '{}'), true);
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000016a1","role":"authenticated"}', true);
 do $$
-declare a public.quiz_attempts%rowtype;
+declare a public.quiz_attempts%rowtype; l record;
 begin
   if not (select is_unlocked from public.my_module_progress() where module_id = 2) then raise exception 'FAIL: released Module 1 not unlocked'; end if;
   if not (select is_unlocked from public.my_level_progress() where level_id = 2) then raise exception 'FAIL: wrapper does not show Module 1 unlocked'; end if;
@@ -270,10 +275,16 @@ begin
   if (select count(*) from public.quiz_questions where quiz_id = 'foundations-practice-quiz') <> 1 then raise exception 'FAIL: released quiz questions not readable'; end if;
   insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, 'topic-1-reading', 'reading', true);
   -- the test lesson (position 90) comes after the four real lessons: finish them in order first
-  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, 'm1-what-is-a-product', 'reading', true);
-  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, 'm1-product-vs-engineering', 'reading', true);
-  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, 'm1-who-is-a-pm', 'reading', true);
-  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, 'm1-mindset-of-a-pm', 'reading', true);
+  for l in select s.id, s.quiz_id from public.course_subtopics s
+            where s.id in ('m1-what-is-a-product', 'm1-product-vs-engineering', 'm1-who-is-a-pm', 'm1-mindset-of-a-pm')
+            order by s.position loop
+    if l.quiz_id is not null then   -- 20261130002000: reading → quiz passed → lesson completed
+      insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, l.id || '-reading', 'reading', true);
+      a := public.submit_quiz_attempt(l.quiz_id, current_setting('aiw.m1_keys')::jsonb -> l.quiz_id, gen_random_uuid());
+      if not a.passed then raise exception 'FAIL: % quiz not passed with the correct answers', l.quiz_id; end if;
+    end if;
+    insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, l.id, 'reading', true);
+  end loop;
   a := public.submit_quiz_attempt('foundations-practice-quiz', '{"1":2,"2":0,"3":3,"4":1,"5":3}', gen_random_uuid());
   if a.module_id <> 2 or a.percentage <> 80 or not a.passed then raise exception 'FAIL: released Module 1 quiz: %', row_to_json(a); end if;
   -- Module 2 (module_id 3) still refused

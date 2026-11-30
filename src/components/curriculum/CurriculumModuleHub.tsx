@@ -15,6 +15,8 @@ import { SlideDeck } from './SlideDeck';
 import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
 import { MAX_QUIZ_EXITS, quizChancesLeft, useActiveQuizSession } from '../../lib/quizSession';
 import { passMarkCount, type QuizState } from '../../lib/curriculumTypes';
+import { moduleStateOf } from '../../lib/moduleStatus';
+import { MODULE_TITLES } from '../../config/program';
 
 /** Full-screen quiz route for a quiz lesson (moduleNumber: 0 = "Module 0"). */
 export const quizRouteFor = (mode: string, quizId: string, moduleNumber = 0) => `/${mode}/module/${moduleNumber}/quiz/${encodeURIComponent(quizId)}`;
@@ -515,9 +517,12 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
                         <ArrowRight className={`w-5 h-5 ${accentText}`} aria-hidden="true" />
                       </button>
                     ) : (
-                      <p className="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-4 text-sm font-semibold text-emerald-800" data-testid="module-finished">
-                        All Module {moduleNo} lessons are complete.
-                      </p>
+                      <div className="space-y-3">
+                        <p className="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-4 text-sm font-semibold text-emerald-800" data-testid="module-finished">
+                          All Module {moduleNo} lessons are complete.
+                        </p>
+                        <NextModuleCard mode={mode} moduleId={moduleId} accentText={accentText} />
+                      </div>
                     )
                   )}
                 </>
@@ -526,6 +531,66 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
           </article>
         </div>
       </section>
+    </div>
+  );
+};
+
+/** Modules that have their own page so far (display numbers); later modules link to the Modules list. */
+const LAST_ROUTED_MODULE = 1;
+
+/**
+ * Shown when every lesson of a module is complete: one tap to the next module. If the next module is
+ * still locked for this student, the card says so; its page explains why (ModuleLockGate).
+ */
+const NextModuleCard: React.FC<{ mode: 'online' | 'offline'; moduleId: number; accentText: string }> = ({ mode, moduleId, accentText }) => {
+  const { moduleProgress } = useAuthAndCourse();
+  const nextNo = moduleId; // display number of the next module (moduleId 1 = "Module 0")
+  if (nextNo >= MODULE_TITLES.length) return null; // last module of the programme
+  const open = moduleProgress.status === 'ready' && moduleStateOf(moduleProgress, moduleId + 1) !== 'locked';
+  const to = nextNo <= LAST_ROUTED_MODULE ? `/${mode}/module/${nextNo}` : `/${mode}/modules`;
+  return (
+    <Link
+      to={to}
+      data-testid="next-module"
+      data-state={open ? 'open' : 'locked'}
+      className="w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl border border-border hover:border-slate-300 hover:bg-slate-50 transition-colors text-left no-underline"
+    >
+      <span>
+        <span className="block text-[10px] font-bold uppercase tracking-wider text-text-muted">
+          {open ? 'Next module' : 'Next module · locked for now'}
+        </span>
+        <span className="block text-sm font-bold text-primary">Module {nextNo}: {MODULE_TITLES[nextNo]}</span>
+        {!open && <span className="block text-xs text-secondary mt-0.5">It opens when the program team releases it.</span>}
+      </span>
+      {open
+        ? <ArrowRight className={`w-5 h-5 ${accentText}`} aria-hidden="true" />
+        : <Lock className="w-5 h-5 text-slate-400" aria-hidden="true" />}
+    </Link>
+  );
+};
+
+/**
+ * Attempts left before passing, shown so it cannot be missed: the number large, one marker per attempt,
+ * teal while none are used, amber after a miss, red for the last one.
+ */
+const AttemptsLeft: React.FC<{ left: number; allowed: number; need: number; questions: number }> = ({ left, allowed, need, questions }) => {
+  const tone = left <= 1
+    ? { box: 'border-rose-300 bg-rose-50', num: 'bg-rose-600 text-white', text: 'text-rose-900', on: 'bg-rose-500', label: 'Last attempt left' }
+    : left < allowed
+      ? { box: 'border-amber-300 bg-amber-50', num: 'bg-amber-500 text-white', text: 'text-amber-900', on: 'bg-amber-500', label: `${left} of ${allowed} attempts left` }
+      : { box: 'border-teal-200 bg-teal-50', num: 'bg-primary text-white', text: 'text-primary', on: 'bg-primary', label: `${left} of ${allowed} attempts left` };
+  return (
+    <div className={`aiw-attn flex items-center gap-4 rounded-2xl border-2 px-4 py-3 ${tone.box}`} role="status" data-testid="quiz-attempts-left" data-left={left}>
+      <span className={`w-12 h-12 rounded-full flex items-center justify-center text-xl font-extrabold flex-shrink-0 shadow-subtle ${tone.num}`} aria-hidden="true">{left}</span>
+      <span className={`min-w-0 ${tone.text}`}>
+        <b className="block text-[15px] font-extrabold">{tone.label}</b>
+        <span className="block text-xs mt-0.5">You need {need} of {questions} to pass. Read the lesson again before you use {left <= 1 ? 'it' : 'one'}.</span>
+        <span className="mt-1.5 flex gap-1.5" aria-hidden="true">
+          {Array.from({ length: allowed }, (_, i) => (
+            <i key={i} className={`block h-1.5 w-7 rounded-full ${i < allowed - left ? 'bg-slate-300' : tone.on}`} />
+          ))}
+        </span>
+      </span>
     </div>
   );
 };
@@ -581,12 +646,15 @@ const QuizModuleCard: React.FC<{
             <li className="flex items-start gap-2" data-testid="quiz-lesson-passmark"><CheckCircle2 className="w-4 h-4 text-text-muted flex-shrink-0" aria-hidden="true" />
               <span>
                 Pass mark: <b className="text-primary">{need} of {qstate!.questions}</b> ({qstate!.passMark}%).
-                {allowed !== null && !passed && <> Attempts left: <b className="text-primary">{qstate!.attemptsLeft ?? 0} of {allowed}</b> — after you pass, attempts are unlimited.</>}
+                {allowed !== null && !passed && <> After you pass, attempts are unlimited.</>}
                 {passed && <> Passed — retake it as often as you like.</>}
               </span>
             </li>
           )}
         </ul>
+        {allowed !== null && need !== null && !passed && !qstate?.locked && (
+          <AttemptsLeft left={Math.max(0, qstate!.attemptsLeft ?? 0)} allowed={allowed} need={need} questions={qstate!.questions} />
+        )}
         {qstate?.locked && (
           <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800" data-testid="quiz-lesson-locked">
             <Lock className="w-4 h-4 flex-shrink-0" aria-hidden="true" />

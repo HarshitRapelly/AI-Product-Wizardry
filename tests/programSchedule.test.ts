@@ -6,12 +6,12 @@ import { MODULE_TITLES } from '../src/config/program.ts';
 
 const wd = (ymd: string) => istDate(ymd).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Kolkata' });
 
-test('totals match the sheet: 82 presentations, 41 classes, 27 Nov 2026 – 13 Apr 2027', () => {
-  assert.deepEqual(scheduleTotals(), { presentations: 82, classes: 41, first: '2026-11-27', last: '2027-04-13' });
+test('totals match the sheet: 82 presentations, 41 classes, 30 Nov 2026 – 20 Apr 2027', () => {
+  assert.deepEqual(scheduleTotals(), { presentations: 82, classes: 41, first: '2026-11-30', last: '2027-04-20' });
 });
 
 test('assignment due weekdays match the sheet', () => {
-  const sheet = ['Tue', 'Tue', 'Wed', 'Mon', 'Wed', 'Tue', 'Tue', 'Tue', 'Fri', 'Tue', 'Tue'];
+  const sheet = ['Tue', 'Tue', 'Fri', 'Wed', 'Tue', 'Tue', 'Tue', 'Tue', 'Fri', 'Tue', 'Fri'];
   assert.deepEqual(PROGRAMME_CALENDAR.modules.map((m) => wd(m.assignmentDue)), sheet);
 });
 
@@ -33,7 +33,7 @@ test('module titles match the curriculum titles used across the portal', () => {
 test('status: before, during and between modules', () => {
   assert.deepEqual([scheduleStatus('2026-11-23').current, scheduleStatus('2026-11-23').next?.n], [null, 1]);
   assert.equal(scheduleStatus('2026-12-01').current?.n, 1);
-  assert.deepEqual([scheduleStatus('2026-12-09').current, scheduleStatus('2026-12-09').next?.n], [null, 2]);
-  assert.equal(moduleOnDay('2027-04-13')?.n, 11);
-  assert.equal(moduleOnDay('2027-04-14'), null);
+  assert.deepEqual([scheduleStatus('2026-12-16').current, scheduleStatus('2026-12-16').next?.n], [null, 2]);
+  assert.equal(moduleOnDay('2027-04-20')?.n, 11);
+  assert.equal(moduleOnDay('2027-04-21'), null);
 });
