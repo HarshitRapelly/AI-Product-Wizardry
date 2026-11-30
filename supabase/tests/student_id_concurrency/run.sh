@@ -8,7 +8,7 @@
 #    dated 2098 at the same instant (the real BEFORE INSERT trigger → allocator), hold the
 #    transaction open for 3 s, report their ID, and end WITHOUT commit (rolled back on disconnect).
 # 3. All N IDs must be distinct and exactly APWOF019800001 … APWOF0198NNNNN (January 2098).
-# 4. cleanup.sql drops the 2098 counter; nothing else persists.
+# 4. cleanup.sql removes the anchor test student and the 2097/2098 test counters; nothing else persists.
 # =============================================================================
 set -u
 cd "$(dirname "$0")/../../.."
@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../../.."
 N=${1:-45}; D=supabase/tests/student_id_concurrency; T=$(mktemp -d)
 q() { npx --no-install supabase db query --remote=luqrxeagwfwevhskjomn "$@"; }
 q --yes -f $D/fixture.sql >/dev/null 2>&1 || { echo "fixture failed"; exit 1; }
-B=$(date -u -d "+75 seconds" '+%Y-%m-%d %H:%M:%S+00')
+B=$(date -u -d "+35 seconds" '+%Y-%m-%d %H:%M:%S+00')
 sed "s/__BARRIER__/$B/" $D/session.sql > "$T/session.sql"
 for i in $(seq 1 "$N"); do (q --yes --output-format json -f "$T/session.sql" > "$T/out_$i.txt" 2>&1) & done; wait
 cat "$T"/out_*.txt | grep -oE '"student_code": "[^"]*"' | sort > "$T/codes.txt"

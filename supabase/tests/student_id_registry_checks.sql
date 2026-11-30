@@ -1,5 +1,5 @@
 -- =============================================================================
--- 20261130001900 + 20261130002100 behaviour test — permanent student IDs (APWOF112600001 format:
+-- 20261130001900 + 20261130002100 + 20261130002200 behaviour test — permanent student IDs (APWOF112600001 format:
 -- APW + OF|ON + MM + YY + 5-digit enrollment number, one counter per mode and year)
 -- Run AFTER 20261130001900. Local / staging only. Everything runs inside one transaction and is
 -- ROLLED BACK. Ends with the notice "ALL STUDENT ID REGISTRY CHECKS PASSED".
@@ -21,6 +21,8 @@
 --       year gets …001, the next …002; the "already registered" path returns the same ID
 --   16  fresh start: refused while students are registered; then releases deleted accounts' IDs and
 --       restarts every counter (existing accounts keep their IDs)
+--   17  automatic restart (2200): with one student left, numbering continues and that student keeps their
+--       ID; once every student account is deleted, the next registration gets …00001 with no manual step
 -- =============================================================================
 
 begin;
@@ -436,6 +438,51 @@ begin
     'completion');
   if (select student_code from public.student_registrations where user_id = pg_temp.uid(36)) <> pg_temp.code('OF', now(), 2) then
     raise exception 'FAIL 15: second student did not get …002';
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 17: automatic restart (20261130002200)
+-- ---------------------------------------------------------------------------
+do $$
+declare v text;
+begin
+  -- (a) one student left → numbering continues: students …00001 (uid 34) and …00002 (uid 36) exist this year;
+  --     uid 36's account is deleted → the next student gets …00003, and uid 34 keeps …00001
+  delete from auth.users where id = pg_temp.uid(36);
+  perform private.apply_registration(pg_temp.uid(37),
+    '{"full_name":"Restart A","mobile":"9000000037","date_of_birth":"2003-03-03","city":"Pune","college":"COEP","degree":"BCA","branch":"Apps","year_of_study":"3rd year","graduation_year":2027,"learning_mode":"offline","agreed_to_code_of_conduct":true,"college_id_number":"RS-37"}',
+    'completion');
+  select student_code into v from public.student_registrations where user_id = pg_temp.uid(37);
+  if v <> pg_temp.code('OF', now(), 3) then
+    raise exception 'FAIL 17: with a student left, numbering must continue (expected %), got %', pg_temp.code('OF', now(), 3), v;
+  end if;
+  if (select student_code from public.student_registrations where user_id = pg_temp.uid(34)) <> pg_temp.code('OF', now(), 1) then
+    raise exception 'FAIL 17: the remaining student''s ID changed';
+  end if;
+
+  -- (b) every student account deleted → the next registration starts again at …00001, automatically
+  delete from auth.users u where exists (select 1 from public.student_registrations s where s.user_id = u.id);
+  if exists (select 1 from public.student_registrations) then raise exception 'FAIL 17: setup — students left'; end if;
+  perform private.apply_registration(pg_temp.uid(38),
+    '{"full_name":"Restart B","mobile":"9000000038","date_of_birth":"2003-03-03","city":"Pune","college":"COEP","degree":"BCA","branch":"Apps","year_of_study":"3rd year","graduation_year":2027,"learning_mode":"offline","agreed_to_code_of_conduct":true,"college_id_number":"RS-38"}',
+    'completion');
+  select student_code into v from public.student_registrations where user_id = pg_temp.uid(38);
+  if v <> pg_temp.code('OF', now(), 1) then
+    raise exception 'FAIL 17: after every student was removed, the next ID must be % — got %', pg_temp.code('OF', now(), 1), v;
+  end if;
+  if exists (select 1 from private.student_id_registry x where not exists (select 1 from auth.users u where u.id = x.user_id)) then
+    raise exception 'FAIL 17: IDs of deleted accounts were not released by the automatic restart';
+  end if;
+  if exists (select 1 from pg_trigger where tgrelid = 'private.student_id_registry'::regclass and tgname = 'student_id_registry_no_change' and tgenabled <> 'O') then
+    raise exception 'FAIL 17: the registry guard was left disabled';
+  end if;
+  -- (c) and from there it continues: the next student gets …00002
+  perform private.apply_registration(pg_temp.uid(39),
+    '{"full_name":"Restart C","mobile":"9000000039","date_of_birth":"2003-03-03","city":"Pune","college":"COEP","degree":"BCA","branch":"Apps","year_of_study":"3rd year","graduation_year":2027,"learning_mode":"offline","agreed_to_code_of_conduct":true,"college_id_number":"RS-39"}',
+    'completion');
+  if (select student_code from public.student_registrations where user_id = pg_temp.uid(39)) <> pg_temp.code('OF', now(), 2) then
+    raise exception 'FAIL 17: the student after the restart did not get …00002';
   end if;
 end $$;
 
