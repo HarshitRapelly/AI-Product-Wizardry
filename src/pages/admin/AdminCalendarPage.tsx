@@ -40,6 +40,8 @@ const KIND_LABEL: Record<Exclude<EventKind, 'event'>, string> = {
 };
 
 const isMilestone = (e: AdminEvent) => e.kind !== 'event';
+/** Loaded from the published programme calendar (milestones, and the classes, guest lectures, holidays and breaks of 20261201002400). */
+const fromProgramme = (e: AdminEvent) => isMilestone(e) || (e.seed_key ?? '').startsWith('programme:');
 const milestoneLabel = (e: AdminEvent) =>
   e.kind === 'event' ? '' : `${KIND_LABEL[e.kind]}${e.module_number !== null && e.kind !== 'orientation' ? `, Module ${e.module_number}` : ''}`;
 const moduleOption = (n: number) => `Module ${n}${MODULE_TITLES[n] ? ` · ${MODULE_TITLES[n]}` : ''}`;
@@ -139,7 +141,7 @@ export const AdminCalendarPage: React.FC = () => {
     const t = q.trim().toLowerCase();
     return base.filter((e) =>
       (cat === 'all' || e.category === cat)
-      && (source === 'all' || (source === 'programme') === isMilestone(e))
+      && (source === 'all' || (source === 'programme') === fromProgramme(e))
       && (!draftsOnly || !e.is_published)
       && (!t || e.title.toLowerCase().includes(t)));
   }, [base, cat, source, draftsOnly, q]);
@@ -298,7 +300,7 @@ export const AdminCalendarPage: React.FC = () => {
                         <td>
                           <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', minWidth: 110 }}>
                             <span className={`tag ${CAT_TAG[e.category]}`}>{CAT_LABEL[e.category]}</span>
-                            {isMilestone(e) && <span className="tag info" title={milestoneLabel(e)}><Icon name="cal" size={11} /> Programme calendar</span>}
+                            {fromProgramme(e) && <span className="tag info" title={isMilestone(e) ? milestoneLabel(e) : 'From the published programme calendar'}><Icon name="cal" size={11} /> Programme calendar</span>}
                             {!e.is_published && <span className="tag warn">Draft</span>}
                           </span>
                         </td>

@@ -37,7 +37,9 @@ insert into private.admin_users (user_id, note) values ('00000000-0000-4000-8000
 -- ===========================================================================
 do $$
 begin
-  if (select count(*) from public.cohort_events where seed_key like 'programme:%') <> 34 then
+  -- 34 milestones (1100) + 41 classes, guest lectures, holidays and breaks (20261201002400)
+  if (select count(*) from public.cohort_events where seed_key like 'programme:%') <> 75
+     or (select count(*) from public.cohort_events where seed_key like 'programme:%' and kind <> 'event') <> 34 then
     raise exception 'FAIL: programme calendar rows';
   end if;
   if (select string_agg(module_id::text, ',' order by module_id) from public.curriculum_module_releases where released) <> '1' then

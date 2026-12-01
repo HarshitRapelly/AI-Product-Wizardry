@@ -188,7 +188,7 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
   const openDeck = openStatus ? (openStatus.subtopic.body.find((b) => b.type === 'slides') as SlidesBlock | undefined) ?? null : null;
   const { setPosition } = useReadingPosition({
     subtopic: openStatus?.subtopic ?? null,
-    enabled: !!openStatus && openModule?.state !== 'locked',
+    enabled: !!openStatus && openModule?.state !== 'locked' && !openStatus.subtopic.lockedByAdmin,
     savedSectionId: progressRow?.lastSectionId ?? null,
     containerRef: contentRef,
     onSaved: notePosition,
@@ -350,7 +350,7 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
                                   {st.number}. {st.title}
                                 </span>
                                 <span className="block text-[11px] text-text-muted mt-0.5">
-                                  {st.state === 'done' ? 'Completed' : st.state === 'locked' ? 'Locked' : 'Up next'}
+                                  {st.state === 'done' ? 'Completed' : st.state === 'locked' ? (st.status.subtopic.lockedByAdmin ? 'Not open yet' : 'Locked') : 'Up next'}
                                   {isQuiz ? ' · Assessment' : st.status.subtopic.readingMinutes ? ` · ${st.status.subtopic.readingMinutes} min` : ''}
                                 </span>
                               </span>
@@ -431,15 +431,23 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
             data-kind={selected?.kind}
           >
             {selected && (
-              selected.state === 'locked' ? (
-                <div data-testid="subtopic-locked" className="rounded-2xl border border-border bg-slate-50 p-8 flex items-start gap-4">
+              selected.state === 'locked' || selected.status.subtopic.lockedByAdmin ? (
+                <div data-testid="subtopic-locked" data-admin-locked={selected.status.subtopic.lockedByAdmin ? 'true' : undefined}
+                  className="rounded-2xl border border-border bg-slate-50 p-8 flex items-start gap-4">
                   <span className="w-11 h-11 rounded-full bg-surface border border-border flex items-center justify-center flex-shrink-0" aria-hidden="true">
                     <Lock className="w-5 h-5 text-slate-400" />
                   </span>
-                  <div className="text-sm text-secondary space-y-1">
-                    <p className="font-semibold text-primary">This {selected.kind === 'quiz' ? 'quiz' : 'lesson'} is locked.</p>
-                    <p>Complete “{selected.blockedBy}” first to unlock it.</p>
-                  </div>
+                  {selected.status.subtopic.lockedByAdmin ? (
+                    <div className="text-sm text-secondary space-y-1">
+                      <p className="font-semibold text-primary">This lesson is not open yet.</p>
+                      <p>The program team will open it later in the programme.</p>
+                    </div>
+                  ) : (
+                    <div className="text-sm text-secondary space-y-1">
+                      <p className="font-semibold text-primary">This {selected.kind === 'quiz' ? 'quiz' : 'lesson'} is locked.</p>
+                      <p>Complete “{selected.blockedBy}” first to unlock it.</p>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>

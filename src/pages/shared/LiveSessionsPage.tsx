@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { Icon } from '../../components/aiw/Icon';
-import { TZ, fmtTime } from '../../components/portal/Calendar';
+import { TZ, fmtTime, isClassDay } from '../../components/portal/Calendar';
 import { CATEGORY_NAME, useLiveSessions } from '../../components/portal/liveSessions';
 import { EVENT_CATEGORY_LABEL, type CohortEvent } from '../../services/portalService';
 
@@ -17,7 +17,7 @@ const SessionCard: React.FC<{ e: CohortEvent }> = ({ e }) => {
   const [note, setNote] = useState('');
   const kind = CATEGORY_NAME[e.category] ?? EVENT_CATEGORY_LABEL[e.category] ?? 'Session';
   const when = e.confirmed && e.allDay
-    ? `${part(e.startAt, { weekday: 'long', day: 'numeric', month: 'long' })} · ${(e.kind ? e.kind === 'module_start' || e.kind === 'module_end' : !!e.moduleNumber) ? 'Class day · In person' : 'All day'}${e.location ? ` · ${e.location}` : ''}`
+    ? `${part(e.startAt, { weekday: 'long', day: 'numeric', month: 'long' })} · ${isClassDay(e) ? 'Class day · In person' : 'All day'}${e.location ? ` · ${e.location}` : ''}`
     : e.confirmed
     ? `${fmtTime(e.startAt)}${e.endAt ? ` – ${fmtTime(e.endAt)}` : ''}${e.location ? ` · ${e.location}` : ' · In person'}`
     : `Tentatively ${part(e.startAt, { month: 'short' })} · date, time and room will appear here once confirmed.`;

@@ -25,7 +25,7 @@ const AREAS: { value: Area; label: string; tag: string }[] = [
 ];
 
 function areaOf(action: string): Area | null {
-  if (action === 'module_release' || action === 'student_module_access') return 'modules';
+  if (action === 'module_release' || action === 'student_module_access' || action === 'lesson_locks') return 'modules';
   if (action === 'student_suspend' || action === 'student_reactivate' || action === 'student_update') return 'students';
   if (action === 'quiz_rules' || action === 'quiz_grant') return 'quizzes';
   if (action.startsWith('event_')) return 'calendar';
@@ -139,6 +139,15 @@ function describe(e: AuditEntry, quizzes: QuizLookup): Summary {
         : d.state === 'scheduled' ? `Scheduled ${m} to open on ${fmtDateTime(str(d.release_at))}`
         : `Changed the release of ${m}`;
       return { text, sub: before, known: true };
+    }
+    case 'lesson_locks': {
+      const m = mod(d.module_id);
+      const names = (v: unknown) => (Array.isArray(v) ? v.map((x) => str(obj(x)?.title)).filter((t): t is string => !!t) : []);
+      const locked = names(d.locked), unlocked = names(d.unlocked);
+      const list = (t: string[]) => (t.length <= 3 ? t.map((x) => `“${x}”`).join(', ') : `${t.length} lessons`);
+      const parts = [locked.length ? `locked ${list(locked)}` : null, unlocked.length ? `unlocked ${list(unlocked)}` : null].filter(Boolean);
+      const text = parts.length ? `${m}: ${parts.join('; ')}` : `Changed the lesson locks of ${m}`;
+      return { text: text.charAt(0).toUpperCase() + text.slice(1), sub: 'For everyone', known: true };
     }
     case 'student_module_access': {
       const m = mod(d.module_id);

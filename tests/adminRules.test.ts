@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { homeFor, postAuthDestination } from '../src/lib/onboarding.ts';
-import { PROGRAMME_CALENDAR, applyMilestones, moduleOnDay, scheduleStatus } from '../src/config/programSchedule.ts';
+import { PROGRAMME_CALENDAR, PROGRAMME_CLASSES, PROGRAMME_DAYS, applyMilestones, moduleOnDay, scheduleStatus } from '../src/config/programSchedule.ts';
 import { MODULE_TITLES } from '../src/config/program.ts';
 import { csvCell, toCsv } from '../src/lib/csv.ts';
 
@@ -54,6 +54,38 @@ test('migration 1800 sets exactly the revised programme calendar (same 34 keys a
     assert.deepEqual([get('end').ymd, get('end').kind], [m.lastClass, 'module_end'], `Module ${m.n} end`);
     assert.deepEqual([get('due').ymd, get('due').kind, get('due').category], [m.assignmentDue, 'assignment_due', 'assignment_due'], `Module ${m.n} due`);
   }
+});
+
+const ROW_2400 = /\('(programme:[^']+)', '((?:[^']|'')*)', (null|'(?:[^']|'')*'), '(\w+)', '(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}):00\+05:30'::timestamptz, (null|'[^']+'::timestamptz), (true|false), '(\w+)', (null|\d+)\)/g;
+
+test('migration 2400 sets the monthly calendar of 1 Dec 2026 (75 rows: the 34 keys of 1100 + 41 new)', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20261201002400_programme_calendar_classes.sql', import.meta.url), 'utf8');
+  const rows = [...sql.matchAll(ROW_2400)].map((m) => ({
+    key: m[1], title: m[2].replace(/''/g, "'"), category: m[4], ymd: m[5], time: m[6], allDay: m[8] === 'true', kind: m[9], n: m[10] === 'null' ? null : Number(m[10]),
+  }));
+  assert.equal(rows.length, 75);
+  assert.equal(new Set(rows.map((r) => r.key)).size, 75, 'seed keys are unique');
+  const old = seedRows('20261124001100_admin_calendar.sql').map((r) => r.key);
+  old.forEach((k) => assert.ok(rows.some((r) => r.key === k && r.kind !== 'event'), `${k} kept as a milestone`));
+  const classes = rows.filter((r) => r.category === 'live_session');
+  assert.equal(classes.length, PROGRAMME_CLASSES.length);
+  PROGRAMME_CLASSES.forEach((c) => {
+    const r = classes.find((x) => x.title === `Class ${c.n} · Module ${c.module}: ${c.subtopics[0]} · ${c.subtopics[1]}`);
+    assert.ok(r, `class ${c.n} row`);
+    assert.deepEqual([r!.ymd, r!.n, r!.allDay], [c.date, c.module, true], `class ${c.n}`);
+  });
+  for (const m of PROGRAMME_CALENDAR.modules) {
+    assert.equal(rows.find((r) => r.key === `programme:m${m.n}:start`)!.ymd, m.firstClass);
+    assert.equal(rows.find((r) => r.key === `programme:m${m.n}:end`)!.ymd, m.lastClass);
+    assert.equal(rows.find((r) => r.key === `programme:m${m.n}:due`)!.ymd, m.assignmentDue);
+  }
+  assert.equal(rows.find((r) => r.key === 'programme:m11:due')!.title, 'Capstone due');
+  PROGRAMME_DAYS.forEach((d) => {
+    const r = rows.find((x) => x.ymd === d.date && x.title === d.title);
+    assert.ok(r, `${d.date} ${d.title}`);
+    assert.equal(r!.allDay, d.kind !== 'guest_lecture');
+    if (d.kind === 'guest_lecture') assert.deepEqual([r!.category, r!.time], ['guest_lecture', '11:00']);
+  });
 });
 
 test('edited milestone dates replace the published ones; missing ones fall back', () => {

@@ -64,12 +64,29 @@ export function useEvents(from: Date, to: Date): EventsState & { reload: () => v
   return { ...state, reload: () => setTick((t) => t + 1) };
 }
 
+/** Sessions: classes, guest lectures, workshops and juries (not due dates, holidays or other events). */
+const SESSION_CATEGORIES = new Set<EventCategory>(['live_session', 'guest_lecture', 'workshop', 'jury']);
+export const isSession = (e: CohortEvent): boolean => SESSION_CATEGORIES.has(e.category);
+
+/** Over (IST): an all-day entry once its day has passed, a timed one once it has ended. */
+export function hasEnded(e: CohortEvent, now: Date = new Date()): boolean {
+  if (!e.confirmed) return false;
+  return e.allDay ? istKey(e.startAt) < istKey(now) : (e.endAt ?? e.startAt).getTime() < now.getTime();
+}
+
+/** A class or other session that has already taken place: tagged "Completed" instead of "Live". */
+export const isCompletedSession = (e: CohortEvent, now: Date = new Date()): boolean => isSession(e) && hasEnded(e, now);
+
+/** An all-day class of a module: a module's first or last class, or another class of the programme calendar (migration 20261201002400). */
+export const isClassDay = (e: CohortEvent): boolean =>
+  e.kind === 'module_start' || e.kind === 'module_end' || (e.category === 'live_session' && !!e.moduleNumber);
+
 /** Second line of an event row, e.g. "Sat, 28 Nov · 11:00 AM – 12:30 PM · In person · venue to be shared". */
 function eventLine(e: CohortEvent): string {
   if (!e.confirmed) return `${e.title} · date and details coming soon`;
   const parts = [fmtDate(e.startAt)];
   if (e.allDay) {
-    const classDay = e.kind ? e.kind === 'module_start' || e.kind === 'module_end' : !!e.moduleNumber;
+    const classDay = isClassDay(e);
     parts.push(e.category === 'assignment_due' ? 'Due date' : classDay ? 'Class day · in person' : 'All day');
     if (e.location) parts.push(e.location);
     return parts.join(' · ');
@@ -86,7 +103,8 @@ export const EventItem: React.FC<{ e: CohortEvent }> = ({ e }) => {
   const [open, setOpen] = useState(false);
   const { m, d } = istParts(e.startAt);
   const expandable = !!e.description && e.confirmed;
-  const tag = e.confirmed ? EVENT_CATEGORY_TAG[e.category] : 'lock';
+  const completed = isCompletedSession(e);
+  const tag = completed ? 'ok' : e.confirmed ? EVENT_CATEGORY_TAG[e.category] : 'lock';
   const body = (
     <>
       <div className="ev-date" aria-hidden="true"><small>{MON[m]}</small><b>{d}</b></div>
@@ -95,9 +113,9 @@ export const EventItem: React.FC<{ e: CohortEvent }> = ({ e }) => {
         <p>{eventLine(e)}</p>
         {open && e.description && <p className="ev-desc">{e.description}</p>}
       </div>
-      <span className={`tag ${tag}`}>
+      <span className={`tag ${tag}`} data-testid="event-tag">
         {!e.confirmed && <Icon name="lock" size={11} />}
-        {e.confirmed ? EVENT_CATEGORY_LABEL[e.category] : 'Locked'}
+        {completed ? 'Completed' : e.confirmed ? EVENT_CATEGORY_LABEL[e.category] : 'Locked'}
       </span>
     </>
   );

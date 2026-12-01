@@ -1,7 +1,7 @@
 import { supabase, supabaseConfigError } from '../lib/supabase';
 import { createNameFallback, MODULE_NAMES, type SchemaNames } from '../lib/schemaNameFallback';
 import {
-  parseLessonProgress, parseModuleProgress, parseSubtopic,
+  parseLessonProgress, parseLockedLesson, parseModuleProgress, parseSubtopic,
   type CourseSubtopic, type LessonProgressRow, type ModuleProgressRow,
 } from '../lib/curriculumTypes';
 
@@ -24,6 +24,7 @@ export type CurriculumErrorKind =
   | 'auth'             // session missing or expired
   | 'registration'     // signed in but not registered
   | 'module_locked'    // module not released, or previous module not complete
+  | 'lesson_locked'    // 20261201002500: an admin locked this lesson (or its topic)
   | 'order'            // an earlier subtopic is not done yet
   | 'quiz_required'    // Plagiarism: submit the quiz before acknowledging
   | 'quiz_not_passed'  // 20261125001300: pass the quiz before completing the subtopic
@@ -44,6 +45,7 @@ const MESSAGES: Record<CurriculumErrorKind, string> = {
   auth: 'Your session has expired. Please sign in again.',
   registration: 'Please complete your registration to continue.',
   module_locked: 'This module is locked. Complete the previous module first.',
+  lesson_locked: 'This lesson is not open yet. The program team will open it later in the programme.',
   order: 'Please finish the previous subtopic first.',
   quiz_required: 'Please submit the quiz before confirming this subtopic.',
   quiz_not_passed: 'Pass the quiz to complete this lesson.',
@@ -69,6 +71,7 @@ export function mapCurriculumError(err: unknown): CurriculumError {
   if (code === 'PGRST205' || code === 'PGRST202' || code === '42P01' || code === '42883'
       || /could not find the (table|function)|does not exist|schema cache/i.test(msg)) return errorOf('unavailable');
   if (/registration_required/.test(msg)) return errorOf('registration');
+  if (/lesson_locked/.test(msg)) return errorOf('lesson_locked');
   // Unreleased module: write guards (Migration 13) and the quiz release gate (20261120000100).
   // Matches the database text before ("level_locked: level 1 …") and after ("module_locked: module 1 …")
   // the internal Level → Module rename (migration 20261121000600).
@@ -104,17 +107,35 @@ const withNames = <R extends { error: unknown }>(op: (n: SchemaNames) => Promise
 const subtopicColumns = (n: SchemaNames) => `id, ${n.col}, topic_number, topic_title, position, title, summary, reading_minutes, body, acknowledgment_text, quiz_id`;
 const progressColumns = (n: SchemaNames) => `lesson_id, ${n.col}, is_completed, completed_at, last_section_id`;
 
-/** All subtopics of a module, in order. Any malformed row makes the whole result invalid (never show partial content silently). */
+/**
+ * All subtopics of a module, in order. Any malformed row makes the whole result invalid (never show partial content silently).
+ * Lessons an admin locked (migration 20261201002500) are not readable; they are added as content-free placeholders
+ * (lockedByAdmin) so the outline shows them as "not open yet". A database without that migration has no locks.
+ */
 export async function fetchSubtopics(moduleId: number): Promise<Result<CourseSubtopic[]>> {
   if (!supabase) return notConfigured();
   const client = supabase;
   return run(async () => {
-    const { data, error } = await withNames((n) => client.from('course_subtopics').select(subtopicColumns(n)).eq(n.col, moduleId).order('position', { ascending: true }));
+    const [{ data, error }, locked] = await Promise.all([
+      withNames((n) => client.from('course_subtopics').select(subtopicColumns(n)).eq(n.col, moduleId).order('position', { ascending: true })),
+      client.rpc('my_locked_lessons', { p_module: moduleId }),
+    ]);
     if (error) return { ok: false, error: mapCurriculumError(error) };
     if (!Array.isArray(data)) return { ok: false, error: errorOf('invalid_data') };
     const rows = data.map(parseSubtopic);
     if (rows.some((r) => r === null)) return { ok: false, error: errorOf('invalid_data') };
-    return { ok: true, value: (rows as CourseSubtopic[]).sort((a, b) => a.position - b.position) };
+    const subtopics = rows as CourseSubtopic[];
+    if (locked.error) {
+      const e = mapCurriculumError(locked.error);
+      if (e.kind !== 'unavailable') return { ok: false, error: e };
+    } else {
+      if (!Array.isArray(locked.data)) return { ok: false, error: errorOf('invalid_data') };
+      const placeholders = locked.data.map(parseLockedLesson);
+      if (placeholders.some((r) => r === null)) return { ok: false, error: errorOf('invalid_data') };
+      const seen = new Set(subtopics.map((s) => s.id));
+      subtopics.push(...(placeholders as CourseSubtopic[]).filter((p) => p.moduleId === moduleId && !seen.has(p.id)));
+    }
+    return { ok: true, value: subtopics.sort((a, b) => a.position - b.position) };
   });
 }
 
