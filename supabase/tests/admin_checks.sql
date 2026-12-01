@@ -179,9 +179,10 @@ begin
     raise exception 'FAIL: http link accepted';
   exception when check_violation then null; end;
   -- edit a programme milestone (allowed) and an all-day entry never keeps an end time
-  select * into e from public.admin_list_events() c where c.seed_key = 'programme:m3:end';
-  e := public.admin_save_event(e.id, '{"start_at":"2027-01-07T00:00:00+05:30","end_at":"2027-01-07T10:00:00+05:30"}');
-  if e.end_at is not null or e.kind <> 'module_end' or e.seed_key <> 'programme:m3:end' then raise exception 'FAIL: milestone edit'; end if;
+  -- (a due date: since 20261201002600 the module's first and last classes have a time, 4:40 – 6:00 PM)
+  select * into e from public.admin_list_events() c where c.seed_key = 'programme:m3:due';
+  e := public.admin_save_event(e.id, '{"start_at":"2027-01-16T00:00:00+05:30","end_at":"2027-01-16T10:00:00+05:30"}');
+  if e.end_at is not null or e.kind <> 'assignment_due' or e.seed_key <> 'programme:m3:due' then raise exception 'FAIL: milestone edit'; end if;
   e := public.admin_save_event(null, '{"title":"Temp","category":"other","start_at":"2027-02-01T10:00:00Z"}');
   if not public.admin_delete_event(e.id) then raise exception 'FAIL: delete'; end if;
 
@@ -245,7 +246,7 @@ begin
   if not exists (select 1 from public.cohort_events where id = current_setting('admin_check.event_id')::bigint) then
     raise exception 'FAIL: S1 does not see the published admin session';
   end if;
-  if (select start_at from public.cohort_events where seed_key = 'programme:m3:end') <> '2027-01-07T00:00:00+05:30'::timestamptz then
+  if (select start_at from public.cohort_events where seed_key = 'programme:m3:due') <> '2027-01-16T00:00:00+05:30'::timestamptz then
     raise exception 'FAIL: S1 does not see the edited milestone';
   end if;
 end $$;
