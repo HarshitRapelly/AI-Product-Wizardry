@@ -6,7 +6,7 @@ import {
   AdminPageHead, ConfirmDialog, LoadState, Modal, fmtDateTime, fromIstInput, moduleLabel, toIstInput, useAdminData, useToast,
 } from '../../components/admin/AdminUI';
 import {
-  listModuleReleases, listStudents, setModuleRelease, setStudentModuleAccess,
+  listLessons, listModuleReleases, listStudents, setModuleRelease, setStudentModuleAccess,
   type AdminModuleRelease, type ReleaseState, type StudentAccess,
 } from '../../services/adminService';
 import { MODULE_TITLES } from '../../config/program';
@@ -20,6 +20,9 @@ type Pending =
 /** /admin/modules — open, lock or schedule modules for everyone; lock/open a module for one student. */
 export const AdminModulesPage: React.FC = () => {
   const releases = useAdminData(listModuleReleases);
+  const lessons = useAdminData(listLessons);
+  /** Lessons an admin locked in a module (20261201002500); 0 when unknown (e.g. the migration is not applied). */
+  const lockedIn = (moduleId: number) => (lessons.status === 'ready' ? lessons.data.filter((l) => l.module_id === moduleId && l.locked).length : 0);
   const [pending, setPending] = useState<Pending | null>(null);
   const [toast, show] = useToast();
 
@@ -45,6 +48,7 @@ export const AdminModulesPage: React.FC = () => {
           <b>How access works:</b> a student's own setting (open / locked) wins over the setting for everyone.
           A module can only be opened once its content is in the database (the cards show how many subtopics it has). Locking is always possible.
           Students still need to finish the previous module before the next one unlocks — opening a module for one student does not skip that.
+          To lock or unlock single topics or lessons, click the module’s name (“Topics &amp; lessons”).
         </span>
       </div>
 
@@ -56,7 +60,9 @@ export const AdminModulesPage: React.FC = () => {
               return (
                 <article key={m.module_id} className={`adm-mod${state === 'open' ? ' open' : state === 'scheduled' ? ' sched' : ''}`} data-module={m.module_id} data-state={state}>
                   <div>
-                    <h3>{moduleLabel(m.module_id)}</h3>
+                    <h3>{m.has_content
+                      ? <Link className="adm-link" to={`/admin/modules/${m.module_id - 1}`} data-testid="module-lessons-link">{moduleLabel(m.module_id)}</Link>
+                      : moduleLabel(m.module_id)}</h3>
                     <div className="meta">{titleOf(m.module_id)}</div>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -81,6 +87,12 @@ export const AdminModulesPage: React.FC = () => {
                       title={m.has_content ? undefined : 'No content in the database yet'}
                       onClick={() => setPending({ kind: 'schedule', m })}>Schedule…</button>
                   </div>
+                  {m.has_content && (
+                    <div className="meta">
+                      <Link className="adm-link" to={`/admin/modules/${m.module_id - 1}`}>Topics &amp; lessons →</Link>
+                      {lockedIn(m.module_id) > 0 && <> · <span className="tag lock" data-testid="module-locked-lessons"><Icon name="lock" size={11} /> {lockedIn(m.module_id)} locked</span></>}
+                    </div>
+                  )}
                   <div className="meta">Last changed {fmtDateTime(m.updated_at)}</div>
                 </article>
               );

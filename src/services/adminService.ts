@@ -29,6 +29,7 @@ export function adminErrorMessage(err: unknown): { message: string; code?: strin
     return { message: `${m ? `Module ${m[1]}` : 'This module'} has no content in the database yet, so it can't be opened. Locking is always possible.`, code: 'no_content' };
   }
   if (/invalid_release_at/.test(msg)) return { message: 'Choose a release time in the future.', code: 'invalid', field: 'release_at' };
+  if (/invalid_lesson/.test(msg)) return { message: 'A lesson is no longer part of this module. Refresh the page and try again.', code: 'invalid' };
   if (/not_a_student/.test(msg)) return { message: 'This account is an administrator, not a student.', code: 'invalid' };
   if (/unknown_student/.test(msg)) return { message: 'Student not found.', code: 'invalid' };
   if (/unknown_event|unknown_announcement|unknown_enquiry/.test(msg)) return { message: 'This item no longer exists. Refresh the page.', code: 'invalid' };
@@ -147,6 +148,16 @@ export type ReleaseState = 'open' | 'locked' | 'scheduled';
 export const setModuleRelease = (moduleId: number, state: ReleaseState, releaseAt?: string | null) =>
   rpc<{ module_id: number; state: ReleaseState; release_at: string | null }>('admin_set_module_release',
     { p_module: moduleId, p_state: state, p_release_at: releaseAt ?? null });
+
+/** A lesson of a module and whether an admin locked it (migration 20261201002500). module_id 1 = "Module 0". */
+export interface AdminLesson {
+  lesson_id: string; module_id: number; topic_number: number; topic_title: string; lesson_position: number; title: string;
+  has_quiz: boolean; locked: boolean; locked_at: string | null; locked_by_email: string | null;
+}
+export const listLessons = () => rpc<AdminLesson[]>('admin_list_lessons');
+/** Locks `lock` and unlocks `unlock` (lessons of one module) in one step. */
+export const setLessonLocks = (moduleId: number, lock: string[], unlock: string[]) =>
+  rpc<{ module_id: number; locked: number; unlocked: number }>('admin_set_lesson_locks', { p_module: moduleId, p_lock: lock, p_unlock: unlock });
 
 /* ---------------------------------------------------------------- events */
 

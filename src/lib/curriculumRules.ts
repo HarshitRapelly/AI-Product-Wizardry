@@ -50,8 +50,9 @@ export function computeSubtopicStatuses(
   let firstUnfinished: CourseSubtopic | null = null;
   return ordered.map((s) => {
     const done = isSubtopicDone(s, progress, attemptsByQuiz, states);
-    const state: SubtopicState = done ? 'done' : firstUnfinished ? 'locked' : 'available';
-    const blockedBy = state === 'locked' && firstUnfinished ? firstUnfinished.title : null;
+    // Locked by an admin (20261201002500): never available; the lessons after it wait for it.
+    const state: SubtopicState = done ? 'done' : s.lockedByAdmin || firstUnfinished ? 'locked' : 'available';
+    const blockedBy = state === 'locked' && !s.lockedByAdmin && firstUnfinished ? firstUnfinished.title : null;
     if (!done && !firstUnfinished) firstUnfinished = s;
     return {
       subtopic: s,

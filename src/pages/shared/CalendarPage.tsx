@@ -2,18 +2,19 @@ import React, { useMemo, useState } from 'react';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { Icon } from '../../components/aiw/Icon';
 import {
-  CalendarLegend, EventItem, EventsStatus, MonthGrid, currentMonth, istKey, useEvents,
+  CalendarLegend, EventItem, EventsStatus, MonthGrid, currentMonth, hasEnded, isCompletedSession, istKey, useEvents,
 } from '../../components/portal/Calendar';
 import { EVENT_CATEGORY_LABEL, type EventCategory } from '../../services/portalService';
 
 const DAY = 86_400_000;
-type Range = 'upcoming' | 'month' | 'all';
-const RANGE_LABEL: Record<Range, string> = { upcoming: 'Upcoming', month: 'This month', all: 'All dates' };
+type Range = 'upcoming' | 'month' | 'previous';
+const RANGE_LABEL: Record<Range, string> = { upcoming: 'Upcoming', month: 'This month', previous: 'Previous sessions' };
 
 /**
  * /:mode/calendar — every published cohort event (sessions, programme dates, deadlines), read-only.
  * Month grid on the left; on the right one list with a date range (Upcoming / the month shown
- * in the grid / all dates), type filters and its own scrollbar. Selecting a day lists that day.
+ * in the grid / previous sessions: classes and other sessions that have already taken place, latest
+ * first), type filters and its own scrollbar. Selecting a day lists that day.
  */
 export const CalendarPage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) => {
   const [{ year, month }, setYm] = useState(currentMonth);
@@ -28,10 +29,12 @@ export const CalendarPage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode })
 
   const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
   const inMonth = all.filter((e) => istKey(e.startAt).startsWith(monthKey));
-  const today = istKey(new Date());
+  const now = new Date();
   const base = selected
     ? all.filter((e) => istKey(e.startAt) === selected)
-    : range === 'month' ? inMonth : range === 'upcoming' ? all.filter((e) => istKey(e.startAt) >= today) : all;
+    : range === 'month' ? inMonth
+    : range === 'upcoming' ? all.filter((e) => !hasEnded(e, now))
+    : all.filter((e) => isCompletedSession(e, now)).sort((a, b) => b.startAt.getTime() - a.startAt.getTime());
   const shown = base.filter((e) => cat === 'all' || e.category === cat);
 
   const move = (k: number) => {
@@ -46,7 +49,7 @@ export const CalendarPage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode })
   const empty = selected ? 'Nothing scheduled on this day.'
     : range === 'month' ? `Nothing scheduled in ${monthLabel}.`
     : range === 'upcoming' ? 'Nothing upcoming yet. New sessions appear here as soon as the program team publishes them.'
-    : 'No events published yet.';
+    : 'No completed sessions yet. Classes appear here once they have taken place.';
 
   return (
     <PortalLayout mode={mode} title="Calendar">
@@ -81,8 +84,9 @@ export const CalendarPage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode })
           </div>
           <div className="evtools">
             <div className="filters" role="group" aria-label="Dates">
-              {(['upcoming', 'month', 'all'] as Range[]).map((r) => (
+              {(['upcoming', 'month', 'previous'] as Range[]).map((r) => (
                 <button key={r} type="button" className={`fchip${range === r && !selected ? ' on' : ''}`} aria-pressed={range === r && !selected}
+                  data-testid={`calendar-range-${r}`}
                   onClick={() => { setSelected(null); setRange(r); }}>
                   {r === 'month' ? monthLabel : RANGE_LABEL[r]}
                 </button>

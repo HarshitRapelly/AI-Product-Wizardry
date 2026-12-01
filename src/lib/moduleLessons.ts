@@ -61,7 +61,9 @@ export function computeLessons(statuses: SubtopicStatus[], progress: LessonProgr
   const doneFlags: boolean[] = [];
   for (const st of statuses) {
     const block = st.subtopic.quizId ? quizBlockOf(st.subtopic.body) : null;
-    if (!st.subtopic.quizId || !block) {
+    // A lesson an admin locked keeps its place: its reading and (if it has one) its quiz, without content.
+    const lockedWithQuiz = !!st.subtopic.lockedByAdmin && !!st.subtopic.lockedQuiz;
+    if (!lockedWithQuiz && (!st.subtopic.quizId || !block)) {
       draft.push({ key: st.subtopic.id, kind: 'reading', title: st.subtopic.title, status: st, readingConfirmed: st.acknowledged, quizBlock: null });
       doneFlags.push(st.state === 'done');
       continue;
@@ -73,11 +75,13 @@ export function computeLessons(statuses: SubtopicStatus[], progress: LessonProgr
     doneFlags.push(st.state === 'done');
   }
   // Strict order: the first unfinished lesson is available, everything after it is locked.
+  // A lesson an admin locked (20261201002500) is never available; the lessons after it wait for it.
   let firstUnfinished: string | null = null;
   return draft.map((m, i) => {
     const done = doneFlags[i];
-    const state: SubtopicState = done ? 'done' : firstUnfinished !== null ? 'locked' : 'available';
-    const blockedBy = state === 'locked' ? firstUnfinished : null;
+    const adminLocked = !!m.status.subtopic.lockedByAdmin;
+    const state: SubtopicState = done ? 'done' : adminLocked || firstUnfinished !== null ? 'locked' : 'available';
+    const blockedBy = state === 'locked' && !adminLocked ? firstUnfinished : null;
     if (!done && firstUnfinished === null) firstUnfinished = m.title;
     return { ...m, number: i + 1, state, blockedBy };
   });

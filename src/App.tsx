@@ -53,6 +53,7 @@ const AdminOverviewPage = React.lazy(() => import('./pages/admin/AdminOverviewPa
 const AdminStudentsPage = React.lazy(() => import('./pages/admin/AdminStudentsPage'));
 const AdminStudentDetailPage = React.lazy(() => import('./pages/admin/AdminStudentDetailPage'));
 const AdminModulesPage = React.lazy(() => import('./pages/admin/AdminModulesPage'));
+const AdminModuleLessonsPage = React.lazy(() => import('./pages/admin/AdminModuleLessonsPage'));
 const AdminCalendarPage = React.lazy(() => import('./pages/admin/AdminCalendarPage'));
 const AdminAnnouncementsPage = React.lazy(() => import('./pages/admin/AdminAnnouncementsPage'));
 const AdminCohortPage = React.lazy(() => import('./pages/admin/AdminCohortPage'));
@@ -244,6 +245,7 @@ export function App() {
           <Route path="/admin/registrations" element={<AdminRoute page={AdminRegistrationsPage} />} />
           <Route path="/admin/registrations/:applicationId" element={<AdminRoute page={AdminRegistrationDetailPage} />} />
           <Route path="/admin/modules" element={<AdminRoute page={AdminModulesPage} />} />
+          <Route path="/admin/modules/:moduleNo" element={<AdminRoute page={AdminModuleLessonsPage} />} />
           <Route path="/admin/calendar" element={<AdminRoute page={AdminCalendarPage} />} />
           <Route path="/admin/announcements" element={<AdminRoute page={AdminAnnouncementsPage} />} />
           <Route path="/admin/cohort" element={<AdminRoute page={AdminCohortPage} />} />

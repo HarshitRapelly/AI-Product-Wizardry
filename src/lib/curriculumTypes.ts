@@ -38,6 +38,10 @@ export interface CourseSubtopic {
   body: ContentBlock[];
   acknowledgmentText: string;
   quizId: string | null;
+  /** Locked by an admin (migration 20261201002500): only its place and title are known — no content. */
+  lockedByAdmin?: boolean;
+  /** A locked lesson that has a quiz: shown as its reading and its quiz, both "not open yet". */
+  lockedQuiz?: boolean;
 }
 
 export interface LessonProgressRow {
@@ -233,6 +237,21 @@ export function parseSubtopic(v: unknown): CourseSubtopic | null {
     body: v.body.map(parseBlock),
     acknowledgmentText: v.acknowledgment_text,
     quizId: isNonEmptyStr(v.quiz_id) ? v.quiz_id : null,
+  };
+}
+
+/** A row of my_locked_lessons() (20261201002500) → a content-free placeholder lesson, shown as "not open yet". */
+export function parseLockedLesson(v: unknown): CourseSubtopic | null {
+  if (!isObj(v)) return null;
+  const moduleId = toInt(v.module_id), topicNumber = toInt(v.topic_number), position = toInt(v.lesson_position);
+  if (!isNonEmptyStr(v.lesson_id) || moduleId === null || topicNumber === null || position === null
+      || !isNonEmptyStr(v.topic_title) || !isNonEmptyStr(v.title)) {
+    return null;
+  }
+  return {
+    id: v.lesson_id, moduleId, topicNumber, topicTitle: v.topic_title, position, title: v.title,
+    summary: null, readingMinutes: null, body: [], acknowledgmentText: '', quizId: null, lockedByAdmin: true,
+    ...(v.has_quiz === true ? { lockedQuiz: true } : {}),
   };
 }
 
