@@ -1,6 +1,7 @@
 /**
  * Edge Function "class-reminders" — called every 5 minutes by the pg_cron job of migration 20261201002600.
- * Sends class reminder emails through Brevo 2 days, 1 day and 2 hours before each class.
+ * Sends class reminder emails through Brevo 2 days and 1 day before each class, and on the day at 2:45 PM
+ * (1 h 55 min before a 4:40 PM class; migration 20261204002800). Subjects say today / tomorrow from the real dates.
  *
  * Deploy (no Docker needed; the caller is checked with a shared secret, not a user JWT):
  *   npx supabase functions deploy class-reminders --project-ref <ref> --use-api --no-verify-jwt
@@ -12,19 +13,15 @@
  *   REMINDER_SENDER       e.g. AI Product Wizardry <team@aiproductwizardry.com>
  *   REMINDER_REPLY_TO     an inbox that receives replies (the domain has no mailbox)
  *   REMINDER_TEST_TO      where test / preview emails go (never students)
- *   REMINDER_ADMIN_TO     optional: admin addresses, comma-separated; after each live run they get one summary
- *                         email (counts per class and reminder, never student addresses)
  *   REMINDER_SITE_URL     optional, default https://aiproductwizardry.com
  * SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
+ * Admins (private.admin_users) get the same reminder emails as students (migration 20261204002900).
  *
  * Request body (optional): {"preview": "48h" | "24h" | "2h"} sends one sample of the next class to
- * REMINDER_TEST_TO, in any mode; {"preview": "summary"} sends a sample admin summary to REMINDER_ADMIN_TO.
- * Responses contain counts and class titles only — never addresses.
+ * REMINDER_TEST_TO, in any mode. Responses contain counts and class titles only — never addresses.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import {
-  buildEmail, buildSummaryEmail, parseAddress, parseAddressList, summariseRun, type ReminderClass, type ReminderKind,
-} from './email.ts';
+import { buildEmail, parseAddress, type ReminderClass, type ReminderKind } from './email.ts';
 
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
 const KINDS: ReminderKind[] = ['48h', '24h', '2h'];
@@ -75,21 +72,8 @@ Deno.serve(async (req) => {
   const mode = env('REMINDERS_MODE') === 'live' ? 'live' : env('REMINDERS_MODE') === 'test' ? 'test' : 'dry';
   const site = env('REMINDER_SITE_URL') || 'https://aiproductwizardry.com';
   const testTo = parseAddress(env('REMINDER_TEST_TO'));
-  const admins = parseAddressList(env('REMINDER_ADMIN_TO'));
   const body = await req.json().catch(() => ({})) as { preview?: string };
   const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
-
-  /** One summary email per admin (each gets their own copy). */
-  const sendSummary = async (mail: { subject: string; html: string }) =>
-    brevoSend(admins.map((a) => ({ to: [a], subject: mail.subject, htmlContent: mail.html })), 'class-reminder-summary');
-
-  // Preview of the admin summary with sample numbers, to the admin addresses only.
-  if (body.preview === 'summary') {
-    if (!admins.length || !env('BREVO_API_KEY')) return json({ error: 'REMINDER_ADMIN_TO and BREVO_API_KEY are needed for a summary preview' }, 400);
-    const mail = buildSummaryEmail([{ title: 'Class 2 · Module 1: Sample', startAt: new Date(Date.now() + 48 * 3_600_000).toISOString(), kind: '48h', sent: 25, failed: 0 }]);
-    const r = await sendSummary({ subject: `[Preview · sample numbers] ${mail.subject}`, html: mail.html });
-    return r.ok ? json({ preview: 'summary', sent_to_admins: admins.length }) : json({ error: r.error }, 502);
-  }
 
   // Preview: one sample of the next class, to the test address only.
   if (body.preview) {
@@ -115,7 +99,7 @@ Deno.serve(async (req) => {
 
   if (mode === 'dry') {
     console.log(`dry run: ${summary.length} class reminder group(s) due`);
-    return json({ mode, due: summary, admin_summary_recipients: admins.length });
+    return json({ mode, due: summary });
   }
   if (!env('BREVO_API_KEY')) return json({ mode, error: 'BREVO_API_KEY is not set', due: summary }, 500);
 
@@ -136,13 +120,12 @@ Deno.serve(async (req) => {
   const { data: claimed, error: claimErr } = await db.rpc('class_reminders_claim', { p_now: null, p_limit: 900 });
   if (claimErr) return json({ mode, error: `database: ${claimErr.message}` }, 500);
   const rows = (claimed ?? []) as { send_id: number; kind: ReminderKind; email: string; full_name: string | null;
-    title: string; class_start_at: string; class_end_at: string | null; location: string | null }[];
+    title: string; class_start_at: string; class_end_at: string | null; location: string | null; applicant?: boolean }[];
   let sent = 0, failed = 0;
-  const accepted: boolean[] = [];
   for (let i = 0; i < rows.length; i += BATCH) {
     const chunk = rows.slice(i, i + BATCH);
     const versions = chunk.map((r) => {
-      const mail = buildEmail(r.kind, { title: r.title, startAt: r.class_start_at, endAt: r.class_end_at, location: r.location }, r.full_name, site);
+      const mail = buildEmail(r.kind, { title: r.title, startAt: r.class_start_at, endAt: r.class_end_at, location: r.location }, r.full_name, site, r.applicant === true);
       return { to: [{ email: r.email, ...(r.full_name ? { name: r.full_name } : {}) }], subject: mail.subject, htmlContent: mail.html };
     });
     const res = await brevoSend(versions);
@@ -152,16 +135,7 @@ Deno.serve(async (req) => {
     const { error: finErr } = await db.rpc('class_reminders_finish', { p_results: results });
     if (finErr) console.error(`could not record results: ${finErr.message}`);
     if (res.ok) sent += chunk.length; else { failed += chunk.length; console.error(res.error); }
-    chunk.forEach(() => accepted.push(res.ok));
   }
   console.log(`live: ${rows.length} claimed, ${sent} sent, ${failed} failed`);
-
-  // Admin summary: only when something was sent or failed in this run. Its own failure never affects the students' emails.
-  let adminSummary = 'not configured';
-  if (rows.length && admins.length) {
-    const r = await sendSummary(buildSummaryEmail(summariseRun(rows, accepted)));
-    adminSummary = r.ok ? 'sent' : 'failed';
-    if (!r.ok) console.error(`admin summary: ${r.error}`);
-  } else if (admins.length) adminSummary = 'nothing to report';
-  return json({ mode, due: summary, claimed: rows.length, sent, failed, admin_summary: adminSummary });
+  return json({ mode, due: summary, claimed: rows.length, sent, failed });
 });

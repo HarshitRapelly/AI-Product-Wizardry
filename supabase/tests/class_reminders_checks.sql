@@ -42,9 +42,10 @@ begin
   perform set_config('cr.e1', e1::text, true);
 end $$;
 
+-- Students only (the admin A is checked separately: since 20261204002900 admins get every reminder too)
 create temporary table cr_users (user_id uuid primary key) on commit drop;
 insert into cr_users values ('00000000-0000-4000-8026-000000000001'), ('00000000-0000-4000-8026-000000000002'),
-                            ('00000000-0000-4000-8026-000000000003'), ('00000000-0000-4000-8026-000000000004');
+                            ('00000000-0000-4000-8026-000000000003');
 
 -- ===========================================================================
 -- A. Programme classes have their time; other days are unchanged; the scheduler job exists
@@ -83,14 +84,24 @@ begin
   if n <> 1 or k <> '48h' then raise exception 'FAIL B: 47 h before: one 48h reminder for S1 only (got % %)', n, k; end if;
   if (select d.user_id from private.class_reminders_due(t - interval '47 hours') d join cr_users c using (user_id)) <> '00000000-0000-4000-8026-000000000001'
      or exists (select 1 from private.class_reminders_due(t - interval '47 hours') d join cr_users c using (user_id) where d.event_id <> e1) then
-    raise exception 'FAIL B: suspended, unconfirmed and admin users, guest lectures, all-day and unpublished classes get nothing';
+    raise exception 'FAIL B: suspended and unconfirmed users, guest lectures, all-day and unpublished classes get nothing';
+  end if;
+  -- 20261204002900: the admin gets the same reminder, once, as a user row
+  if (select count(*) from private.class_reminders_due(t - interval '47 hours') d
+       where d.user_id = '00000000-0000-4000-8026-000000000004' and d.event_id = e1 and d.kind = '48h') <> 1 then
+    raise exception 'FAIL B: the admin gets the 48h reminder once';
   end if;
   if (select kind from private.class_reminders_due(t - interval '23 hours') d join cr_users c using (user_id)) <> '24h'
      or (select kind from private.class_reminders_due(t - interval '1 hour') d join cr_users c using (user_id)) <> '2h'
-     or (select kind from private.class_reminders_due(t - interval '2 hours') d join cr_users c using (user_id)) <> '2h'
      or (select kind from private.class_reminders_due(t - interval '24 hours') d join cr_users c using (user_id)) <> '24h'
      or (select kind from private.class_reminders_due(t - interval '48 hours') d join cr_users c using (user_id)) <> '48h' then
     raise exception 'FAIL B: window boundaries';
+  end if;
+  -- 20261204002800: same-day reminder from 1 h 55 min before (2:45 PM for a 4:40 PM class); 1-day reminder until then
+  if (select kind from private.class_reminders_due(t - interval '115 minutes') d join cr_users c using (user_id)) <> '2h'
+     or (select kind from private.class_reminders_due(t - interval '116 minutes') d join cr_users c using (user_id)) <> '24h'
+     or (select kind from private.class_reminders_due(t - interval '2 hours') d join cr_users c using (user_id)) <> '24h' then
+    raise exception 'FAIL B: same-day reminder starts at 2:45 PM (1 h 55 min before)';
   end if;
   select count(*) into n from private.class_reminders_due(t) d join cr_users c using (user_id);
   if n <> 0 then raise exception 'FAIL B: nothing once the class has started'; end if;
