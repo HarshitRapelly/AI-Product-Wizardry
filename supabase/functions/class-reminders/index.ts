@@ -1,6 +1,7 @@
 /**
  * Edge Function "class-reminders" — called every 5 minutes by the pg_cron job of migration 20261201002600.
- * Sends class reminder emails through Brevo 2 days, 1 day and 2 hours before each class.
+ * Sends class reminder emails through Brevo 2 days and 1 day before each class, and on the day at 2:45 PM
+ * (1 h 55 min before a 4:40 PM class; migration 20261204002800). Subjects say today / tomorrow from the real dates.
  *
  * Deploy (no Docker needed; the caller is checked with a shared secret, not a user JWT):
  *   npx supabase functions deploy class-reminders --project-ref <ref> --use-api --no-verify-jwt
