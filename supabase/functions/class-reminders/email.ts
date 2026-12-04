@@ -1,6 +1,7 @@
 /**
- * Class reminder email: subject and HTML for one student and one class (no Deno or Node APIs, so the
- * unit tests in tests/classReminderEmail.test.ts can import it). Every value from the database is escaped.
+ * Class reminder email: subject and HTML for one student and one class, and the admin summary sent after
+ * each live run (no Deno or Node APIs, so the unit tests in tests/classReminderEmail.test.ts can import it).
+ * Every value from the database is escaped.
  */
 
 export type ReminderKind = '48h' | '24h' | '2h';
@@ -76,4 +77,84 @@ export function buildEmail(kind: ReminderKind, cls: ReminderClass, fullName: str
   </table>
 </body></html>`;
   return { subject: subjectOf(kind, cls), html };
+}
+
+/** "Name <a@b.c>" or "a@b.c" → Brevo address; anything else → null. */
+export function parseAddress(s: string): { name?: string; email: string } | null {
+  const m = /^\s*(.*?)\s*<\s*([^<>\s@]+@[^<>\s@]+\.[^<>\s@]+)\s*>\s*$/.exec(s);
+  if (m) return m[1] ? { name: m[1].replace(/^"|"$/g, ''), email: m[2] } : { email: m[2] };
+  const t = s.trim();
+  return /^[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(t) ? { email: t } : null;
+}
+
+/** "a@b.c, Name <d@e.f>; g@h.i" → the valid addresses, each once (case-insensitive). */
+export function parseAddressList(s: string): { name?: string; email: string }[] {
+  const seen = new Set<string>();
+  return s.split(/[,;]/).map(parseAddress).filter((a): a is { name?: string; email: string } => {
+    if (!a || seen.has(a.email.toLowerCase())) return false;
+    seen.add(a.email.toLowerCase());
+    return true;
+  });
+}
+
+/** Admin summary: one row per class and reminder sent in one run. */
+export interface SummaryGroup { title: string; startAt: string; kind: ReminderKind; sent: number; failed: number }
+
+const BEFORE: Record<ReminderKind, string> = { '48h': '2 days before', '24h': '1 day before', '2h': '2 hours before' };
+
+/** Groups the reminders of one run by class and reminder; ok[i] is whether rows[i] was accepted by Brevo. */
+export function summariseRun(rows: { kind: ReminderKind; title: string; class_start_at: string }[], ok: boolean[]): SummaryGroup[] {
+  const groups = new Map<string, SummaryGroup>();
+  rows.forEach((r, i) => {
+    const key = `${r.class_start_at}|${r.title}|${r.kind}`;
+    const g = groups.get(key) ?? { title: r.title, startAt: r.class_start_at, kind: r.kind, sent: 0, failed: 0 };
+    if (ok[i]) g.sent++; else g.failed++;
+    groups.set(key, g);
+  });
+  return [...groups.values()].sort((a, b) => a.startAt.localeCompare(b.startAt) || a.kind.localeCompare(b.kind));
+}
+
+const students = (n: number) => `${n} ${n === 1 ? 'student' : 'students'}`;
+
+/** One email to the admins after a run: what went out, to how many students, and what failed. Counts only, no addresses. */
+export function buildSummaryEmail(groups: SummaryGroup[]): BuiltEmail {
+  const sent = groups.reduce((n, g) => n + g.sent, 0);
+  const failed = groups.reduce((n, g) => n + g.failed, 0);
+  const e = escapeHtml;
+  const first = groups[0];
+  const subject = groups.length === 1
+    ? `Reminder sent: ${splitTitle(first.title).label} · ${BEFORE[first.kind]} · ${students(first.sent)}${first.failed ? `, ${first.failed} failed` : ''}`
+    : `Reminders sent: ${groups.length} classes · ${students(sent)}${failed ? `, ${failed} failed` : ''}`;
+  const rows = groups.map((g) => `<tr>
+                <td style="padding:10px 12px;border-top:1px solid #eee6d8;font-size:14px"><b>${e(splitTitle(g.title).label)}</b><br><span style="color:#5f6b69;font-size:13px">${e(`${day(g.startAt)}, ${time(g.startAt)} IST`)}</span></td>
+                <td style="padding:10px 12px;border-top:1px solid #eee6d8;font-size:14px">${e(BEFORE[g.kind])}</td>
+                <td style="padding:10px 12px;border-top:1px solid #eee6d8;font-size:14px;text-align:right">${g.sent}</td>
+                <td style="padding:10px 12px;border-top:1px solid #eee6d8;font-size:14px;text-align:right;${g.failed ? 'color:#b3261e;font-weight:bold' : ''}">${g.failed}</td>
+              </tr>`).join('');
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(subject)}</title></head>
+<body style="margin:0;padding:0;background:#f4efe6;font-family:Arial,Helvetica,sans-serif;color:#1f2d2b">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe6;padding:24px 12px">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6dfd2">
+        <tr><td style="background:#0f2f2c;padding:18px 24px;color:#f4efe6;font-size:15px;font-weight:bold;letter-spacing:.3px">AI Product Wizardry · Admin</td></tr>
+        <tr><td style="padding:24px">
+          <p style="margin:0 0 16px;font-size:15px">Class reminder emails just went out to <b>${e(students(sent))}</b>${failed ? `, and <b style="color:#b3261e">${failed} failed</b>` : ''}.</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f3ec;border-radius:10px">
+            <tr>
+              <th align="left" style="padding:10px 12px;font-size:12px;color:#5f6b69;text-transform:uppercase;letter-spacing:.4px">Class</th>
+              <th align="left" style="padding:10px 12px;font-size:12px;color:#5f6b69;text-transform:uppercase;letter-spacing:.4px">Reminder</th>
+              <th align="right" style="padding:10px 12px;font-size:12px;color:#5f6b69;text-transform:uppercase;letter-spacing:.4px">Sent</th>
+              <th align="right" style="padding:10px 12px;font-size:12px;color:#5f6b69;text-transform:uppercase;letter-spacing:.4px">Failed</th>
+            </tr>${rows}
+          </table>
+          ${failed ? '<p style="margin:16px 0 0;font-size:13px;color:#33413f">Failed reminders are tried again automatically every 5 minutes, up to 3 times, while the reminder is still due. A new summary is sent after each try.</p>' : ''}
+          <p style="margin:16px 0 0;font-size:13px;color:#5f6b69">Students who register later still get the reminder that is due, within 5 minutes; you get a short summary for those too. Delivery and opens: Brevo → Transactional → Logs, tag <i>class-reminder</i>.</p>
+        </td></tr>
+        <tr><td style="padding:14px 24px;border-top:1px solid #eee6d8;font-size:12px;color:#7a8583">Sent to the programme admins only. Student email addresses are never included.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+  return { subject, html };
 }
