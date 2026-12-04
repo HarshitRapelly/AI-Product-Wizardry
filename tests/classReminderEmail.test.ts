@@ -34,14 +34,14 @@ test('subjects come from the real dates (IST), not the reminder kind', () => {
 });
 
 test('body lead matches the subject: today at 4:40 PM / tomorrow / in 2 days', () => {
-  assert.match(buildEmail('2h', cls, 'A', 'https://a.b', false, at('2026-12-04T14:45')).html, /is today at 4:40\sPM/);
-  assert.match(buildEmail('24h', cls, 'A', 'https://a.b', false, at('2026-12-04T14:00')).html, /is today at 4:40\sPM/);
-  assert.match(buildEmail('24h', cls, 'A', 'https://a.b', false, at('2026-12-03T16:40')).html, /is tomorrow/);
-  assert.match(buildEmail('48h', cls, 'A', 'https://a.b', false, at('2026-12-02T16:40')).html, /is in 2 days/);
+  assert.match(buildEmail('2h', cls, 'A', 'https://a.b', 'student', at('2026-12-04T14:45')).html, /is today at 4:40\sPM/);
+  assert.match(buildEmail('24h', cls, 'A', 'https://a.b', 'student', at('2026-12-04T14:00')).html, /is today at 4:40\sPM/);
+  assert.match(buildEmail('24h', cls, 'A', 'https://a.b', 'student', at('2026-12-03T16:40')).html, /is tomorrow/);
+  assert.match(buildEmail('48h', cls, 'A', 'https://a.b', 'student', at('2026-12-02T16:40')).html, /is in 2 days/);
 });
 
 test('body: greeting, topics, IST time range, calendar link; values are escaped', () => {
-  const { html } = buildEmail('24h', cls, 'Priya Sharma', 'https://aiproductwizardry.com/', false, at('2026-12-03T16:40'));
+  const { html } = buildEmail('24h', cls, 'Priya Sharma', 'https://aiproductwizardry.com/', 'student', at('2026-12-03T16:40'));
   assert.match(html, /Hi Priya,/);
   assert.match(html, /is tomorrow/);
   assert.match(html, /Friday, 4 December 2026, 4:40\sPM – 6:00\sPM IST/);
@@ -55,13 +55,22 @@ test('body: greeting, topics, IST time range, calendar link; values are escaped'
 
 test('applicant version: no calendar button, footer says they applied; student version unchanged', () => {
   const student = buildEmail('48h', cls, 'Priya Sharma', 'https://aiproductwizardry.com');
-  const applicant = buildEmail('48h', cls, 'Ravi Kumar', 'https://aiproductwizardry.com', true);
+  const applicant = buildEmail('48h', cls, 'Ravi Kumar', 'https://aiproductwizardry.com', 'applicant');
   assert.match(student.html, /Open your calendar/);
   assert.match(student.html, /because you are registered for/);
   assert.doesNotMatch(applicant.html, /Open your calendar|offline\/calendar/);
   assert.match(applicant.html, /because you applied to join/);
   assert.match(applicant.html, /Hi Ravi,/);
   assert.equal(applicant.subject, student.subject);
+});
+
+test('invited version (allowed email, not registered yet): "Register now" button, footer says they are on the list', () => {
+  const invited = buildEmail('2h', cls, null, 'https://aiproductwizardry.com/', 'invited', at('2026-12-04T14:45'));
+  assert.match(invited.html, /href="https:\/\/aiproductwizardry\.com\/register"[^>]*>Register now</);
+  assert.doesNotMatch(invited.html, /Open your calendar/);
+  assert.match(invited.html, /your email is on the list for the AI Product Wizardry offline batch/);
+  assert.match(invited.html, /Hi there,/);
+  assert.equal(invited.subject, 'Today at 4:40 PM: Class 2 · Module 1');
 });
 
 test('first name falls back to "there"', () => {

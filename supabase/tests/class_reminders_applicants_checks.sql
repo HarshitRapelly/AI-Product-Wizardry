@@ -62,8 +62,8 @@ begin
     raise exception 'FAIL A: due at 47 h should be approved,later,pending,student — got %', got;
   end if;
   if exists (select 1 from private.class_reminders_due(t - interval '47 hours') d
-              where num_nonnulls(d.user_id, d.application_id) <> 1) then
-    raise exception 'FAIL A: each due row is for exactly one student or application';
+              where num_nonnulls(d.user_id, d.application_id, d.invited_email) <> 1) then   -- invited_email: 20261204003000
+    raise exception 'FAIL A: each due row is for exactly one student, application or allowed email';
   end if;
   if not exists (select 1 from public.class_reminders_preview(t - interval '47 hours') p where p.event_id = e1 and p.recipients >= 4) then
     raise exception 'FAIL A: preview counts applicants';

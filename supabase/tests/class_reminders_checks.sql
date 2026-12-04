@@ -97,11 +97,12 @@ begin
      or (select kind from private.class_reminders_due(t - interval '48 hours') d join cr_users c using (user_id)) <> '48h' then
     raise exception 'FAIL B: window boundaries';
   end if;
-  -- 20261204002800: same-day reminder from 1 h 55 min before (2:45 PM for a 4:40 PM class); 1-day reminder until then
-  if (select kind from private.class_reminders_due(t - interval '115 minutes') d join cr_users c using (user_id)) <> '2h'
-     or (select kind from private.class_reminders_due(t - interval '116 minutes') d join cr_users c using (user_id)) <> '24h'
+  -- 20261204003000: same-day reminder from 1 h 40 min before (3:00 PM for a 4:40 PM class); 1-day reminder until then
+  if (select kind from private.class_reminders_due(t - interval '100 minutes') d join cr_users c using (user_id)) <> '2h'
+     or (select kind from private.class_reminders_due(t - interval '101 minutes') d join cr_users c using (user_id)) <> '24h'
+     or (select kind from private.class_reminders_due(t - interval '115 minutes') d join cr_users c using (user_id)) <> '24h'
      or (select kind from private.class_reminders_due(t - interval '2 hours') d join cr_users c using (user_id)) <> '24h' then
-    raise exception 'FAIL B: same-day reminder starts at 2:45 PM (1 h 55 min before)';
+    raise exception 'FAIL B: same-day reminder starts at 3:00 PM (1 h 40 min before)';
   end if;
   select count(*) into n from private.class_reminders_due(t) d join cr_users c using (user_id);
   if n <> 0 then raise exception 'FAIL B: nothing once the class has started'; end if;

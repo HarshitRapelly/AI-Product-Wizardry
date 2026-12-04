@@ -1,7 +1,7 @@
 /**
  * Edge Function "class-reminders" — called every 5 minutes by the pg_cron job of migration 20261201002600.
- * Sends class reminder emails through Brevo 2 days and 1 day before each class, and on the day at 2:45 PM
- * (1 h 55 min before a 4:40 PM class; migration 20261204002800). Subjects say today / tomorrow from the real dates.
+ * Sends class reminder emails through Brevo 2 days and 1 day before each class, and on the day at 3:00 PM
+ * (1 h 40 min before a 4:40 PM class; migration 20261204003000). Subjects say today / tomorrow from the real dates.
  *
  * Deploy (no Docker needed; the caller is checked with a shared secret, not a user JWT):
  *   npx supabase functions deploy class-reminders --project-ref <ref> --use-api --no-verify-jwt
@@ -15,7 +15,8 @@
  *   REMINDER_TEST_TO      where test / preview emails go (never students)
  *   REMINDER_SITE_URL     optional, default https://aiproductwizardry.com
  * SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
- * Admins (private.admin_users) get the same reminder emails as students (migration 20261204002900).
+ * Recipients (decided in the database): registered students, admins (20261204002900), pending / approved
+ * applications (20261204002700) and allowed emails that have not registered yet (20261204003000).
  *
  * Request body (optional): {"preview": "48h" | "24h" | "2h"} sends one sample of the next class to
  * REMINDER_TEST_TO, in any mode. Responses contain counts and class titles only — never addresses.
@@ -120,12 +121,13 @@ Deno.serve(async (req) => {
   const { data: claimed, error: claimErr } = await db.rpc('class_reminders_claim', { p_now: null, p_limit: 900 });
   if (claimErr) return json({ mode, error: `database: ${claimErr.message}` }, 500);
   const rows = (claimed ?? []) as { send_id: number; kind: ReminderKind; email: string; full_name: string | null;
-    title: string; class_start_at: string; class_end_at: string | null; location: string | null; applicant?: boolean }[];
+    title: string; class_start_at: string; class_end_at: string | null; location: string | null; applicant?: boolean; invited?: boolean }[];
   let sent = 0, failed = 0;
   for (let i = 0; i < rows.length; i += BATCH) {
     const chunk = rows.slice(i, i + BATCH);
     const versions = chunk.map((r) => {
-      const mail = buildEmail(r.kind, { title: r.title, startAt: r.class_start_at, endAt: r.class_end_at, location: r.location }, r.full_name, site, r.applicant === true);
+      const mail = buildEmail(r.kind, { title: r.title, startAt: r.class_start_at, endAt: r.class_end_at, location: r.location }, r.full_name, site,
+        r.invited === true ? 'invited' : r.applicant === true ? 'applicant' : 'student');
       return { to: [{ email: r.email, ...(r.full_name ? { name: r.full_name } : {}) }], subject: mail.subject, htmlContent: mail.html };
     });
     const res = await brevoSend(versions);
