@@ -44,7 +44,11 @@ export function subjectOf(kind: ReminderKind, cls: ReminderClass): string {
   return `In 2 days: ${label} · ${day(cls.startAt)}, ${time(cls.startAt)}`;
 }
 
-export function buildEmail(kind: ReminderKind, cls: ReminderClass, fullName: string | null, siteUrl: string): BuiltEmail {
+/**
+ * @param applicant true for a person whose application is pending or approved and who has not registered yet:
+ *   no calendar button (they cannot sign in to it yet) and a footer that says why they get the email.
+ */
+export function buildEmail(kind: ReminderKind, cls: ReminderClass, fullName: string | null, siteUrl: string, applicant = false): BuiltEmail {
   const { label, topics } = splitTitle(cls.title);
   const when = `${longDay(cls.startAt)}, ${time(cls.startAt)}${cls.endAt ? ` – ${time(cls.endAt)}` : ''} IST`;
   const calendar = `${siteUrl.replace(/\/+$/, '')}/offline/calendar`;
@@ -68,10 +72,12 @@ export function buildEmail(kind: ReminderKind, cls: ReminderClass, fullName: str
               <p style="margin:4px 0 0;font-size:14px;color:#33413f"><b>Where:</b> ${e(cls.location || 'In person')}</p>
             </td></tr>
           </table>
-          <p style="margin:22px 0 0"><a href="${e(calendar)}" style="display:inline-block;background:#0f2f2c;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:999px;font-size:14px;font-weight:bold">Open your calendar</a></p>
+          ${applicant ? '' : `<p style="margin:22px 0 0"><a href="${e(calendar)}" style="display:inline-block;background:#0f2f2c;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:999px;font-size:14px;font-weight:bold">Open your calendar</a></p>`}
           <p style="margin:22px 0 0;font-size:13px;color:#5f6b69">Please be on time. If you can't make it, just reply to this email.</p>
         </td></tr>
-        <tr><td style="padding:14px 24px;border-top:1px solid #eee6d8;font-size:12px;color:#7a8583">You are receiving this because you are registered for the AI Product Wizardry offline batch.</td></tr>
+        <tr><td style="padding:14px 24px;border-top:1px solid #eee6d8;font-size:12px;color:#7a8583">${applicant
+          ? 'You are receiving this because you applied to join the AI Product Wizardry offline batch.'
+          : 'You are receiving this because you are registered for the AI Product Wizardry offline batch.'}</td></tr>
       </table>
     </td></tr>
   </table>

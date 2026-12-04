@@ -36,6 +36,17 @@ test('body: greeting, topics, IST time range, calendar link; values are escaped'
   assert.match(evil.html, /&lt;script&gt;/);
 });
 
+test('applicant version: no calendar button, footer says they applied; student version unchanged', () => {
+  const student = buildEmail('48h', cls, 'Priya Sharma', 'https://aiproductwizardry.com');
+  const applicant = buildEmail('48h', cls, 'Ravi Kumar', 'https://aiproductwizardry.com', true);
+  assert.match(student.html, /Open your calendar/);
+  assert.match(student.html, /because you are registered for/);
+  assert.doesNotMatch(applicant.html, /Open your calendar|offline\/calendar/);
+  assert.match(applicant.html, /because you applied to join/);
+  assert.match(applicant.html, /Hi Ravi,/);
+  assert.equal(applicant.subject, student.subject);
+});
+
 test('first name falls back to "there"', () => {
   assert.equal(firstName('  Asha  K '), 'Asha');
   assert.equal(firstName(null), 'there');

@@ -136,13 +136,13 @@ Deno.serve(async (req) => {
   const { data: claimed, error: claimErr } = await db.rpc('class_reminders_claim', { p_now: null, p_limit: 900 });
   if (claimErr) return json({ mode, error: `database: ${claimErr.message}` }, 500);
   const rows = (claimed ?? []) as { send_id: number; kind: ReminderKind; email: string; full_name: string | null;
-    title: string; class_start_at: string; class_end_at: string | null; location: string | null }[];
+    title: string; class_start_at: string; class_end_at: string | null; location: string | null; applicant?: boolean }[];
   let sent = 0, failed = 0;
   const accepted: boolean[] = [];
   for (let i = 0; i < rows.length; i += BATCH) {
     const chunk = rows.slice(i, i + BATCH);
     const versions = chunk.map((r) => {
-      const mail = buildEmail(r.kind, { title: r.title, startAt: r.class_start_at, endAt: r.class_end_at, location: r.location }, r.full_name, site);
+      const mail = buildEmail(r.kind, { title: r.title, startAt: r.class_start_at, endAt: r.class_end_at, location: r.location }, r.full_name, site, r.applicant === true);
       return { to: [{ email: r.email, ...(r.full_name ? { name: r.full_name } : {}) }], subject: mail.subject, htmlContent: mail.html };
     });
     const res = await brevoSend(versions);
