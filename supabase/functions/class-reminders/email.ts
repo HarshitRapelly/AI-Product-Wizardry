@@ -65,14 +65,30 @@ export function subjectOf(_kind: ReminderKind, cls: ReminderClass, now: Date = n
 }
 
 /**
- * @param applicant true for a person whose application is pending or approved and who has not registered yet:
- *   no calendar button (they cannot sign in to it yet) and a footer that says why they get the email.
+ * Who the email is for (decides the button and the footer):
+ *   student   registered student or admin: "Open your calendar"
+ *   applicant application pending or approved, not registered yet: no button (they cannot sign in yet)
+ *   invited   email on the batch's allowed list, not registered yet: "Register now"
  */
-export function buildEmail(kind: ReminderKind, cls: ReminderClass, fullName: string | null, siteUrl: string, applicant = false,
-  now: Date = new Date()): BuiltEmail {
+export type Audience = 'student' | 'applicant' | 'invited';
+
+const FOOTER: Record<Audience, string> = {
+  student: 'You are receiving this because you are registered for the AI Product Wizardry offline batch.',
+  applicant: 'You are receiving this because you applied to join the AI Product Wizardry offline batch.',
+  invited: 'You are receiving this because your email is on the list for the AI Product Wizardry offline batch. Register on the website to get access to your classes.',
+};
+
+const button = (href: string, text: string) =>
+  `<p style="margin:22px 0 0"><a href="${escapeHtml(href)}" style="display:inline-block;background:#0f2f2c;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:999px;font-size:14px;font-weight:bold">${escapeHtml(text)}</a></p>`;
+
+export function buildEmail(kind: ReminderKind, cls: ReminderClass, fullName: string | null, siteUrl: string,
+  audience: Audience = 'student', now: Date = new Date()): BuiltEmail {
   const { label, topics } = splitTitle(cls.title);
   const when = `${longDay(cls.startAt)}, ${time(cls.startAt)}${cls.endAt ? ` – ${time(cls.endAt)}` : ''} IST`;
-  const calendar = `${siteUrl.replace(/\/+$/, '')}/offline/calendar`;
+  const site = siteUrl.replace(/\/+$/, '');
+  const action = audience === 'student' ? button(`${site}/offline/calendar`, 'Open your calendar')
+    : audience === 'invited' ? button(`${site}/register`, 'Register now')
+    : '';
   const e = escapeHtml;
   const topicRows = topics.map((t) => `<li style="margin:0 0 4px">${e(t)}</li>`).join('');
   const html = `<!doctype html>
@@ -93,12 +109,10 @@ export function buildEmail(kind: ReminderKind, cls: ReminderClass, fullName: str
               <p style="margin:4px 0 0;font-size:14px;color:#33413f"><b>Where:</b> ${e(cls.location || 'In person')}</p>
             </td></tr>
           </table>
-          ${applicant ? '' : `<p style="margin:22px 0 0"><a href="${e(calendar)}" style="display:inline-block;background:#0f2f2c;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:999px;font-size:14px;font-weight:bold">Open your calendar</a></p>`}
+          ${action}
           <p style="margin:22px 0 0;font-size:13px;color:#5f6b69">Please be on time. If you can't make it, just reply to this email.</p>
         </td></tr>
-        <tr><td style="padding:14px 24px;border-top:1px solid #eee6d8;font-size:12px;color:#7a8583">${applicant
-          ? 'You are receiving this because you applied to join the AI Product Wizardry offline batch.'
-          : 'You are receiving this because you are registered for the AI Product Wizardry offline batch.'}</td></tr>
+        <tr><td style="padding:14px 24px;border-top:1px solid #eee6d8;font-size:12px;color:#7a8583">${e(FOOTER[audience])}</td></tr>
       </table>
     </td></tr>
   </table>
