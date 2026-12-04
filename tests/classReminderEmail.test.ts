@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildEmail, buildSummaryEmail, daysUntil, firstName, parseAddress, parseAddressList, splitTitle, subjectOf, summariseRun,
+  buildEmail, daysUntil, firstName, parseAddress, splitTitle, subjectOf,
 } from '../supabase/functions/class-reminders/email.ts';
 
 const cls = {
@@ -70,42 +70,9 @@ test('first name falls back to "there"', () => {
   assert.equal(firstName(''), 'there');
 });
 
-test('addresses: sender format, admin list (comma or semicolon, duplicates and junk dropped)', () => {
+test('addresses: sender format', () => {
   assert.deepEqual(parseAddress('AI Product Wizardry <team@aiproductwizardry.com>'), { name: 'AI Product Wizardry', email: 'team@aiproductwizardry.com' });
   assert.deepEqual(parseAddress(' a@b.co '), { email: 'a@b.co' });
   assert.equal(parseAddress('not an email'), null);
-  assert.deepEqual(parseAddressList('one@x.com, Two <two@y.org>; ONE@x.com, nope,'), [{ email: 'one@x.com' }, { name: 'Two', email: 'two@y.org' }]);
-  assert.deepEqual(parseAddressList(''), []);
 });
 
-const row = (kind: '48h' | '24h' | '2h', title = cls.title, at = cls.startAt) => ({ kind, title, class_start_at: at });
-
-test('summary groups one run by class and reminder, counting sent and failed', () => {
-  const c3 = 'Class 3 · Module 1: X · Y';
-  const rows = [row('2h'), row('2h'), row('2h'), row('48h', c3, '2026-12-06T11:10:00Z'), row('2h')];
-  assert.deepEqual(summariseRun(rows, [true, true, false, true, true]), [
-    { title: cls.title, startAt: cls.startAt, kind: '2h', sent: 3, failed: 1 },
-    { title: c3, startAt: '2026-12-06T11:10:00Z', kind: '48h', sent: 1, failed: 0 },
-  ]);
-});
-
-test('summary email: subject and table; failures are called out; values are escaped', () => {
-  const one = buildSummaryEmail([{ title: cls.title, startAt: cls.startAt, kind: '48h', sent: 29, failed: 0 }]);
-  assert.equal(one.subject, 'Reminder sent: Class 2 · Module 1 · 2 days before · 29 students');
-  assert.match(one.html, /went out to <b>29 students<\/b>\./);
-  assert.match(one.html, /Fri 4 Dec, 4:40\sPM IST/);
-  assert.doesNotMatch(one.html, /tried again automatically/);
-
-  const late = buildSummaryEmail([{ title: cls.title, startAt: cls.startAt, kind: '24h', sent: 1, failed: 0 }]);
-  assert.equal(late.subject, 'Reminder sent: Class 2 · Module 1 · 1 day before · 1 student');
-
-  const two = buildSummaryEmail([
-    { title: cls.title, startAt: cls.startAt, kind: '2h', sent: 27, failed: 2 },
-    { title: '<b>Class 3</b>: A', startAt: '2026-12-06T11:10:00Z', kind: '48h', sent: 29, failed: 0 },
-  ]);
-  assert.equal(two.subject, 'Reminders sent: 2 classes · 56 students, 2 failed');
-  assert.match(two.html, /2 failed<\/b>/);
-  assert.match(two.html, /tried again automatically/);
-  assert.match(two.html, /&lt;b&gt;Class 3&lt;\/b&gt;/);
-  assert.doesNotMatch(two.html, /<b>Class 3<\/b>/);
-});

@@ -86,8 +86,10 @@ begin
   if s.send_id is null or s.applicant then
     raise exception 'FAIL B: the registered student is claimed once, as a student (applicant = false)';
   end if;
-  if (select count(*) from cra_claimed) <> 4 then
-    raise exception 'FAIL B: 4 test reminders claimed (got %)', (select count(*) from cra_claimed);
+  -- 4 = student + pending + approved + later; 5th = the admin account (20261204002900: admins get every reminder)
+  if (select count(*) from cra_claimed) <> 5
+     or (select count(*) from cra_claimed where email = 'cra-admin@example.test' and not applicant) <> 1 then
+    raise exception 'FAIL B: 5 test reminders claimed, the admin once as a normal recipient (got %)', (select count(*) from cra_claimed);
   end if;
   if exists (select 1 from public.class_reminders_claim(t - interval '47 hours', 900) c where c.email like 'cra-%@example.test') then
     raise exception 'FAIL B: claimed twice';
