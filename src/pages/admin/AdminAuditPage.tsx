@@ -11,7 +11,7 @@ const PAGE = 100;
 
 /* ------------------------------------------------------------------ areas */
 
-type Area = 'modules' | 'students' | 'quizzes' | 'calendar' | 'announcements' | 'enquiries' | 'exports';
+type Area = 'modules' | 'students' | 'quizzes' | 'calendar' | 'announcements' | 'news' | 'enquiries' | 'exports';
 type AreaFilter = 'all' | Area;
 
 const AREAS: { value: Area; label: string; tag: string }[] = [
@@ -20,6 +20,7 @@ const AREAS: { value: Area; label: string; tag: string }[] = [
   { value: 'quizzes', label: 'Quizzes', tag: 'guest' },
   { value: 'calendar', label: 'Calendar', tag: 'due' },
   { value: 'announcements', label: 'Announcements', tag: 'live' },
+  { value: 'news', label: 'Dashboard news', tag: 'info' },
   { value: 'enquiries', label: 'Enquiries', tag: 'info' },
   { value: 'exports', label: 'Exports', tag: 'lock' },
 ];
@@ -30,6 +31,7 @@ function areaOf(action: string): Area | null {
   if (action === 'quiz_rules' || action === 'quiz_grant') return 'quizzes';
   if (action.startsWith('event_')) return 'calendar';
   if (action.startsWith('announcement_')) return 'announcements';
+  if (action === 'news_hide') return 'news';
   if (action === 'enquiry_status') return 'enquiries';
   if (action === 'export_csv') return 'exports';
   return null;
@@ -240,6 +242,14 @@ function describe(e: AuditEntry, quizzes: QuizLookup): Summary {
         known: true,
       };
     }
+    case 'news_hide': {
+      const refilled = num(d.refilled);
+      return {
+        text: `Hid the headline ${quoted(d.title, 'a headline')} from the dashboard news`,
+        sub: refilled === null ? null : refilled > 0 ? 'The next article took its place' : 'No other recent article was available',
+        known: true,
+      };
+    }
     case 'export_csv': {
       const rows = num(d.rows);
       const kind = str(d.kind) ?? '';
@@ -268,7 +278,7 @@ export const AdminAuditPage: React.FC = () => {
 
   const all = first.status === 'ready' ? [...first.data, ...more.rows] : [];
   const hasMore = first.status === 'ready' && first.data.length === PAGE && !more.done;
-  const counts: Record<AreaFilter, number> = { all: all.length, modules: 0, students: 0, quizzes: 0, calendar: 0, announcements: 0, enquiries: 0, exports: 0 };
+  const counts: Record<AreaFilter, number> = { all: all.length, modules: 0, students: 0, quizzes: 0, calendar: 0, announcements: 0, news: 0, enquiries: 0, exports: 0 };
   all.forEach((e) => { const a = areaOf(e.action); if (a) counts[a] += 1; });
   const rows = area === 'all' ? all : all.filter((e) => areaOf(e.action) === area);
 

@@ -32,7 +32,7 @@ export function adminErrorMessage(err: unknown): { message: string; code?: strin
   if (/invalid_lesson/.test(msg)) return { message: 'A lesson is no longer part of this module. Refresh the page and try again.', code: 'invalid' };
   if (/not_a_student/.test(msg)) return { message: 'This account is an administrator, not a student.', code: 'invalid' };
   if (/unknown_student/.test(msg)) return { message: 'Student not found.', code: 'invalid' };
-  if (/unknown_event|unknown_announcement|unknown_enquiry/.test(msg)) return { message: 'This item no longer exists. Refresh the page.', code: 'invalid' };
+  if (/unknown_event|unknown_announcement|unknown_enquiry|unknown_news_item/.test(msg)) return { message: 'This item no longer exists. Refresh the page.', code: 'invalid' };
   if (/registration_required/.test(msg)) return { message: 'This student has not completed registration, so only the name can be changed.', code: 'invalid' };
   if (/invalid_pass_mark/.test(msg)) return { message: 'Pass mark must be between 1% and 100%.', code: 'invalid', field: 'pass_mark' };
   if (/invalid_max_attempts/.test(msg)) return { message: 'Attempts must be between 1 and 20.', code: 'invalid', field: 'max_attempts' };
@@ -297,6 +297,30 @@ export async function fetchLiveAnnouncements(): Promise<AdminResult<Announcement
     return { ok: false, ...adminErrorMessage(err) };
   }
 }
+
+// ---- Dashboard news (20261205003100) -----------------------------------------------------------
+/**
+ * One of the day's 5 headlines, picked at 7:00 AM IST from public feeds (Google AI Blog, TechCrunch). Only the
+ * headline, the source (the credit), the date and the link to the original article: never the article itself.
+ */
+export interface NewsHeadline {
+  title: string; url: string; source: string; published_at: string; day: string;
+  /** The signed-in user closed the daily pop-up for this day (any device). */
+  popup_seen?: boolean;
+}
+export interface AdminNewsHeadline extends Omit<NewsHeadline, 'popup_seen'> { item_id: number }
+export interface AdminNewsSource {
+  id: string; name: string; active: boolean; last_read_at: string | null; last_status: 'ok' | 'failed' | null;
+  last_error: string | null; items_7d: number;
+}
+/** Signed-in users: the latest day's headlines (today's from 7:00 AM IST, before that yesterday's). */
+export const fetchTodaysNews = () => rpc<NewsHeadline[]>('news_today');
+/** The signed-in user closed the daily news pop-up for `day` (YYYY-MM-DD, IST): not shown again that day. */
+export const dismissNewsPopup = (day: string) => rpc<null>('news_popup_dismiss', { p_day: day });
+export const adminTodaysNews = () => rpc<AdminNewsHeadline[]>('admin_news_today');
+export const adminNewsSources = () => rpc<AdminNewsSource[]>('admin_news_sources');
+/** Hides a headline for good; returns how many articles took its place (0 or 1). Audit-logged. */
+export const hideNewsItem = (itemId: number) => rpc<number>('admin_hide_news_item', { p_item_id: itemId });
 
 // ---- Registration approvals (20261130002300) -------------------------------------------------
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';

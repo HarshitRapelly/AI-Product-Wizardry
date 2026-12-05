@@ -11,14 +11,13 @@ import { HatArt, Starfield } from '../../components/aiw/Art';
 import { SpellOfTheDay } from '../../components/portal/SpellOfTheDay';
 import { CohortProfilePrompt } from '../../components/portal/CohortProfilePrompt';
 import { EventItem, EventsStatus, TZ, useEvents } from '../../components/portal/Calendar';
-import { AI_NEWS_CATEGORIES, AI_NEWS_PLACEHOLDERS, type AiNewsCategory } from '../../data/aiNews';
-import { SHOW_DEMO_EVENTS } from '../../data/demoEvents';
+import { DailyNews } from '../../components/portal/DailyNews';
 
 /**
  * Portal home (both learning modes). Layout from the approved reference design; every number
  * shown here comes from the database (my_module_progress, my_course_progress, Module 0 lessons,
  * cohort_events). Nothing is simulated: no streaks, points or rankings. The AI news card shows
- * placeholder headlines only in demo builds (VITE_SHOW_DEMO_EVENTS=true).
+ * the day's 5 real headlines, and once a day a pop-up with them (components/portal/DailyNews).
  */
 
 const MODULE0_ID = 1;
@@ -143,48 +142,6 @@ const Upcoming: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) => {
   );
 };
 
-/** Colours of the category tags (AI Product World card). */
-const NEWS_TONE: Record<AiNewsCategory, string> = { Models: 't', Products: 'g', India: 'o', Policy: 'n', Careers: 'v' };
-
-/**
- * AI Product World — placeholder stories with category filters (dev / Preview only). Production
- * shows a neutral "coming soon" note: no made-up news is ever shown to students.
- */
-const AiNewsCard: React.FC = () => {
-  const [filter, setFilter] = useState<'All' | AiNewsCategory>('All');
-  // Referenced only behind the flag, so production bundles drop the placeholder stories entirely.
-  const stories = SHOW_DEMO_EVENTS ? AI_NEWS_PLACEHOLDERS : [];
-  const items = stories.filter((n) => filter === 'All' || n.category === filter);
-  return (
-    <section className="panel newsbox" aria-labelledby="ainews-card" data-testid="ai-news">
-      <p className="eyebrow">AI Product World</p>
-      <h2 id="ainews-card" className="news-title">What&apos;s shipping in AI</h2>
-      {SHOW_DEMO_EVENTS ? (
-        <>
-          <div className="news-chips" role="group" aria-label="Filter news by topic">
-            {(['All', ...AI_NEWS_CATEGORIES] as const).map((c) => (
-              <button key={c} type="button" className={filter === c ? 'on' : undefined} aria-pressed={filter === c} onClick={() => setFilter(c)}>{c}</button>
-            ))}
-          </div>
-          <ul className="news-list evscroll" data-testid="ai-news-list" tabIndex={0} aria-label="AI news stories">
-            {items.map((n) => (
-              <li key={n.id} className="news-item">
-                <span className={`news-tag ${NEWS_TONE[n.category]}`}>{n.category}</span>
-                <h3>{n.title}</h3>
-                <p>{n.category} · {n.minutes} min read</p>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="muted" style={{ fontSize: 14, marginTop: 10 }} data-testid="ai-news-soon">
-          Curated news from the AI product world will appear here soon.
-        </p>
-      )}
-    </section>
-  );
-};
-
 export const DashboardPage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) => {
   const { user, courseProgress } = useAuthAndCourse();
   const now = new Date();
@@ -237,7 +194,7 @@ export const DashboardPage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }
           <Upcoming mode={mode} />
         </div>
         <div className="stack dash-news">
-          <AiNewsCard />
+          <DailyNews userId={user?.id ?? null} />
         </div>
       </div>
     </PortalLayout>

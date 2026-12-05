@@ -19,6 +19,7 @@ export const ADMIN_NAV: NavItem[] = [
   { name: 'Modules & access', path: '/admin/modules', icon: 'lock' },
   { name: 'Calendar & sessions', path: '/admin/calendar', icon: 'cal' },
   { name: 'Announcements', path: '/admin/announcements', icon: 'msg' },
+  { name: 'Dashboard news', path: '/admin/news', icon: 'globe' },
   { name: 'Cohort', path: '/admin/cohort', icon: 'id' },
   { name: 'Quiz results', path: '/admin/quizzes', icon: 'quiz' },
   { name: 'Enquiries', path: '/admin/enquiries', icon: 'doc' },
