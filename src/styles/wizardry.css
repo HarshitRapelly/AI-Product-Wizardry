@@ -1096,21 +1096,115 @@
 
 /* ---- AI Product World (dashboard news) ---- */
 .aiw .newsbox .news-title{font-family:'Source Serif 4',Georgia,serif;font-size:clamp(22px,2.2vw,28px);color:var(--ink);margin:4px 0 14px;line-height:1.15}
-.aiw .news-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.aiw .news-chips button{padding:7px 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:600;font-size:14px;color:var(--ink2);transition:background .2s,color .2s,border-color .2s}
-.aiw .news-chips button:hover{border-color:var(--t500);color:var(--t500)}
-.aiw .news-chips button.on{background:var(--t500);border-color:var(--t500);color:#fff}
-.aiw .news-list{list-style:none;margin:0;padding:0 6px 0 0;display:grid;gap:12px;max-height:520px;overflow-y:auto;overscroll-behavior:contain}
-.aiw .news-item{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;transition:transform .2s,box-shadow .2s}
-.aiw .news-item:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
-.aiw .newsbox .news-item h3{font-family:'Source Serif 4',Georgia,serif;font-weight:700;font-size:18px;line-height:1.3;color:var(--ink);margin:10px 0 6px}
-.aiw .news-item p{font-size:13.5px;color:var(--muted)}
-.aiw .news-tag{display:inline-block;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700}
-.aiw .news-tag.t{background:var(--tTint);color:var(--t500)}
-.aiw .news-tag.o{background:var(--oTint);color:var(--orange)}
-.aiw .news-tag.g{background:var(--gTint);color:#8d5f0e}
-.aiw .news-tag.n{background:#E9E6E0;color:var(--ink)}
-.aiw .news-tag.v{background:#ECE5F5;color:#5E4485}
+.aiw .news-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.aiw .news-replay{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:7px 13px;border-radius:999px;background:var(--t900);color:var(--sun);font-weight:700;font-size:12.5px;white-space:nowrap;box-shadow:0 0 0 0 rgba(242,179,61,.5);transition:transform .2s,box-shadow .25s,background .2s}
+.aiw .news-replay:hover{background:var(--t800);transform:translateY(-1px);box-shadow:0 8px 18px rgba(7,36,35,.25)}
+.aiw .news-replay:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.aiw .newsbox .news-note{font-size:13px;color:var(--muted);margin:-6px 0 12px}
+.aiw .news-list{list-style:none;margin:0;padding:4px 6px 4px 2px;display:grid;gap:10px;max-height:520px;overflow-y:auto;overscroll-behavior:contain}
+.aiw .news-item{animation:newsUp .45s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+.aiw .news-card{position:relative;display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 14px 14px 16px;color:inherit;text-decoration:none;overflow:hidden;cursor:pointer;transition:transform .22s cubic-bezier(.2,.9,.3,1),box-shadow .22s,border-color .22s}
+.aiw .news-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--sun),var(--orange2));transform:scaleY(0);transform-origin:top;transition:transform .28s cubic-bezier(.2,.9,.3,1)}
+.aiw .news-card:hover,.aiw .news-card:focus-visible{transform:translateY(-3px);box-shadow:0 14px 28px rgba(7,36,35,.13);border-color:#cfe1de}
+.aiw .news-card:hover::before,.aiw .news-card:focus-visible::before,.aiw .news-card.opened::before{transform:scaleY(1)}
+.aiw .news-card:focus-visible{outline:3px solid var(--t500);outline-offset:2px}
+.aiw .news-card:active{transform:translateY(-1px) scale(.99)}
+.aiw .news-num{font-family:var(--serif);font-weight:700;font-size:15px;line-height:1.5;color:var(--gold);min-width:20px}
+.aiw .news-body{flex:1;min-width:0}
+.aiw .news-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12.5px;line-height:1.4;color:var(--muted);font-weight:600}
+.aiw .newsbox .news-h{font-family:var(--serif);font-weight:700;font-size:16.5px;line-height:1.32;color:var(--ink);margin:7px 0 0;transition:color .2s}
+.aiw .news-card:hover .news-h,.aiw .news-card:focus-visible .news-h{color:var(--t500)}
+.aiw .news-go{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--t500);max-height:0;opacity:0;overflow:hidden;transform:translateY(-4px);transition:max-height .25s,opacity .2s,transform .25s,margin .25s}
+.aiw .news-card:hover .news-go,.aiw .news-card:focus-visible .news-go,.aiw .news-card.opened .news-go{max-height:22px;opacity:1;transform:none;margin-top:8px}
+.aiw .news-card.opened .news-go{color:#2E7D4F}
+.aiw .news-arrow{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--tTint);color:var(--t500);transition:transform .25s cubic-bezier(.2,1.3,.4,1),background .2s,color .2s}
+.aiw .news-card:hover .news-arrow,.aiw .news-card:focus-visible .news-arrow{background:var(--t500);color:#fff;transform:translate(2px,-2px) scale(1.06)}
+.aiw .news-card.opened .news-arrow{background:#E3F1E8;color:#2E7D4F}
+@media (hover:none){.aiw .news-go{max-height:22px;opacity:1;transform:none;margin-top:8px}}
+.aiw .news-skel{display:grid;gap:8px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+.aiw .news-skel span{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--cream2),#fff,var(--cream2));background-size:200% 100%;animation:newsShimmer 1.2s linear infinite}
+.aiw .news-skel span:nth-child(1){width:40%}.aiw .news-skel span:nth-child(2){width:92%;height:14px}.aiw .news-skel span:nth-child(3){width:70%;height:14px}
+@keyframes newsUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes newsShimmer{to{background-position:-200% 0}}
+
+/* source badge (initials), card and pop-up */
+.aiw .nsrc{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;font-size:9.5px;font-weight:800;letter-spacing:.02em;line-height:1}
+.aiw .nsrc.lg{width:42px;height:42px;border-radius:13px;font-size:14px}
+.aiw .nsrc.t{background:var(--tTint);color:var(--t500)}
+.aiw .nsrc.g{background:var(--gTint);color:#8d5f0e}
+.aiw .nsrc.o{background:var(--oTint);color:var(--orange)}
+
+/* ---- Daily news pop-up (first dashboard visit after new headlines) ---- */
+.aiw .newspop-bg{z-index:95}
+.aiw .newspop{position:relative;width:100%;max-width:580px;max-height:min(92vh,780px);display:flex;flex-direction:column;background:var(--cream);border-radius:26px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.45);animation:npPop .55s cubic-bezier(.2,1.25,.4,1)}
+.aiw .newspop:focus{outline:none}
+.aiw .np-head{position:relative;overflow:hidden;flex:none;padding:24px 26px 16px;color:var(--cream);background:radial-gradient(520px 260px at 85% -10%,#2a7a74 0%,var(--t900) 58%,var(--t950) 100%)}
+.aiw .np-head > *:not(.stars):not(.np-x){position:relative;z-index:1}
+.aiw .np-x{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--cream);background:rgba(250,247,242,.1);transition:background .2s,transform .25s}
+.aiw .np-x:hover{background:rgba(250,247,242,.22);transform:rotate(90deg)}
+.aiw .np-x:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.aiw .np-eyebrow{display:flex;align-items:center;gap:7px;padding-right:46px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sun)}
+.aiw .np-title{font-family:var(--serif);font-size:clamp(26px,4vw,32px);line-height:1.1;margin:8px 48px 6px 0;color:var(--cream);animation:npUp .5s .1s both}
+.aiw .np-bars{display:flex;gap:6px;margin-top:16px}
+.aiw .np-bar{flex:1;padding:7px 0;background:none;cursor:pointer}
+.aiw .np-bar > span{display:block;height:4px;border-radius:99px;background:rgba(250,247,242,.22);overflow:hidden;transition:background .2s}
+.aiw .np-bar:hover > span{background:rgba(250,247,242,.38)}
+.aiw .np-bar:focus-visible{outline:2px solid var(--sun);outline-offset:2px;border-radius:4px}
+.aiw .np-bar i{display:block;height:100%;width:100%;background:var(--sun);border-radius:inherit;transform:scaleX(0);transform-origin:left}
+.aiw .np-bar.done i{transform:scaleX(1)}
+.aiw .np-bar.on i{animation:npFill linear forwards}
+.aiw .np-bar.on.hold i{animation-play-state:paused}
+.aiw .np-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:22px 24px 24px}
+/* the deck: one headline card at a time (the next one comes up as the current one leaves) */
+.aiw .np-deck{position:relative;touch-action:pan-y}
+.aiw .np-card{position:relative;z-index:1;display:flex;flex-direction:column;min-height:280px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:0 14px 32px rgba(7,36,35,.10);padding:26px 44px 28px;overflow:hidden}
+.aiw .np-card::after{content:"";position:absolute;right:-60px;top:-60px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(242,179,61,.18),transparent 70%);pointer-events:none}
+.aiw .np-in{animation:npDeal .5s cubic-bezier(.2,.9,.3,1) both}
+.aiw .np-in.first{animation-delay:.3s}
+.aiw .np-in.back{animation-name:npBack}
+.aiw .np-out{position:absolute;inset:0;min-height:0;z-index:2;pointer-events:none;animation:npOutFwd .45s cubic-bezier(.5,0,.75,0) forwards}
+.aiw .np-out.back{z-index:0;animation-name:npOutBack}
+.aiw .np-meta{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.aiw .np-meta > span:last-child{display:flex;flex-direction:column;line-height:1.3}
+.aiw .np-meta b{color:var(--ink);font-size:14px}
+.aiw .np-headline{font-family:var(--serif);font-weight:700;font-size:clamp(21px,2.9vw,27px);line-height:1.25;color:var(--ink);margin:20px 0 24px;animation:npUp .5s .06s both}
+.aiw .np-read{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--orange);color:#fff;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 8px 20px rgba(209,83,31,.3);transition:transform .2s,box-shadow .2s,background .2s}
+.aiw .np-read svg{transition:transform .25s cubic-bezier(.2,1.3,.4,1)}
+.aiw .np-read:hover{background:var(--orange2);transform:translateY(-2px);box-shadow:0 12px 26px rgba(209,83,31,.4)}
+.aiw .np-read:hover svg{transform:translate(3px,-3px)}
+.aiw .np-read:focus-visible{outline:3px solid var(--t500);outline-offset:3px}
+/* previous / next: plain chevrons (no background) inside the card, at the middle of its left and right sides */
+.aiw .np-nav{position:absolute;top:50%;z-index:3;width:30px;height:48px;margin-top:-24px;display:grid;place-items:center;background:none;border:0;border-radius:8px;color:var(--muted);transition:color .2s,transform .2s}
+.aiw .np-nav.prev{left:6px}
+.aiw .np-nav.next{right:6px}
+.aiw .np-nav:hover{color:var(--t500)}
+.aiw .np-nav.prev:hover{transform:translateX(-3px)}
+.aiw .np-nav.next:hover{transform:translateX(3px)}
+.aiw .np-nav:active{transform:scale(.88)}
+.aiw .np-nav:focus-visible{outline:2px solid var(--t500);outline-offset:0}
+.aiw .np-foot{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:12px 22px 14px;border-top:1px solid var(--line);background:var(--cream)}
+@keyframes npPop{from{opacity:0;transform:translateY(24px) scale(.94)}}
+@keyframes npUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes npDeal{from{opacity:0;transform:translateY(22px) scale(.93)}}
+@keyframes npBack{from{opacity:0;transform:translateX(-60px) rotate(-4deg)}}
+@keyframes npOutFwd{to{opacity:0;transform:translateX(-70%) rotate(-7deg)}}
+@keyframes npOutBack{to{opacity:0;transform:translateY(22px) scale(.93)}}
+@keyframes npFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (max-width:560px){
+  .aiw .newspop-bg{align-items:end;padding:0}
+  .aiw .newspop{max-height:94vh;border-radius:24px 24px 0 0;animation-name:npSheet}
+  .aiw .np-head{padding:20px 18px 12px}
+  .aiw .np-body{padding:16px 18px 18px}
+  .aiw .np-card{min-height:250px;padding:20px 34px 22px}
+  .aiw .np-nav{width:26px}
+  .aiw .np-nav.prev{left:4px}
+  .aiw .np-nav.next{right:4px}
+  .aiw .np-foot{padding:12px 14px}
+  .aiw .np-foot .btn{flex:1;justify-content:center}
+}
+@keyframes npSheet{from{transform:translateY(100%)}}
+/* Reduced motion: nothing moves on its own; the current headline's bar is shown full. */
+@media (prefers-reduced-motion: reduce){.aiw .np-bar.on i{transform:scaleX(1)}}
 
 /* ---- Programme calendar (published learning calendar, Modules 1–11) ---- */
 .aiw .pcal{--r0:#E4EAF3;--r1:#E3EEEC;--r2:#EBF1E2;--r3:#F4E6DC}
