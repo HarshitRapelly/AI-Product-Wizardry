@@ -86,8 +86,9 @@ export const AdminModuleLessonsPage: React.FC = () => {
             <span>
               <b>{name}.</b>{moduleState && <> The module is {moduleState}.</>} Lock a whole topic or a single lesson to hide it from
               every student until you unlock it; “Open up to here” opens everything up to that point and locks the rest.
-              Nothing is locked unless you lock it. Lessons are done in order, so a locked lesson also holds back the lessons after it.
-              These locks apply to everyone, including students you opened the module for.
+              Nothing is locked unless you lock it. Lessons are done in order, so a locked lesson also holds back the lessons after it
+              (except for students you opened the module for, who take lessons in any order).
+              These locks apply to everyone unless you change a lesson for a single student (their page → Modules &amp; access → Lessons).
             </span>
           </div>
 

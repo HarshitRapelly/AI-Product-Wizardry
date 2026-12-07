@@ -142,7 +142,8 @@ export const AuthAndCourseProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // 2. Learning mode — from profiles.learning_mode. Online is locked for everyone: a stored
   //    'online' (historical) is treated as 'offline' for access; the stored value is not changed.
-  const learningMode: LearningMode | null = effectiveLearningMode(profile?.learning_mode);
+  //    Admins have no enrollment: their student view is the offline portal (20261207003200).
+  const learningMode: LearningMode | null = effectiveLearningMode(profile?.learning_mode) ?? (ready && auth.isAdmin ? 'offline' : null);
 
   // 3. Simulated payment — from the student's Supabase account (user_metadata),
   //    loaded fresh before the student becomes 'ready'. Never read from browser
@@ -332,7 +333,7 @@ export const AuthAndCourseProvider: React.FC<{ children: React.ReactNode }> = ({
         user,
         isAuthenticated: ready,
         isRegistered: ready ? auth.registered : null,
-        isPaid: !!paymentDetails,
+        isPaid: !!paymentDetails || (ready && auth.isAdmin), // admins use the student view without enrolling
         paymentDetails,
         learningMode,
         readingCompleted,

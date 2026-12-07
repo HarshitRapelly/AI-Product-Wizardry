@@ -159,6 +159,22 @@ export const listLessons = () => rpc<AdminLesson[]>('admin_list_lessons');
 export const setLessonLocks = (moduleId: number, lock: string[], unlock: string[]) =>
   rpc<{ module_id: number; locked: number; unlocked: number }>('admin_set_lesson_locks', { p_module: moduleId, p_lock: lock, p_unlock: unlock });
 
+/**
+ * One student's lessons of one module (migration 20261207003300): locked for everyone?, the student's own choice
+ * (open / locked / none = follows everyone) and the result for them.
+ */
+export interface AdminStudentLesson {
+  lesson_id: string; topic_number: number; topic_title: string; lesson_position: number; title: string; has_quiz: boolean;
+  locked_for_everyone: boolean; student_access: 'open' | 'locked' | null; locked_for_student: boolean;
+  set_at: string | null; set_by_email: string | null; note: string | null;
+}
+export const studentLessons = (userId: string, moduleId: number) =>
+  rpc<AdminStudentLesson[]>('admin_student_lessons', { p_user: userId, p_module: moduleId });
+/** Locks `lock` and unlocks `unlock` for one student; where that equals everyone's setting, the student follows everyone again. */
+export const setStudentLessonAccess = (userId: string, moduleId: number, lock: string[], unlock: string[], note?: string) =>
+  rpc<{ module_id: number; changed: number }>('admin_set_student_lesson_access',
+    { p_user: userId, p_module: moduleId, p_lock: lock, p_unlock: unlock, p_note: note ?? null });
+
 /* ---------------------------------------------------------------- events */
 
 export type AdminEventCategory = 'live_session' | 'guest_lecture' | 'assignment_due' | 'jury' | 'workshop' | 'other';

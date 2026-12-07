@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
+import { useAuth } from '../../context/AuthContext';
 import { fetchMyCohortProfile } from '../../services/portalService';
 import { Icon } from '../aiw/Icon';
 import { CohortProfileForm } from './CohortProfileForm';
@@ -16,19 +17,20 @@ const dismiss = (uid: string) => { try { sessionStorage.setItem(dismissKey(uid),
  */
 export const CohortProfilePrompt: React.FC = () => {
   const { user } = useAuthAndCourse();
+  const { isAdmin } = useAuth(); // admins (student view) have no cohort profile: never prompt them
   const uid = user?.id ?? null;
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<Element | null>(null);
 
   useEffect(() => {
-    if (!uid || isDismissed(uid)) return;
+    if (!uid || isAdmin || isDismissed(uid)) return;
     let cancelled = false;
     fetchMyCohortProfile().then((r) => {
       if (!cancelled && r.ok && r.value === null && !isDismissed(uid)) setOpen(true);
     });
     return () => { cancelled = true; };
-  }, [uid]);
+  }, [uid, isAdmin]);
 
   useEffect(() => {
     if (!open) return;

@@ -22,10 +22,9 @@ insert into public.student_registrations (user_id, date_of_birth, city, college,
   graduation_year, agreed_to_code_of_conduct, registration_source, learning_mode, created_at, updated_at)
 values ('00000000-0000-4000-8021-000000000001', '2003-03-03', 'Pune', 'COEP', 'BCA', 'Apps', '3rd year', 2027,
         true, 'completion', 'offline', '2096-01-10 10:00:00+05:30', '2096-01-10 10:00:00+05:30');
--- Module 0 and Module 1 open for this account only (staging's global switches are left as they are)
-insert into public.module_access_overrides (user_id, module_id, access, note) values
-  ('00000000-0000-4000-8021-000000000001', 1, 'open', 'm1 quiz test'),
-  ('00000000-0000-4000-8021-000000000001', 2, 'open', 'm1 quiz test');
+-- Module 0 and Module 1 released for everyone inside this transaction (rolled back), so the student follows the
+-- normal rules. A per-student "Open" would skip them since 20261207003300 (see student_module_open_checks.sql).
+update public.curriculum_module_releases set released = true where module_id in (1, 2);
 
 -- 1. structure
 do $$

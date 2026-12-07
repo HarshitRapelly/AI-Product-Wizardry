@@ -84,6 +84,17 @@ function describeHistory(action: string, details: Record<string, unknown> | null
       if (typeof d.note === 'string' && d.note) lines.push(`Note: ${d.note}`);
       return { title: `Module access changed: ${label} → ${accessWord(d.access)}`, lines };
     }
+    case 'student_lesson_access': {
+      const id = Number(d.module_id);
+      const label = Number.isFinite(id) && id >= 1 ? moduleLabel(id) : 'a module';
+      const titles = (v: unknown) => (Array.isArray(v) ? v.map((x) => valueText(asObject(x).title)).filter((t) => t && t !== '—') : []);
+      const lines = [
+        ...(titles(d.locked).length ? [`Locked: ${titles(d.locked).join(', ')}`] : []),
+        ...(titles(d.unlocked).length ? [`Unlocked: ${titles(d.unlocked).join(', ')}`] : []),
+      ];
+      if (typeof d.note === 'string' && d.note) lines.push(`Note: ${d.note}`);
+      return { title: `Lessons changed for this student: ${label}`, lines };
+    }
     case 'student_suspend':
       return { title: 'Access suspended', lines: typeof d.reason === 'string' && d.reason ? [`Reason: ${d.reason}`] : [] };
     case 'student_reactivate':
@@ -301,7 +312,9 @@ export const AdminStudentDetailPage: React.FC = () => {
       if (!r.ok) { setDlgError(r.message); return false; }
       showToast(access === 'default'
         ? `${moduleLabel(m.module_id)} now follows the global setting for ${name}.`
-        : `${moduleLabel(m.module_id)} is now ${access === 'open' ? 'open' : 'locked'} for ${name}.`);
+        : access === 'open'
+          ? `${moduleLabel(m.module_id)} is now open for ${name}, all lessons at once. Use “Lessons” to lock single ones for them.`
+          : `${moduleLabel(m.module_id)} is now locked for ${name}.`);
     } else {
       const suspend = pending.kind === 'suspend';
       const r = await setStudentSuspended(userId, suspend, suspend ? trimmed : undefined);
@@ -399,7 +412,8 @@ export const AdminStudentDetailPage: React.FC = () => {
         <p>
           {name} will be able to open <b>{moduleName(m.module_id)}</b>{' '}
           {gs.released ? 'and it stays open for them even if it is locked for everyone later.' : 'even though it is not released for everyone.'}
-          {prev ? ` They still need to complete ${prev} first.` : ''}
+          {' '}Every lesson opens for them straight away, in any order{prev ? `, without finishing ${prev} first` : ''}.
+          Lessons locked for everyone stay locked unless you unlock them for {name} under “Lessons”.
         </p>
       );
     } else if (access === 'locked') {
@@ -552,7 +566,8 @@ export const AdminStudentDetailPage: React.FC = () => {
                 </div>
                 <p style={{ fontSize: 13.5, color: 'var(--muted)', marginBottom: 6 }}>
                   &ldquo;Default&rdquo; follows the global setting; &ldquo;Open&rdquo; and &ldquo;Locked&rdquo; apply to this student only.
-                  Opening a module for one student still requires them to complete the previous module first.
+                  &ldquo;Open&rdquo; opens the whole module for them straight away, whatever their progress: they do not need to finish the
+                  previous module, and they can take its lessons in any order. Use &ldquo;Lessons&rdquo; to lock or unlock single topics and lessons for them.
                 </p>
                 {s.suspension && (
                   <div className="note warn" style={{ margin: '10px 0' }}>
@@ -597,6 +612,13 @@ export const AdminStudentDetailPage: React.FC = () => {
                               </div>
                             )}
                           </div>
+                          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                          {m.total_items > 0 && (
+                            <Link className="btn btn-line btn-sm" to={`/admin/students/${userId}/modules/${m.module_id - 1}`}
+                              data-testid="student-module-lessons" aria-label={`Lessons of ${label} for ${name}`}>
+                              <Icon name="book" size={14} /> Lessons
+                            </Link>
+                          )}
                           <div className="adm-seg" role="group" aria-label={`Access to ${label} for ${name}`}>
                             {(['default', 'open', 'locked'] as StudentAccess[]).map((a) => {
                               const pressed = (m.override ?? 'default') === a;
@@ -615,6 +637,7 @@ export const AdminStudentDetailPage: React.FC = () => {
                                 </button>
                               );
                             })}
+                          </div>
                           </div>
                         </div>
                       );

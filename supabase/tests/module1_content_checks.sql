@@ -6,10 +6,12 @@
 -- "ALL MODULE 1 CONTENT CHECKS PASSED" means every check passed.
 --
 -- module_id 1 = "Module 0", 2 = "Module 1". Rules checked:
---   - the four Topic 1 lessons and their 71 slide images are in place and intact;
+--   - the four Topic 1 slide lessons (positions 1-4) and their 71 slide images are in place and intact;
+--     later Module 1 lessons (reading page, Topic 2, …) are checked in module1_topic2_content_checks.sql;
 --   - students can read Module 1 lessons and slides only when Module 1 is open for them
 --     (release / per-student override / not suspended) AND they completed Module 0;
---   - an admin's per-student "Open" does not skip Module 0; per-student "Locked" blocks;
+--   - an admin's per-student "Open" skips the Module 0 requirement (since 20261207003300; before, it did not);
+--     per-student "Locked" blocks;
 --   - slides cannot be changed by students and are invisible to anonymous callers;
 --   - Module 1 progress is accepted only in order and only after Module 0.
 -- =============================================================================
@@ -71,20 +73,21 @@ insert into public.student_suspensions (user_id, reason) values ('00000000-0000-
 do $$
 begin
   if (select string_agg(id || '/' || topic_number || '/' || position || '/' || coalesce(quiz_id, '-'), ' ' order by position)
-        from public.course_subtopics where module_id = 2)
+        from public.course_subtopics where module_id = 2 and position <= 4)
      not in ('m1-what-is-a-product/1/1/- m1-product-vs-engineering/1/2/- m1-who-is-a-pm/1/3/- m1-mindset-of-a-pm/1/4/-',
              -- after 20261130002000 each lesson has its quiz
              'm1-what-is-a-product/1/1/m1-what-is-a-product-quiz m1-product-vs-engineering/1/2/m1-product-vs-engineering-quiz m1-who-is-a-pm/1/3/m1-who-is-a-pm-quiz m1-mindset-of-a-pm/1/4/m1-mindset-of-a-pm-quiz') then
     raise exception 'FAIL: Module 1 Topic 1 structure wrong';
   end if;
-  if (select string_agg(title, '|' order by position) from public.course_subtopics where module_id = 2)
+  if (select string_agg(title, '|' order by position) from public.course_subtopics where module_id = 2 and position <= 4)
      is distinct from 'What is a product?|Dimensions of product and difference between product and engineering|Who is a PM — and who isn''t|Mindset of a PM'
-     or exists (select 1 from public.course_subtopics where module_id = 2 and topic_title <> 'The Product & the PM') then
+     or exists (select 1 from public.course_subtopics where module_id = 2 and topic_number = 1 and topic_title <> 'The Product & the PM') then
     raise exception 'FAIL: Module 1 titles wrong';
   end if;
-  -- slides block first; slide numbers 1..N match the stored images
+  -- every Module 1 slide lesson (all but the Topic 1 reading page, 20261207003400): slides block first;
+  -- slide numbers 1..N match the stored images
   if exists (select 1 from public.course_subtopics s
-              where s.module_id = 2
+              where s.module_id = 2 and s.id <> 'm1-topic1-reading-material'
                 and (s.body -> 0 ->> 'type' <> 'slides'
                      or (select count(*) from public.course_slide_images i where i.subtopic_id = s.id) <> jsonb_array_length(s.body -> 0 -> 'slides')
                      or exists (select 1 from jsonb_array_elements(s.body -> 0 -> 'slides') with ordinality as e(sl, k)
@@ -93,7 +96,7 @@ begin
     raise exception 'FAIL: slides blocks do not match the slide images';
   end if;
   if (select string_agg(n::text, ',' order by p) from (select s.position p, count(i.*) n from public.course_subtopics s
-        left join public.course_slide_images i on i.subtopic_id = s.id where s.module_id = 2 group by s.position) x) <> '24,23,12,12' then
+        left join public.course_slide_images i on i.subtopic_id = s.id where s.module_id = 2 and s.position <= 4 group by s.position) x) <> '24,23,12,12' then
     raise exception 'FAIL: slide counts per lesson wrong';
   end if;
   if exists (select 1 from public.course_slide_images where mime <> 'image/webp' or encode(sha256(decode(data, 'base64')), 'hex') <> sha256) then
@@ -140,6 +143,10 @@ update public.curriculum_module_releases set released = true where module_id = 2
 select set_config('aiw.m1_keys', coalesce((select jsonb_object_agg(quiz_id, k)::text from (
   select quiz_id, jsonb_object_agg(question_id::text, correct_option) k from private.quiz_answer_keys
    where quiz_id like 'm1-%-quiz' group by quiz_id) x), '{}'), true);
+-- Module 1 lessons and slides as stored (they grow as topics are added)
+select set_config('aiw.m1_lessons', (select count(*)::text from public.course_subtopics where module_id = 2), true);
+select set_config('aiw.m1_slides', (select count(*)::text from public.course_slide_images i
+                                     join public.course_subtopics s on s.id = i.subtopic_id where s.module_id = 2), true);
 
 -- ===========================================================================
 -- C. Released — A (Module 0 complete) reads everything, in order
@@ -149,11 +156,13 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 do $$
 declare p record; l record;
 begin
-  if (select count(*) from public.course_subtopics where module_id = 2) <> 4 or (select count(*) from public.course_slide_images) <> 71 then
+  if (select count(*) from public.course_subtopics where module_id = 2) <> current_setting('aiw.m1_lessons')::int
+     or (select count(*) from public.course_slide_images) <> current_setting('aiw.m1_slides')::int
+     or current_setting('aiw.m1_slides')::int < 71 then
     raise exception 'FAIL: A cannot read Module 1 lessons and slides';
   end if;
   select * into p from public.my_module_progress() where module_id = 2;
-  if p.total_items <> 4 or p.completed_items <> 0 or not p.is_unlocked then raise exception 'FAIL: A Module 1 progress: %', row_to_json(p); end if;
+  if p.total_items <> current_setting('aiw.m1_lessons')::int or p.completed_items <> 0 or not p.is_unlocked then raise exception 'FAIL: A Module 1 progress: %', row_to_json(p); end if;
   -- slides are read-only
   begin delete from public.course_slide_images; raise exception 'FAIL: student deleted slides';
   exception when insufficient_privilege then null; end;
@@ -220,8 +229,9 @@ end $$;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000017d1","role":"authenticated"}', true);
 do $$
 begin
-  if (select count(*) from public.course_subtopics where module_id = 2) <> 0 or (select count(*) from public.course_slide_images) <> 0 then
-    raise exception 'FAIL: per-student Open skipped the Module 0 requirement';
+  -- 20261207003300: an admin's per-student "Open" opens the whole module, Module 0 complete or not.
+  if (select count(*) from public.course_subtopics where module_id = 2) = 0 or (select count(*) from public.course_slide_images) = 0 then
+    raise exception 'FAIL: per-student Open must open Module 1 without the Module 0 requirement';
   end if;
 end $$;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000017e1","role":"authenticated"}', true);

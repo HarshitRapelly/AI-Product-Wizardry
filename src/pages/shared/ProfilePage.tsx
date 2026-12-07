@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
+import { useAuth } from '../../context/AuthContext';
 import { courseProgressShort } from '../../services/progressService';
 import { activeModuleLabel } from '../../lib/moduleStatus';
 import { fetchMyRegistrationDetails, type MyRegistrationDetailsResult } from '../../services/registrationService';
@@ -90,6 +91,7 @@ const SettingsCard: React.FC = () => (
 
 export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) => {
   const { user, paymentDetails, learningMode, courseProgress, moduleProgress, resetAllDemoData, logout } = useAuthAndCourse();
+  const { isAdmin } = useAuth(); // admin in student view: no cohort profile
   const navigate = useNavigate();
   const code = useStudentCode();
   const [isResetting, setIsResetting] = useState(false);
@@ -157,10 +159,12 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
               </div>
               {resetError && <div className="note err" role="alert" style={{ marginTop: 10 }}><Icon name="alert" size={18} /><span>{resetError}</span></div>}
             </div>
-            <p className="pf-cohort-link" data-testid="profile-cohort-link">
-              <Icon name="users" size={15} />
-              <Link to={`/${activeMode}/cohort`}>Edit your cohort profile on the Cohort page →</Link>
-            </p>
+            {!isAdmin && (
+              <p className="pf-cohort-link" data-testid="profile-cohort-link">
+                <Icon name="users" size={15} />
+                <Link to={`/${activeMode}/cohort`}>Edit your cohort profile on the Cohort page →</Link>
+              </p>
+            )}
           </section>
         </div>
         <div className="stack">

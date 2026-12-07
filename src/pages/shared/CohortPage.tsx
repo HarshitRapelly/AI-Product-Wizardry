@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
+import { useAuth } from '../../context/AuthContext';
 import { Icon } from '../../components/aiw/Icon';
 import { CohortProfileDialog } from '../../components/portal/CohortProfileDialog';
 import {
@@ -184,7 +185,9 @@ export const CohortPage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) =
     setTick((t) => t + 1);
   }, []);
 
-  const canEdit = mine.status === 'ready' && !!user;
+  // Admins (student view) never get a cohort profile, so students never see them as classmates.
+  const { isAdmin } = useAuth();
+  const canEdit = mine.status === 'ready' && !!user && !isAdmin;
   const status = myProfile ? (myProfile.isVisible ? 'Visible to your cohort' : 'Hidden') : 'Not added yet';
   const statusTag = myProfile ? (myProfile.isVisible ? 'ok' : 'lock') : 'due';
 
@@ -205,7 +208,7 @@ export const CohortPage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) =
           <div className="co-main">
             <p className="co-top">
               <b id="cohort-own-label">Your cohort profile</b>
-              {mine.status === 'ready' && <span className={`tag ${statusTag}`} data-testid="cohort-own-status">{status}</span>}
+              {mine.status === 'ready' && !isAdmin && <span className={`tag ${statusTag}`} data-testid="cohort-own-status">{status}</span>}
             </p>
             {mine.status === 'loading' && <p className="co-sub" role="status"><span className="spinner" aria-hidden="true" /> Loading…</p>}
             {mine.status === 'error' && (
@@ -213,7 +216,9 @@ export const CohortPage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) =
             )}
             {mine.status === 'ready' && (
               <p className="co-sub" title={myProfile?.headline || undefined}>
-                {myProfile ? myProfile.headline : 'Introduce yourself so classmates can discover you and connect.'}
+                {isAdmin
+                  ? 'Administrator accounts have no cohort profile, so students never see you as a classmate.'
+                  : myProfile ? myProfile.headline : 'Introduce yourself so classmates can discover you and connect.'}
               </p>
             )}
           </div>

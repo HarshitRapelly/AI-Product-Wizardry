@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Icon } from '../aiw/Icon';
 import { fetchMyStudentCode, type PortalError } from '../../services/portalService';
+import { useAuth } from '../../context/AuthContext';
 
 type Load = { status: 'loading' } | { status: 'ready'; code: string | null } | { status: 'error'; error: PortalError };
 
@@ -18,6 +19,9 @@ export function useStudentCode(): Load {
 /** The Student ID with a copy button. Shows neutral text while loading or when not assigned. */
 export const StudentIdChip: React.FC<{ state: Load; compact?: boolean }> = ({ state, compact }) => {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const { isAdmin } = useAuth();
+  // Student IDs are for students only: an admin's student view never receives (or uses up) one.
+  if (isAdmin) return <span style={{ fontSize: 13, opacity: 0.8 }} data-testid="student-code-admin">Administrator account · no Student ID</span>;
   if (state.status === 'loading') return <span className="muted" style={{ fontSize: 13 }}><span className="spinner" aria-hidden="true" /> Loading Student ID…</span>;
   if (state.status === 'error') return <span style={{ fontSize: 13, opacity: 0.8 }}>{state.error.kind === 'unavailable' ? 'Student ID not available yet.' : state.error.message}</span>;
   if (!state.code) return <span style={{ fontSize: 13, opacity: 0.8 }}>Assigned when your registration is complete.</span>;
