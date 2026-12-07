@@ -56,7 +56,11 @@ export function isReadingConfirmed(status: SubtopicStatus, progress: LessonProgr
   return progress.some((p) => p.lessonId === id && p.isCompleted);
 }
 
-export function computeLessons(statuses: SubtopicStatus[], progress: LessonProgressRow[]): Lesson[] {
+/**
+ * `anyOrder`: the admin opened this module for this student (migration 20261207003300) — every lesson that is not
+ * locked is available straight away, in any order, and a quiz can be taken before its reading is confirmed.
+ */
+export function computeLessons(statuses: SubtopicStatus[], progress: LessonProgressRow[], anyOrder = false): Lesson[] {
   const draft: Omit<Lesson, 'number' | 'state' | 'blockedBy'>[] = [];
   const doneFlags: boolean[] = [];
   for (const st of statuses) {
@@ -80,7 +84,7 @@ export function computeLessons(statuses: SubtopicStatus[], progress: LessonProgr
   return draft.map((m, i) => {
     const done = doneFlags[i];
     const adminLocked = !!m.status.subtopic.lockedByAdmin;
-    const state: SubtopicState = done ? 'done' : adminLocked || firstUnfinished !== null ? 'locked' : 'available';
+    const state: SubtopicState = done ? 'done' : adminLocked || (!anyOrder && firstUnfinished !== null) ? 'locked' : 'available';
     const blockedBy = state === 'locked' && !adminLocked ? firstUnfinished : null;
     if (!done && firstUnfinished === null) firstUnfinished = m.title;
     return { ...m, number: i + 1, state, blockedBy };

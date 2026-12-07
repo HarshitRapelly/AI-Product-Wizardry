@@ -14,10 +14,12 @@ interface GuardProps {
  *  - loading        → loading screen (never redirect before the session is known)
  *  - profile_error  → explain the problem (never treat it as "no profile")
  *  - signed_out     → /login, remembering where the student was going
- *  - administrator              → /admin (admins never see the student portal)
+ *  - administrator              → allowed in: the "student view" of their own account (20261207003200). Admins
+ *                                 have no registration or Student ID; the database lets them read and learn like a
+ *                                 student and leaves them out of every student list and statistic.
  *  - registration not completed → /register (completion form, once)
  *  - suspended by an admin      → "access paused" screen
- * Returns null when the student is signed in, loaded and registered.
+ * Returns null when the student (or an admin) is signed in and loaded.
  */
 function useSignedInGate(): React.ReactElement | null {
   const { status, registered, isAdmin, suspended } = useAuth();
@@ -25,7 +27,7 @@ function useSignedInGate(): React.ReactElement | null {
   if (status === 'loading') return <AuthLoadingScreen />;
   if (status === 'profile_error') return <ProfileErrorScreen />;
   if (status === 'signed_out') return <Navigate to="/login" state={{ from: location }} replace />;
-  if (isAdmin) return <Navigate to="/admin" replace />;
+  if (isAdmin) return null;
   if (registered === false) return <Navigate to="/register" replace />;
   if (suspended) return <SuspendedScreen />;
   return null;

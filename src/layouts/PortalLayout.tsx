@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveSessions } from '../components/portal/liveSessions';
 import { useAuthAndCourse } from '../context/AuthAndCourseContext';
+import { useAuth } from '../context/AuthContext';
 import { BRAND } from '../components/brand/BrandLogo';
 import { SHOW_HOME_STATE } from '../components/guards/RouteGuards';
 import { Icon, Spark, type IconName } from '../components/aiw/Icon';
@@ -116,6 +117,7 @@ const SearchPalette: React.FC<{ items: { label: string; path: string; icon: Icon
 
 export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, title }) => {
   const { user, logout, learningMode } = useAuthAndCourse();
+  const { isAdmin } = useAuth(); // admins see this portal as their "student view" and can switch back
   const [sideOpen, setSideOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
   const [palOpen, setPalOpen] = useState(false);
@@ -217,10 +219,17 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
           <ProfileMenu
             name={name}
             email={user?.email ?? null}
-            subtitle={<><Spark size={10} color="#F2B33D" /> {PROGRAM.batchName} · {activeMode === 'offline' ? 'Offline' : 'Online'}</>}
+            subtitle={isAdmin
+              ? 'Admin · student view'
+              : <><Spark size={10} color="#F2B33D" /> {PROGRAM.batchName} · {activeMode === 'offline' ? 'Offline' : 'Online'}</>}
             profilePath={`${prefix}/profile`}
             onSignOut={handleLogout}
           />
+          {isAdmin && (
+            <Link className="side-switch" to="/admin" title="Switch to admin portal" data-testid="switch-to-admin">
+              <Icon name="shield" size={17} /> <span className="nl">Switch to admin portal</span>
+            </Link>
+          )}
         </aside>
 
         <div className="main">

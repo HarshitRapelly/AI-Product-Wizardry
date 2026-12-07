@@ -409,6 +409,10 @@ end $$;
 -- ===========================================================================
 -- E. Registered student S — Level 0 end to end
 -- ===========================================================================
+-- Module 1 lesson count as stored (it grows as topics are added: 4 in Topic 1, then the reading page, Topic 2, …)
+select set_config('aiw.m1_lessons', (select count(*)::text from public.course_subtopics where module_id = 2), true);
+-- Course progress = completed lessons / every lesson that exists (all modules)
+select set_config('aiw.all_lessons', (select count(*)::text from public.course_subtopics), true);
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
 
@@ -435,10 +439,11 @@ begin
   if p.total_items <> 6 or p.completed_items <> 0 or p.completion_fraction <> 0 or p.is_complete or not p.is_unlocked then
     raise exception 'FAIL: fresh Level 0 progress wrong: %', row_to_json(p);
   end if;
-  -- Module 1 (module_id 2) has 4 lessons but stays locked until Module 0 is complete
+  -- Module 1 (module_id 2) has lessons but stays locked until Module 0 is complete
   if (select count(*) from public.my_module_progress()) <> 12
      or exists (select 1 from public.my_module_progress() where module_id >= 3 and (is_unlocked or is_complete or total_items <> 0 or completion_fraction <> 0))
-     or exists (select 1 from public.my_module_progress() where module_id = 2 and (is_unlocked or is_complete or total_items <> 4 or completion_fraction <> 0)) then
+     or exists (select 1 from public.my_module_progress() where module_id = 2
+                   and (is_unlocked or is_complete or total_items <> current_setting('aiw.m1_lessons')::int or total_items = 0 or completion_fraction <> 0)) then
     raise exception 'FAIL: levels without content must be locked, incomplete and 0';
   end if;
 
@@ -499,7 +504,10 @@ begin
     raise exception 'FAIL: 3/6 progress wrong: %', row_to_json(p);
   end if;
   -- 3 of 10 subtopics with content (Module 0: 6, Module 1 Topic 1: 4); modules without content do not count
-  if public.my_course_progress() <> 30.0 then raise exception 'FAIL: course progress at 3/10 is %, expected 30.0 (levels without content must not reduce it)', public.my_course_progress(); end if;
+  if public.my_course_progress() <> round(300.0 / current_setting('aiw.all_lessons')::int, 1) then
+    raise exception 'FAIL: course progress at 3/% is %, expected % (levels without content must not reduce it)',
+      current_setting('aiw.all_lessons'), public.my_course_progress(), round(300.0 / current_setting('aiw.all_lessons')::int, 1);
+  end if;
 
   -- One-way: cannot un-acknowledge; re-saving the same acknowledgment is fine
   begin
@@ -615,7 +623,9 @@ begin
   if p.completed_items <> 6 or p.completion_fraction <> 1 or not p.is_complete then
     raise exception 'FAIL: Level 0 not complete: %', row_to_json(p);
   end if;
-  if public.my_course_progress() <> 60.0 then raise exception 'FAIL: course progress at 6/10 is %, expected 60.0', public.my_course_progress(); end if;
+  if public.my_course_progress() <> round(600.0 / current_setting('aiw.all_lessons')::int, 1) then
+    raise exception 'FAIL: course progress at 6/% is %', current_setting('aiw.all_lessons'), public.my_course_progress();
+  end if;
   if not (select is_unlocked from public.my_module_progress() where module_id = 2)
      or (select is_unlocked from public.my_module_progress() where module_id = 3)
      or (select is_complete from public.my_module_progress() where module_id = 2) then
@@ -633,7 +643,7 @@ begin
     raise exception 'FAIL: Level 2 progress accepted (Level 1 has no content, so it can never be complete)';
   exception when insufficient_privilege then null; end;
   -- Level 1 rows/attempts are not curriculum subtopics: overall progress is unchanged
-  if public.my_course_progress() <> 60.0 then
+  if public.my_course_progress() <> round(600.0 / current_setting('aiw.all_lessons')::int, 1) then
     raise exception 'FAIL: non-curriculum activity changed overall progress: %', public.my_course_progress();
   end if;
 

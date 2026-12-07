@@ -1,0 +1,57 @@
+{
+  "comment": "Module 1, Topic 2 (slide-deck lessons 1-4 of 5; 'Value migration' comes later). Input for scripts/build-slide-lessons.py. Titles come from the curriculum sheet; slides and slide text come from the PDFs (verbatim). Each PDF must match its sha256. Positions 6-9: position 5 is the Topic 1 reading-material page (20261207003400).",
+  "module_id": 2,
+  "topic_number": 2,
+  "topic_title": "How Products Get Built",
+  "migration": "supabase/migrations/20261207003500_module1_topic2_content.sql",
+  "lessons": [
+    {
+      "id": "m1-npd-lifecycle",
+      "position": 6,
+      "title": "The NPD Lifecycle",
+      "summary": "How a rough idea becomes a product people actually use, one stage and one story at a time.",
+      "reading_minutes": 8,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T2_ST1_ The NPD Lifecycle.pptx.pdf",
+      "pdf_sha256": "628f94621dcca7023d2c6f1a598d6ba5c468ccb50f4855ac423835bef12addc7",
+      "source_document_path": "module-1/topic-2/m1-t2-st1-npd-lifecycle.pdf",
+      "links": []
+    },
+    {
+      "id": "m1-value-vs-price",
+      "position": 7,
+      "title": "Value vs Price of a product",
+      "summary": "Why people sometimes skip the cheapest option, and how a buyer decides what something is worth.",
+      "reading_minutes": 5,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T2_ST2_ Value vs Price.pptx.pdf",
+      "pdf_sha256": "aad62da7d1de0eb26b424d926a3b9e6f7e61f013340f710890ef454d05a0f00b",
+      "source_document_path": "module-1/topic-2/m1-t2-st2-value-vs-price.pdf",
+      "links": []
+    },
+    {
+      "id": "m1-marketing-and-product-strategy",
+      "position": 8,
+      "title": "Marketing strategy and product strategy",
+      "summary": "Why you should know whom you are selling to, and how, before you build anything.",
+      "reading_minutes": 5,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T2_ST3_Marketing and Product Strategy.pptx.pdf",
+      "pdf_sha256": "e459816cc9e561f7d66e99c77e657f0865d658cb3998b23e825b7059f124b3e8",
+      "source_document_path": "module-1/topic-2/m1-t2-st3-marketing-and-product-strategy.pdf",
+      "links": []
+    },
+    {
+      "id": "m1-product-lifecycle-stages",
+      "position": 9,
+      "title": "Stages of product Lifecycle",
+      "summary": "Every product has a lifetime.",
+      "reading_minutes": 6,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T2_ST4_ Stages of the Product Lifecycle.pptx.pdf",
+      "pdf_sha256": "ad3df9bff68ec45408f9a709889db27b72a974a0f7e4f24c5c8d6b0cedf2e0cb",
+      "source_document_path": "module-1/topic-2/m1-t2-st4-product-lifecycle-stages.pdf",
+      "links": []
+    }
+  ]
+}

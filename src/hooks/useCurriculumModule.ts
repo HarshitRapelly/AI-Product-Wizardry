@@ -5,6 +5,7 @@ import { fetchMyAttempts, fetchMyQuizStates } from '../services/quizService';
 import { computeSubtopicStatuses, type SubtopicStatus } from '../lib/curriculumRules';
 import { computeLessons, readingLessonId, type Lesson } from '../lib/moduleLessons';
 import type { CourseSubtopic, LessonProgressRow, QuizAttemptSummary, QuizState } from '../lib/curriculumTypes';
+import { moduleAccessOf } from '../lib/moduleStatus';
 
 export type CurriculumModuleState =
   | { status: 'loading' }
@@ -26,7 +27,11 @@ const STALE_KINDS = new Set(['order', 'quiz_required', 'reading_required', 'modu
  * Responses for a previous student or an older request are ignored.
  */
 export function useCurriculumModule(moduleId: number) {
-  const { user, refreshProgress } = useAuthAndCourse();
+  const { user, refreshProgress, moduleProgress } = useAuthAndCourse();
+  // Opened for this student by an admin (my_module_access reason 'open_for_you', migration 20261207003300), or the
+  // user is an admin in the student view (every module with content, 20261207003700): the whole module is open —
+  // lessons in any order, quiz before reading. moduleProgress re-renders once access loads.
+  const anyOrder = moduleProgress.status !== 'loading' && moduleAccessOf(moduleId)?.reason === 'open_for_you';
   const uid = user?.id ?? null;
   const [data, setData] = useState<{ subtopics: CourseSubtopic[]; progress: LessonProgressRow[]; attempts: QuizAttemptSummary[]; quizStates: QuizState[] | null } | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'unavailable' | 'error'>('loading');
@@ -158,13 +163,13 @@ export function useCurriculumModule(moduleId: number) {
 
   const value: CurriculumModuleState = useMemo(() => {
     if (state === 'ready' && data) {
-      const statuses = computeSubtopicStatuses(data.subtopics, data.progress, data.attempts, data.quizStates);
-      return { status: 'ready', ...data, statuses, lessons: computeLessons(statuses, data.progress) };
+      const statuses = computeSubtopicStatuses(data.subtopics, data.progress, data.attempts, data.quizStates, anyOrder);
+      return { status: 'ready', ...data, statuses, lessons: computeLessons(statuses, data.progress, anyOrder) };
     }
     if (state === 'error') return { status: 'error', message };
     if (state === 'empty' || state === 'unavailable') return { status: state };
     return { status: 'loading' };
-  }, [state, data, message]);
+  }, [state, data, message, anyOrder]);
 
   return { state: value, reload: load, acknowledge, confirmReading, ackState: ack, recordAttempt, notePosition };
 }

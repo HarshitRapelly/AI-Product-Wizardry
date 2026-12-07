@@ -9,7 +9,8 @@ import type { CourseSubtopic, LessonProgressRow, QuizAttemptSummary, QuizState }
  *    quiz, the quiz is PASSED (best attempt at or above the current pass mark; any
  *    attempt for quizzes without a pass mark — migration 20261125001300). On an older
  *    database without quiz states: at least one attempt exists.
- *  - Subtopics are completed in order (by position).
+ *  - Subtopics are completed in order (by position) — except in a module an admin opened for this
+ *    student (`anyOrder`, migration 20261207003300): there every subtopic is available at once.
  *  - A module is complete when it has subtopics and all of them are done.
  */
 export type SubtopicState = 'done' | 'available' | 'locked';
@@ -41,6 +42,8 @@ export function computeSubtopicStatuses(
   progressRows: LessonProgressRow[],
   attempts: QuizAttemptSummary[],
   quizStates?: QuizState[] | null,
+  /** The admin opened this module for this student: no order, every unlocked subtopic is available. */
+  anyOrder = false,
 ): SubtopicStatus[] {
   const progress = new Map(progressRows.map((p) => [p.lessonId, p]));
   const states = quizStates ? new Map(quizStates.map((q) => [q.quizId, q])) : undefined;
@@ -50,8 +53,8 @@ export function computeSubtopicStatuses(
   let firstUnfinished: CourseSubtopic | null = null;
   return ordered.map((s) => {
     const done = isSubtopicDone(s, progress, attemptsByQuiz, states);
-    // Locked by an admin (20261201002500): never available; the lessons after it wait for it.
-    const state: SubtopicState = done ? 'done' : s.lockedByAdmin || firstUnfinished ? 'locked' : 'available';
+    // Locked by an admin (20261201002500): never available; the lessons after it wait for it (unless anyOrder).
+    const state: SubtopicState = done ? 'done' : s.lockedByAdmin || (!anyOrder && firstUnfinished) ? 'locked' : 'available';
     const blockedBy = state === 'locked' && !s.lockedByAdmin && firstUnfinished ? firstUnfinished.title : null;
     if (!done && !firstUnfinished) firstUnfinished = s;
     return {

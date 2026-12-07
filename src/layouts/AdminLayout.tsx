@@ -69,6 +69,10 @@ export const AdminLayout: React.FC<{ title: string; children: React.ReactNode }>
             ))}
           </nav>
           <ProfileMenu name={name} email={profile?.email ?? null} subtitle="Administrator" onSignOut={handleSignOut} />
+          {/* Same account, student side: lessons, quizzes, calendar and their own progress (20261207003200). */}
+          <Link className="side-switch" to="/offline/dashboard" title="Switch to student view" data-testid="switch-to-student">
+            <Icon name="users" size={17} /> <span className="nl">Switch to student view</span>
+          </Link>
         </aside>
 
         <div className="main">
