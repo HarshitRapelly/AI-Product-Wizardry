@@ -58,6 +58,78 @@
 .aiw .pf-cohort-link{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px}
 /* Account card: the cohort link sits at the bottom edge when the card is stretched. */
 .aiw .pf-account{display:flex;flex-direction:column}
+/* ---- Profile page details (ProfileDetails.tsx): profile card left, college + career right ---- */
+.aiw .pf-top{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:22px;align-items:start}
+.aiw .pf-top.solo{grid-template-columns:minmax(0,520px)}
+@media(max-width:980px){.aiw .pf-top{grid-template-columns:minmax(0,1fr)}}
+.aiw .pf-card{padding:24px}
+.aiw .pf-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.aiw .pf-head h2{font-size:20px}
+.aiw .pf-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.aiw .pf-edit{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--t500);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;transition:border-color .2s,color .2s;flex:none}
+.aiw .pf-edit:hover{border-color:var(--t500)}
+.aiw .pf-edit:disabled{opacity:.5;cursor:default}
+/* read-only values: label above value, two per row (one in the profile card and on phones) */
+.aiw .pf-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 26px}
+.aiw .pf-fields.one{grid-template-columns:minmax(0,1fr)}
+@media(max-width:560px){.aiw .pf-fields{grid-template-columns:minmax(0,1fr)}}
+.aiw .pf-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.aiw .pf-f.wide{grid-column:1/-1}
+.aiw .pf-l{font-size:12.5px;color:var(--muted);font-weight:500}
+.aiw .pf-v{font-size:15px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.aiw .pf-v.pf-none{font-weight:400;color:var(--muted);font-style:italic}
+.aiw .pf-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.aiw .pf-a{display:inline-flex;align-items:center;gap:6px;color:var(--t500);text-decoration:none;overflow-wrap:anywhere}
+.aiw .pf-a:hover{text-decoration:underline}
+.aiw .pf-link{background:none;border:0;padding:0;font-size:13px;font-weight:600;color:var(--t500);cursor:pointer;flex:none}
+.aiw .pf-link:hover{text-decoration:underline}
+.aiw .pf-link.danger{color:#9b2c12}
+.aiw .pf-link:disabled{opacity:.5;cursor:default}
+.aiw .pf-hint{font-size:12.5px;color:var(--muted);font-weight:400}
+.aiw .pf-opt{font-weight:400;color:var(--muted)}
+.aiw .pf-msg{font-size:13px;margin-top:8px}
+.aiw .pf-msg.ok{color:#1F5A38}
+.aiw .pf-msg.err{color:var(--orange)}
+.aiw .pf-saved{margin-top:16px}
+.aiw .pf-pending{margin-top:8px;background:var(--gTint);color:var(--ink2);font-size:13px}
+/* photo + identity */
+.aiw .pf-photo-wrap{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.aiw .pf-photo{position:relative;width:120px;height:120px}
+.aiw .pf-photo img,.aiw .pf-photo .avatar{width:120px;height:120px;border-radius:50%;object-fit:cover;font-size:38px;box-shadow:0 0 0 4px #fff,0 0 0 5px var(--line)}
+.aiw .pf-photo-busy{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.65);color:var(--t500)}
+.aiw .pf-photo-actions{display:flex;align-items:center;gap:12px;margin-top:6px}
+.aiw .pf-ident{text-align:center;margin-top:14px}
+.aiw .pf-name{font-family:var(--serif);font-size:25px;font-weight:600;color:var(--ink);line-height:1.2;overflow-wrap:anywhere}
+.aiw .pf-tags{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.aiw .pf-id{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px}
+/* completeness */
+.aiw .pf-complete{margin:20px 0 22px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.aiw .pf-complete-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;font-size:14px}
+.aiw .pf-meter{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.aiw .pf-meter>span{display:block;height:100%;background:linear-gradient(90deg,var(--t500),var(--hat2));transition:width .5s}
+.aiw .pf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
+.aiw .pf-chip{font-size:12.5px;font-weight:600;color:var(--t500);background:var(--tTint);border:0;border-radius:999px;padding:5px 11px;cursor:pointer}
+.aiw .pf-chip:hover{background:#d3e6e3}
+/* edit forms */
+.aiw .pf-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.aiw .pf-edit-grid.one{grid-template-columns:minmax(0,1fr)}
+.aiw .pf-edit-grid .field{min-width:0}
+.aiw .pf-edit-grid .wide{grid-column:1/-1}
+@media(max-width:560px){.aiw .pf-edit-grid{grid-template-columns:minmax(0,1fr)}.aiw .pf-spacer{display:none}}
+.aiw .pf-edit-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.aiw fieldset.pf-choice{border:0;padding:0;margin:0 0 16px;min-width:0}
+.aiw fieldset.pf-choice legend{font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:8px;padding:0}
+.aiw .pf-radio{display:flex;gap:8px;flex-wrap:wrap}
+.aiw .pf-radio label{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--cream);font-size:14px;font-weight:500;cursor:pointer}
+.aiw .pf-radio label.on{border-color:var(--t500);background:#fff;color:var(--t500)}
+.aiw .pf-radio input{accent-color:var(--t500);width:auto;margin:0;padding:0;border:0;flex:none}
+.aiw .pf-email-form{margin-top:4px}
+/* resume */
+.aiw .pf-file{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.aiw .pf-file.empty{border-style:dashed}
+.aiw .pf-file-icon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--tTint);color:var(--t500);flex:none}
+.aiw .pf-file-text{display:flex;flex-direction:column;gap:2px;flex:1 1 140px;min-width:0;font-size:14px}
+.aiw .pf-file-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .aiw .pf-account>.pf-cohort-link{margin-top:auto}
 .aiw .pf-account>.phead+div{margin-bottom:16px}
 .aiw .pf-cohort-link a{font-weight:600;color:var(--t500);text-decoration:none}

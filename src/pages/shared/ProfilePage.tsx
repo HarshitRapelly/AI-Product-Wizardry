@@ -1,60 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
 import { useAuth } from '../../context/AuthContext';
 import { courseProgressShort } from '../../services/progressService';
 import { activeModuleLabel } from '../../lib/moduleStatus';
-import { fetchMyRegistrationDetails, type MyRegistrationDetailsResult } from '../../services/registrationService';
+import {
+  CareerCard, CollegeCard, ProfileCard, useMyDetails, useMyResume, type EditRequest, type ProfileSection,
+} from '../../components/portal/ProfileDetails';
 import { StudentIdChip, useStudentCode } from '../../components/portal/StudentIdChip';
 import { Icon } from '../../components/aiw/Icon';
 import { PROGRAM } from '../../config/program';
 import '../../styles/cohort-profile.css';
 
 /**
- * /:mode/profile — the student's own account: identity and permanent AI Wizardry Student ID,
- * real progress, registration details and settings. The cohort profile is managed on the Cohort
- * page. Every value comes from the database or the student's session; nothing is invented (no
- * points, ranks or placeholder identities).
+ * /:mode/profile — the student's own account: photo, identity and permanent AI Wizardry Student ID, personal,
+ * college and career details (all editable by the student, components/portal/ProfileDetails), real progress and
+ * settings. The cohort profile is managed on the Cohort page. Every value comes from the database or the
+ * student's session; nothing is invented (no points, ranks or placeholder identities).
  */
 
-const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
-
-/** The student's own registration details (Supabase, own row only — RLS). */
-const RegistrationDetailsCard: React.FC<{ userId: string | null }> = ({ userId }) => {
-  const [state, setState] = useState<MyRegistrationDetailsResult | null>(null);
-  useEffect(() => {
-    if (!userId) return;
-    let live = true;
-    void fetchMyRegistrationDetails(userId).then((r) => { if (live) setState(r); });
-    return () => { live = false; };
-  }, [userId]);
-  if (!userId || !state || (state.ok && !state.details)) return null;
-  return (
-    <section className="panel" data-testid="registration-details" aria-labelledby="acad-title">
-      <div className="phead"><h2 id="acad-title">Academic details</h2></div>
-      {!state.ok ? (
-        <div className="note err" role="alert"><Icon name="alert" size={18} /><span>{state.message}</span></div>
-      ) : state.details && (
-        <dl className="kv">
-          {[
-            ['College / university', state.details.college],
-            ['College ID Number', state.details.collegeIdNumber ?? 'Not provided'],
-            ['Degree', state.details.degree === 'Other' && state.details.degreeOther ? state.details.degreeOther : state.details.degree],
-            ['Branch / specialisation', state.details.branch],
-            ['Year of study', state.details.yearOfStudy],
-            ['Graduation year', String(state.details.graduationYear || '—')],
-          ].map(([k, v]) => (
-            <React.Fragment key={k}>
-              <dt>{k}</dt>
-              <dd data-field={k}>{v}</dd>
-            </React.Fragment>
-          ))}
-        </dl>
-      )}
-    </section>
-  );
-};
 
 const NOTIFICATIONS: { title: string; text: string }[] = [
   { title: 'Email', text: 'Schedule changes and grades' },
@@ -96,6 +61,11 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
   const code = useStudentCode();
   const [isResetting, setIsResetting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+  const myDetails = useMyDetails(user?.id ?? null);
+  const registeredDetails = myDetails.state?.ok ? myDetails.state.details : null;
+  const myResume = useMyResume(user?.id ?? null, !!registeredDetails);
+  const [editRequest, setEditRequest] = useState<EditRequest>(null);
+  const requestSection = (section: ProfileSection) => setEditRequest({ section, n: Date.now() });
 
   const handleReset = async () => {
     if (isResetting) return;
@@ -109,7 +79,8 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
   };
 
   const activeMode = learningMode ?? mode;
-  const name = user?.name || 'Student';
+  // Without a registration (e.g. an admin in the student view) only the profile card is shown.
+  const solo = myDetails.state !== null && !(myDetails.state.ok ? myDetails.state.details : true);
 
   return (
     <PortalLayout mode={mode} title="Profile">
@@ -118,26 +89,44 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
         <h1>Your account</h1>
       </div>
 
-      <section className="panel" style={{ marginBottom: 22 }} aria-labelledby="id-title">
-        <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="avatar" style={{ width: 72, height: 72, fontSize: 24 }} aria-hidden="true">{initials(name)}</span>
-          <div style={{ flex: 1, minWidth: 220 }}>
-            <h2 id="id-title" style={{ fontSize: 26 }}>{name}</h2>
-            <p className="muted" style={{ fontSize: 14, display: 'flex', gap: 6, alignItems: 'center', marginTop: 2 }}><Icon name="msg" size={14} /> {user?.email}</p>
-            <p style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <span className="tag lesson">{PROGRAM.batchName}</span>
-              <span className="tag live">{activeMode === 'offline' ? 'Offline · in person' : 'Online'}</span>
-            </p>
+      <div className={`pf-top${solo ? ' solo' : ''}`}>
+        {user && (
+          <ProfileCard
+            uid={user.id}
+            state={myDetails.state}
+            onSaved={myDetails.onSaved}
+            resume={myResume.resume}
+            tags={(
+              <>
+                <span className="tag lesson">{PROGRAM.batchName}</span>
+                <span className="tag live">{activeMode === 'offline' ? 'Offline · in person' : 'Online'}</span>
+              </>
+            )}
+            studentId={<StudentIdChip state={code} />}
+            enrolled={paymentDetails?.date ?? null}
+            editRequest={editRequest}
+            onRequestSection={requestSection}
+          />
+        )}
+        {!solo && (
+          <div className="stack">
+            <CollegeCard state={myDetails.state} onSaved={myDetails.onSaved} editRequest={editRequest} />
+            {user && (
+              <CareerCard
+                uid={user.id}
+                state={myDetails.state}
+                onSaved={myDetails.onSaved}
+                editRequest={editRequest}
+                resume={myResume.resume}
+                setResume={(r) => { myResume.setResume(r); myResume.setError(null); }}
+                resumeError={myResume.error}
+              />
+            )}
           </div>
-          <div style={{ minWidth: 220 }}>
-            <p className="eyebrow" style={{ marginBottom: 6 }}>Student ID</p>
-            <StudentIdChip state={code} />
-            {paymentDetails?.date && <p className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Enrolled {paymentDetails.date}</p>}
-          </div>
-        </div>
-      </section>
+        )}
+      </div>
 
-      <div className="pf-grid">
+      <div className="pf-grid" style={{ marginTop: 22 }}>
         <div className="stack">
           <section className="panel" aria-labelledby="prog-title">
             <div className="phead"><h2 id="prog-title">Progress</h2></div>
@@ -147,7 +136,6 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
             </dl>
             <Link className="btn btn-line btn-sm" style={{ marginTop: 14 }} to={`/${activeMode}/modules`}><Icon name="book" size={14} /> All modules</Link>
           </section>
-          <RegistrationDetailsCard userId={user?.id ?? null} />
           <section className="panel pf-account" aria-labelledby="acct-title">
             <div className="phead"><h2 id="acct-title">Account</h2></div>
             <div>

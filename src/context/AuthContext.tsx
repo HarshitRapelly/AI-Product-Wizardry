@@ -45,6 +45,8 @@ interface AuthContextValue {
   retryProfile: () => void;
   signOut: () => Promise<void>;
   setLearningMode: (mode: LearningMode) => Promise<SaveModeResult>;
+  /** Shows values the database has just saved for the CURRENT student (Profile page edits) without a full reload. */
+  applyProfileChanges: (changes: Partial<Pick<Profile, 'full_name' | 'phone'>>) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -224,6 +226,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [userId, profile],
   );
 
+  const applyProfileChanges = useCallback(
+    (changes: Partial<Pick<Profile, 'full_name' | 'phone'>>) => {
+      setProfile((p) => (p && p.id === userId ? { ...p, ...changes } : p));
+    },
+    [userId],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -240,8 +249,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       retryProfile,
       signOut,
       setLearningMode,
+      applyProfileChanges,
     }),
-    [status, session, userId, profile, account, registration, role, profileError, retryProfile, refreshStudent, signOut, setLearningMode, setPaymentRecord],
+    [status, session, userId, profile, account, registration, role, profileError, retryProfile, refreshStudent, signOut, setLearningMode, setPaymentRecord, applyProfileChanges],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

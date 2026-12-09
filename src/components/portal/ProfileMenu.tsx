@@ -15,8 +15,10 @@ export const ProfileMenu: React.FC<{
   subtitle: React.ReactNode;
   email?: string | null;
   profilePath?: string | null;
+  /** The student's profile photo (signed link); initials are shown without one. */
+  photoUrl?: string | null;
   onSignOut: () => void | Promise<void>;
-}> = ({ name, subtitle, email, profilePath, onSignOut }) => {
+}> = ({ name, subtitle, email, profilePath, photoUrl, onSignOut }) => {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -69,7 +71,7 @@ export const ProfileMenu: React.FC<{
         data-testid="profile-badge"
         title="Account"
       >
-        <span className="avatar" aria-hidden="true">{initialsOf(name)}</span>
+        <span className="avatar" aria-hidden="true">{photoUrl ? <img src={photoUrl} alt="" /> : initialsOf(name)}</span>
         <div style={{ textAlign: 'left', minWidth: 0 }}>
           <b>{name}</b>
           <small>{subtitle}</small>

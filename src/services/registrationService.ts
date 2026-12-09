@@ -43,8 +43,12 @@ export async function fetchRegistrationStatus(userId: string): Promise<Registrat
   }
 }
 
-/** The student's own academic registration details (RLS: own row only). */
+/** The student's own registration details (RLS: own row only). */
 export interface MyRegistrationDetails {
+  /** null for registrations made before Migration 7 (the profile's phone is used then). */
+  mobile: string | null;
+  dateOfBirth: string; // yyyy-mm-dd
+  city: string;
   college: string;
   /** null for registrations made before Migration 12, or while it is not applied. */
   collegeIdNumber: string | null;
@@ -53,30 +57,38 @@ export interface MyRegistrationDetails {
   branch: string;
   yearOfStudy: string;
   graduationYear: number;
+  // Profile-page details (20261209003800). null = not added yet (or the migration is not applied).
+  whatsappSameAsMobile: boolean | null;
+  whatsappNumber: string | null;
+  collegeLocation: string | null;
+  collegeEmail: string | null;
+  semester: number | null;
+  section: string | null;
+  collegeBatch: string | null;
+  linkedinUrl: string | null;
 }
 export type MyRegistrationDetailsResult =
   | { ok: true; details: MyRegistrationDetails | null }
   | { ok: false; message: string };
 
-const DETAIL_COLUMNS = 'college, degree, degree_other, branch, year_of_study, graduation_year';
-const isMissingColumn = (code: string, message: string) => code === '42703' || code === 'PGRST204' || /column .*college_id_number.* does not exist/i.test(message);
+const DETAIL_COLUMNS = 'mobile_number, date_of_birth, city, college, degree, degree_other, branch, year_of_study, graduation_year';
+const PROFILE_COLUMNS = 'whatsapp_same_as_mobile, whatsapp_number, college_location, college_email, semester, section, college_batch, linkedin_url';
+const isMissingColumn = (code: string, message: string) => code === '42703' || code === 'PGRST204' || /column .* does not exist/i.test(message);
 
 /**
  * Reads the signed-in student's registration details. RLS returns only their own row,
- * so no other student's College ID is ever visible. Works before Migration 12 too
- * (the College ID is then reported as null).
+ * so no other student's College ID is ever visible. Works before Migration 12 and
+ * 20261209003800 too (the missing values are then reported as null).
  */
 export async function fetchMyRegistrationDetails(userId: string): Promise<MyRegistrationDetailsResult> {
   if (!supabase) return { ok: false, message: supabaseConfigError ?? 'Supabase is not configured.' };
   const client = supabase;
   const read = (cols: string) => client.from('student_registrations').select(cols).eq('user_id', userId).maybeSingle();
   try {
-    let withId = true;
-    let { data, error } = await read(`${DETAIL_COLUMNS}, college_id_number`);
-    if (error && isMissingColumn(error.code ?? '', error.message ?? '')) {
-      withId = false;
-      ({ data, error } = await read(DETAIL_COLUMNS));
-    }
+    // Newest columns first; fall back step by step while a migration is not applied yet.
+    let { data, error } = await read(`${DETAIL_COLUMNS}, college_id_number, ${PROFILE_COLUMNS}`);
+    if (error && isMissingColumn(error.code ?? '', error.message ?? '')) ({ data, error } = await read(`${DETAIL_COLUMNS}, college_id_number`));
+    if (error && isMissingColumn(error.code ?? '', error.message ?? '')) ({ data, error } = await read(DETAIL_COLUMNS));
     if (error) {
       if (isNotDeployed(error.code ?? '', error.message ?? '')) return { ok: true, details: null };
       return { ok: false, message: 'Could not load your registration details.' };
@@ -84,16 +96,28 @@ export async function fetchMyRegistrationDetails(userId: string): Promise<MyRegi
     if (!data) return { ok: true, details: null };
     const r = data as unknown as Record<string, unknown>;
     const str = (v: unknown) => (typeof v === 'string' ? v : '');
+    const opt = (v: unknown) => (typeof v === 'string' && v ? v : null);
     return {
       ok: true,
       details: {
+        mobile: opt(r.mobile_number),
+        dateOfBirth: str(r.date_of_birth),
+        city: str(r.city),
         college: str(r.college),
-        collegeIdNumber: withId && typeof r.college_id_number === 'string' ? r.college_id_number : null,
+        collegeIdNumber: opt(r.college_id_number),
         degree: str(r.degree),
-        degreeOther: typeof r.degree_other === 'string' ? r.degree_other : null,
+        degreeOther: opt(r.degree_other),
         branch: str(r.branch),
         yearOfStudy: str(r.year_of_study),
         graduationYear: typeof r.graduation_year === 'number' ? r.graduation_year : Number(r.graduation_year) || 0,
+        whatsappSameAsMobile: typeof r.whatsapp_same_as_mobile === 'boolean' ? r.whatsapp_same_as_mobile : null,
+        whatsappNumber: opt(r.whatsapp_number),
+        collegeLocation: opt(r.college_location),
+        collegeEmail: opt(r.college_email),
+        semester: typeof r.semester === 'number' ? r.semester : null,
+        section: opt(r.section),
+        collegeBatch: opt(r.college_batch),
+        linkedinUrl: opt(r.linkedin_url),
       },
     };
   } catch {

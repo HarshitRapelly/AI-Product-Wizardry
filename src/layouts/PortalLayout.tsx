@@ -11,6 +11,7 @@ import {
 } from '../components/portal/Calendar';
 import { PROGRAM } from '../config/program';
 import { ProfileMenu } from '../components/portal/ProfileMenu';
+import { useMyPhoto } from '../hooks/useMyPhoto';
 import { SidebarToggle } from '../components/portal/SidebarToggle';
 import { BrandHat } from '../components/brand/BrandLogo';
 import { useSidebarCollapsed } from '../lib/sidebarState';
@@ -117,6 +118,7 @@ const SearchPalette: React.FC<{ items: { label: string; path: string; icon: Icon
 
 export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, title }) => {
   const { user, logout, learningMode } = useAuthAndCourse();
+  const photoUrl = useMyPhoto(user?.id ?? null);
   const { isAdmin } = useAuth(); // admins see this portal as their "student view" and can switch back
   const [sideOpen, setSideOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
@@ -223,6 +225,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
               ? 'Admin · student view'
               : <><Spark size={10} color="#F2B33D" /> {PROGRAM.batchName} · {activeMode === 'offline' ? 'Offline' : 'Online'}</>}
             profilePath={`${prefix}/profile`}
+            photoUrl={photoUrl ?? null}
             onSignOut={handleLogout}
           />
           {isAdmin && (

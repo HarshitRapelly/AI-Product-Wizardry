@@ -254,6 +254,8 @@ export const AuthCallbackPage: React.FC = () => {
 
   // status === 'ready'
   const confirmedSignup = linkInfo?.type === 'signup';
+  // Profile page → "Change email": the link from the confirmation email (20261209004000).
+  const confirmedEmailChange = linkInfo?.type === 'email_change';
   return (
     <Shell>
       <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
@@ -261,8 +263,13 @@ export const AuthCallbackPage: React.FC = () => {
       </div>
       <div className="space-y-2" role="status">
         <h3 className="text-lg font-extrabold text-primary">
-          {confirmedSignup ? 'Email confirmed' : viaGoogle ? 'Signed in with Google' : 'You are signed in'}
+          {confirmedEmailChange ? 'Email change confirmed' : confirmedSignup ? 'Email confirmed' : viaGoogle ? 'Signed in with Google' : 'You are signed in'}
         </h3>
+        {confirmedEmailChange && (
+          <p className="text-sm text-text-muted leading-relaxed">
+            If we also sent a link to your other email address, open that one too. Your profile shows your sign-in email.
+          </p>
+        )}
         <p className="text-sm text-text-muted leading-relaxed">
           {registered === false
             ? 'Next, complete your registration.'

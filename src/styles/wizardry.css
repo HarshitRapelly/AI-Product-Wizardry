@@ -197,6 +197,7 @@
 .aiw .side nav a .badge{margin-left:auto;background:var(--orange);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}
 .aiw .side .me{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);margin-top:10px}
 .aiw .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,var(--hat),var(--t600));color:#fff;flex:none;font-size:14px}
+.aiw .avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block} /* profile photo (ProfileMenu) */
 .aiw .side .me small{display:block;color:var(--sun);font-size:11.5px;font-weight:600}
 .aiw .side .me b{font-size:13.5px;display:block;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aiw .main{min-width:0;display:flex;flex-direction:column}
