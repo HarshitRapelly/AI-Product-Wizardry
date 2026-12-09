@@ -311,6 +311,39 @@ export async function updatePassword(newPassword: string): Promise<UpdatePasswor
   }
 }
 
+export type EmailChangeResult = { ok: true; pendingEmail: string } | { ok: false; message: string };
+
+/**
+ * Starts a sign-in email change for the signed-in student (Profile page). Supabase Auth emails a confirmation link;
+ * the email changes only once it is confirmed (with "secure email change", the current address confirms too).
+ * The invite list follows the confirmed change (migration 20261209004000).
+ */
+export async function requestEmailChange(newEmail: string): Promise<EmailChangeResult> {
+  if (!supabase) return { ok: false, message: supabaseConfigError ?? 'Supabase is not configured.' };
+  const email = newEmail.trim().toLowerCase();
+  try {
+    const { data, error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: confirmationRedirectUrl() });
+    if (error) {
+      const code = isAuthError(error) ? error.code ?? '' : '';
+      if (code === 'email_exists' || /already (been )?registered|already exists/i.test(error.message)) {
+        return { ok: false, message: 'This email is already used by another account.' };
+      }
+      if (code === 'email_address_invalid' || code === 'validation_failed') return { ok: false, message: 'Enter a valid email address.' };
+      if (code === 'over_email_send_rate_limit' || (isAuthError(error) && error.status === 429)) {
+        return { ok: false, message: 'Too many emails were sent just now. Please wait a few minutes and try again.' };
+      }
+      if (isAuthSessionMissingError(error) || code === 'session_not_found' || code === 'session_expired') {
+        return { ok: false, message: 'Your session has expired. Please sign in again.' };
+      }
+      return { ok: false, message: describeAuthError(error) };
+    }
+    return { ok: true, pendingEmail: data.user?.new_email ?? email };
+  } catch (err) {
+    if (isAuthSessionMissingError(err)) return { ok: false, message: 'Your session has expired. Please sign in again.' };
+    return { ok: false, message: describeAuthError(err) };
+  }
+}
+
 /**
  * Ends the student's sessions on OTHER devices only (scope 'others').
  * This device stays signed in and no local data is touched.
