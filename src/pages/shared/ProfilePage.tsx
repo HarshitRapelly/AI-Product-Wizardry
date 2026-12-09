@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { courseProgressShort } from '../../services/progressService';
 import { activeModuleLabel } from '../../lib/moduleStatus';
 import {
-  CareerCard, CollegeCard, ProfileCard, useMyDetails, useMyResume, type EditRequest, type ProfileSection,
+  CareerCard, CollegeCard, ProfileCard, ProfileCompleteness, useMyDetails, useMyResume, type EditRequest, type ProfileSection,
 } from '../../components/portal/ProfileDetails';
 import { StudentIdChip, useStudentCode } from '../../components/portal/StudentIdChip';
 import { Icon } from '../../components/aiw/Icon';
@@ -79,7 +79,8 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
   };
 
   const activeMode = learningMode ?? mode;
-  // Without a registration (e.g. an admin in the student view) only the profile card is shown.
+  // Without a registration (e.g. an admin in the student view) there are no college / career details: the page
+  // then pairs the profile card with Settings instead (see .pf-page.solo).
   const solo = myDetails.state !== null && !(myDetails.state.ok ? myDetails.state.details : true);
 
   return (
@@ -89,29 +90,36 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
         <h1>Your account</h1>
       </div>
 
-      <div className={`pf-top${solo ? ' solo' : ''}`}>
+      {/* One grid, two columns that end on the same line (the last card of the shorter column grows). */}
+      <div className="pf-wrap">
+      <div className={`pf-page${solo ? ' solo' : ''}`} data-testid="profile-page">
         {user && (
-          <ProfileCard
-            uid={user.id}
-            state={myDetails.state}
-            onSaved={myDetails.onSaved}
-            resume={myResume.resume}
-            tags={(
-              <>
-                <span className="tag lesson">{PROGRAM.batchName}</span>
-                <span className="tag live">{activeMode === 'offline' ? 'Offline · in person' : 'Online'}</span>
-              </>
-            )}
-            studentId={<StudentIdChip state={code} />}
-            enrolled={paymentDetails?.date ?? null}
-            editRequest={editRequest}
-            onRequestSection={requestSection}
-          />
+          <div className="pf-area pf-area-profile">
+            <ProfileCard
+              uid={user.id}
+              state={myDetails.state}
+              onSaved={myDetails.onSaved}
+              tags={(
+                <>
+                  <span className="tag lesson">{PROGRAM.batchName}</span>
+                  <span className="tag live">{activeMode === 'offline' ? 'Offline · in person' : 'Online'}</span>
+                </>
+              )}
+              studentId={<StudentIdChip state={code} />}
+              enrolled={paymentDetails?.date ?? null}
+              editRequest={editRequest}
+            />
+          </div>
         )}
-        {!solo && (
-          <div className="stack">
-            <CollegeCard state={myDetails.state} onSaved={myDetails.onSaved} editRequest={editRequest} />
-            {user && (
+        {!solo && user && (
+          <>
+            <div className="pf-area pf-area-complete">
+              <ProfileCompleteness uid={user.id} state={myDetails.state} resume={myResume.resume} onRequestSection={requestSection} />
+            </div>
+            <div className="pf-area pf-area-college">
+              <CollegeCard state={myDetails.state} onSaved={myDetails.onSaved} editRequest={editRequest} />
+            </div>
+            <div className="pf-area pf-area-career">
               <CareerCard
                 uid={user.id}
                 state={myDetails.state}
@@ -121,13 +129,10 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
                 setResume={(r) => { myResume.setResume(r); myResume.setError(null); }}
                 resumeError={myResume.error}
               />
-            )}
-          </div>
+            </div>
+          </>
         )}
-      </div>
-
-      <div className="pf-grid" style={{ marginTop: 22 }}>
-        <div className="stack">
+        <div className="pf-area pf-area-progress">
           <section className="panel" aria-labelledby="prog-title">
             <div className="phead"><h2 id="prog-title">Progress</h2></div>
             <dl className="kv">
@@ -136,6 +141,8 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
             </dl>
             <Link className="btn btn-line btn-sm" style={{ marginTop: 14 }} to={`/${activeMode}/modules`}><Icon name="book" size={14} /> All modules</Link>
           </section>
+        </div>
+        <div className="pf-area pf-area-account">
           <section className="panel pf-account" aria-labelledby="acct-title">
             <div className="phead"><h2 id="acct-title">Account</h2></div>
             <div>
@@ -155,9 +162,10 @@ export const ProfilePage: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) 
             )}
           </section>
         </div>
-        <div className="stack">
+        <div className="pf-area pf-area-settings">
           <SettingsCard />
         </div>
+      </div>
       </div>
     </PortalLayout>
   );

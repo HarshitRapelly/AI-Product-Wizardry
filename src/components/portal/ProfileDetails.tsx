@@ -468,24 +468,59 @@ function completenessOf(d: MyRegistrationDetails | null, photo: string | null | 
   ];
 }
 
+/** How complete the profile is, with a button per missing detail that opens the right card (registered students). */
+export const ProfileCompleteness: React.FC<{
+  uid: string;
+  state: MyDetailsState;
+  resume: ResumeInfo | null | undefined;
+  onRequestSection: (s: ProfileSection) => void;
+}> = ({ uid, state, resume, onRequestSection }) => {
+  const photo = useMyPhoto(uid);
+  const details = state?.ok ? state.details : null;
+  const items = completenessOf(details, photo, resume);
+  const done = items.filter((i) => i.done).length;
+  const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+  const missing = items.filter((i) => !i.done);
+  return (
+    <section className="panel pf-card pf-complete" aria-labelledby="pf-complete-title" data-testid="profile-completeness">
+      <div className="pf-complete-top">
+        <h2 id="pf-complete-title">{!details ? 'Your profile' : missing.length ? `Your profile is ${pct}% complete` : 'Your profile is complete'}</h2>
+        {details && <span className="pf-hint">{done} of {items.length} details added</span>}
+      </div>
+      <div className="pf-meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Profile completeness">
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      {!details ? (
+        <p className="pf-hint" style={{ marginTop: 12 }}>Loading your details…</p>
+      ) : missing.length > 0 ? (
+        <div className="pf-chips">
+          <span className="pf-hint">Add:</span>
+          {missing.map((m) => (
+            <button key={m.label} type="button" className="pf-chip" onClick={() => onRequestSection(m.section)}>+ {m.label}</button>
+          ))}
+        </div>
+      ) : (
+        <p className="pf-hint" style={{ marginTop: 12 }}>Keep it up to date: use Edit on any card to change a detail.</p>
+      )}
+    </section>
+  );
+};
+
 export const ProfileCard: React.FC<{
   uid: string;
   state: MyDetailsState;
   onSaved: OnSaved;
-  resume: ResumeInfo | null | undefined;
   tags: React.ReactNode;
   studentId: React.ReactNode;
   enrolled?: string | null;
   editRequest: EditRequest;
-  onRequestSection: (s: ProfileSection) => void;
-}> = ({ uid, state, onSaved, resume, tags, studentId, enrolled, editRequest, onRequestSection }) => {
+}> = ({ uid, state, onSaved, tags, studentId, enrolled, editRequest }) => {
   const { profile } = useAuth();
   const name = profile?.full_name ?? '';
   const email = profile?.email ?? '';
   const details = state?.ok ? state.details : null;
   const fields: readonly MyDetailsField[] = details ? PERSONAL_FIELDS : ['fullName'];
   const ed = useDetailsEditor(fields, details, onSaved);
-  const photo = useMyPhoto(uid);
   const anchor = useRef<HTMLElement>(null);
   const photoButton = useRef<HTMLButtonElement>(null);
   const dob = dateOfBirthBounds();
@@ -495,10 +530,6 @@ export const ProfileCard: React.FC<{
     else if (!ed.editing) ed.start();
   }, anchor);
 
-  const items = completenessOf(details, photo, resume);
-  const done = items.filter((i) => i.done).length;
-  const pct = items.length ? Math.round((done / items.length) * 100) : 0;
-  const missing = items.filter((i) => !i.done);
   const whatsapp = details?.whatsappSameAsMobile === true ? 'Same as mobile number'
     : details?.whatsappSameAsMobile === false ? details.whatsappNumber : null;
 
@@ -514,26 +545,6 @@ export const ProfileCard: React.FC<{
           {enrolled && <span className="pf-hint">Enrolled {enrolled}</span>}
         </div>
       </div>
-
-      {items.length > 0 && (
-        <div className="pf-complete" data-testid="profile-completeness">
-          <div className="pf-complete-top">
-            <b>Profile {pct}% complete</b>
-            <span className="pf-hint">{done} of {items.length}</span>
-          </div>
-          <div className="pf-meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Profile completeness">
-            <span style={{ width: `${pct}%` }} />
-          </div>
-          {missing.length > 0 && (
-            <div className="pf-chips">
-              {missing.slice(0, 6).map((m) => (
-                <button key={m.label} type="button" className="pf-chip" onClick={() => onRequestSection(m.section)}>+ {m.label}</button>
-              ))}
-              {missing.length > 6 && <span className="pf-hint">and {missing.length - 6} more</span>}
-            </div>
-          )}
-        </div>
-      )}
 
       <CardHead id="pf-profile-title" title="Personal details" ed={ed} ready={state !== null} testId="personal" />
       {!ed.editing ? (
