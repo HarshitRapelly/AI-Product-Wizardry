@@ -50,18 +50,38 @@
   .aiw .modal.cp-edit .cp-edit-title{font-size:22px}
 }
 
-/* ---- Profile page: balanced two-column grid (one column on phones) ---- */
-.aiw .pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:stretch}
-/* The last card of the shorter column grows so both columns end on the same line. */
-.aiw .pf-grid>.stack>.panel:last-child{flex:1 1 auto}
-@media(max-width:760px){.aiw .pf-grid{grid-template-columns:minmax(0,1fr)}}
+/* ---- Profile page: one grid, two columns that end on the same line (one column on narrow screens) ----
+   Registered student:  profile  | completeness       No registration (.solo, e.g. an admin):  profile  | settings
+                        profile  | college                                                     progress | account
+                        profile  | career  (grows)
+                        progress | settings
+                        account  | settings  (grows)
+   The 1fr rows absorb the difference, so the last card of the shorter column stretches instead of leaving a gap. */
+.aiw .pf-page{display:grid;gap:22px;grid-template-columns:minmax(0,380px) minmax(0,1fr);
+  grid-template-areas:"profile complete" "profile college" "profile career" "progress settings" "account settings";
+  grid-template-rows:auto auto minmax(0,1fr) auto minmax(0,1fr)}
+.aiw .pf-page.solo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"profile settings" "progress account";grid-template-rows:auto auto}
+.aiw .pf-area{display:flex;flex-direction:column;min-width:0}
+.aiw .pf-area>.panel{flex:1 1 auto}
+.aiw .pf-area-profile{grid-area:profile}
+.aiw .pf-area-complete{grid-area:complete}
+.aiw .pf-area-college{grid-area:college}
+.aiw .pf-area-career{grid-area:career}
+.aiw .pf-area-progress{grid-area:progress}
+.aiw .pf-area-account{grid-area:account}
+.aiw .pf-area-settings{grid-area:settings}
+/* Two columns only when the page area itself is wide enough (it sits next to the sidebar, so the window width
+   alone says little): the wrapper is a size container. */
+.aiw .pf-wrap{container-type:inline-size}
+@container (max-width:860px){
+  .aiw .pf-page{grid-template-columns:minmax(0,1fr);grid-template-rows:none;
+    grid-template-areas:"profile" "complete" "college" "career" "progress" "account" "settings"}
+  .aiw .pf-page.solo{grid-template-columns:minmax(0,1fr);grid-template-areas:"profile" "progress" "account" "settings"}
+}
 .aiw .pf-cohort-link{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px}
 /* Account card: the cohort link sits at the bottom edge when the card is stretched. */
 .aiw .pf-account{display:flex;flex-direction:column}
-/* ---- Profile page details (ProfileDetails.tsx): profile card left, college + career right ---- */
-.aiw .pf-top{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:22px;align-items:start}
-.aiw .pf-top.solo{grid-template-columns:minmax(0,520px)}
-@media(max-width:980px){.aiw .pf-top{grid-template-columns:minmax(0,1fr)}}
+/* ---- Profile page cards (ProfileDetails.tsx) ---- */
 .aiw .pf-card{padding:24px}
 .aiw .pf-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid var(--line)}
 .aiw .pf-head h2{font-size:20px}
@@ -98,13 +118,13 @@
 .aiw .pf-photo img,.aiw .pf-photo .avatar{width:120px;height:120px;border-radius:50%;object-fit:cover;font-size:38px;box-shadow:0 0 0 4px #fff,0 0 0 5px var(--line)}
 .aiw .pf-photo-busy{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.65);color:var(--t500)}
 .aiw .pf-photo-actions{display:flex;align-items:center;gap:12px;margin-top:6px}
-.aiw .pf-ident{text-align:center;margin-top:14px}
+.aiw .pf-ident{text-align:center;margin:14px 0 26px}
 .aiw .pf-name{font-family:var(--serif);font-size:25px;font-weight:600;color:var(--ink);line-height:1.2;overflow-wrap:anywhere}
 .aiw .pf-tags{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 .aiw .pf-id{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px}
 /* completeness */
-.aiw .pf-complete{margin:20px 0 22px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--line)}
-.aiw .pf-complete-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;font-size:14px}
+.aiw .pf-complete-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.aiw .pf-complete-top h2{font-size:20px}
 .aiw .pf-meter{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
 .aiw .pf-meter>span{display:block;height:100%;background:linear-gradient(90deg,var(--t500),var(--hat2));transition:width .5s}
 .aiw .pf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
