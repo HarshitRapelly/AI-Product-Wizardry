@@ -1,348 +1,257 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { useAuth } from '../../context/AuthContext';
-import { userKey } from '../../lib/userStorage';
-import { CheckCircle2, Send, Save, Check, UploadCloud } from 'lucide-react';
-import { isModuleReleased } from '../../lib/moduleStatus';
-import { istDate } from '../../config/programSchedule';
-import { useProgrammeSchedule } from '../../components/portal/programmeScheduleStore';
 import { Icon } from '../../components/aiw/Icon';
+import { AssignmentDialog, CardHead } from '../../components/assignments/AssignmentBrief';
+import { AssignmentUploader } from '../../components/assignments/AssignmentUploader';
+import { CheckList } from '../../components/assignments/CheckList';
+import {
+  assignmentFileUrl, daysLeft, fetchMyAssignments, fmtDeadline, type MyAssignment,
+} from '../../services/assignmentService';
 
 /*
- * Assignments — layout from the approved reference (assignment header with step tracker, then
- * "Step 1 · Submit your document" with brief, assessment, upload and jury summary).
- * Behaviour is unchanged: while Module 1 is not released the submission area is shown LOCKED
- * (no upload, nothing stored); once it is released the existing writing area appears, exactly
- * as before (drafts in this browser). Quiz history moved to the Grades page.
- * The due date is Module 1's assignment due date from the published programme calendar.
+ * Assignments (migration 20261210004100) — one written assignment at the end of every module. The student reads the
+ * task, instructions, template and marking scheme, uploads the filled-in Word template (.docx only), sees what the server found in it (what may cost
+ * marks) and submits ONCE. Everything comes from the database; nothing is kept in the browser.
+ * Assignments of modules that are not open for the student are listed with their deadline only.
  */
 
 interface AssignmentsPageProps {
   mode: 'online' | 'offline';
 }
 
-interface SubmittedAssignment {
-  title: string;
-  statement: string;
-  persona: string;
-  submittedAt: string;
-}
-
-
-const RUBRIC = [
-  { name: 'Problem Clarity', pts: 30, text: 'Did you articulate an observable human friction point without prematurely proposing a solution?' },
-  { name: 'Evidence & Fieldwork', pts: 40, text: 'Actual verbatim user quotes, observed behavior, and pain intensity.' },
-  { name: 'Existing Workarounds', pts: 30, text: 'Deep critique of current options (spreadsheets, group chats) and why they fail to retain.' },
-];
+type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; items: MyAssignment[] };
 
 const STEPS = [
-  { label: 'Written document', icon: 'doc' as const },
-  { label: 'Feedback', icon: 'msg' as const },
-  { label: 'Jury presentation', icon: 'mic' as const },
+  { label: 'Upload & check', icon: 'doc' as const },
+  { label: 'Submit', icon: 'check' as const },
+  { label: 'Marks', icon: 'chart' as const },
 ];
 
-export const AssignmentsPage: React.FC<AssignmentsPageProps> = ({ mode }) => {
-  const schedule = useProgrammeSchedule();
-  // Per-student key (aiw:<userId>:...) until assignments move to the database in Stage 4.
-  const { userId } = useAuth();
-  const STORAGE_KEY = userKey(userId ?? 'signed-out', 'module1_assignment');
+const fmtWhen = (iso: string) => new Date(iso).toLocaleString('en-GB', {
+  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata',
+});
 
-  const [assignmentTitle, setAssignmentTitle] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved).title : '';
-    } catch {
-      return '';
-    }
-  });
-
-  const [problemStatement, setProblemStatement] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved).statement : '';
-    } catch {
-      return '';
-    }
-  });
-
-  const [targetPersona, setTargetPersona] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved).persona : '';
-    } catch {
-      return '';
-    }
-  });
-
-  const [isSubmitted, setIsSubmitted] = useState<boolean>(() => {
-    return localStorage.getItem(`${STORAGE_KEY}_status`) === 'submitted';
-  });
-
-  const [submissionTime, setSubmissionTime] = useState<string>(() => {
-    return localStorage.getItem(`${STORAGE_KEY}_time`) || '';
-  });
-
-  const [saveToast, setSaveToast] = useState(false);
-
-  const handleSaveDraft = () => {
-    const data: SubmittedAssignment = {
-      title: assignmentTitle,
-      statement: problemStatement,
-      persona: targetPersona,
-      submittedAt: new Date().toISOString()
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    setSaveToast(true);
-    setTimeout(() => setSaveToast(false), 2500);
-  };
-
-  const handleSubmitAssignment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!assignmentTitle.trim() || !problemStatement.trim()) return;
-
-    const time = new Date().toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-
-    const data: SubmittedAssignment = {
-      title: assignmentTitle,
-      statement: problemStatement,
-      persona: targetPersona,
-      submittedAt: time
-    };
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    localStorage.setItem(`${STORAGE_KEY}_status`, 'submitted');
-    localStorage.setItem(`${STORAGE_KEY}_time`, time);
-
-    setIsSubmitted(true);
-    setSubmissionTime(time);
-  };
-
-  const handleEditSubmission = () => {
-    setIsSubmitted(false);
-  };
-
-  const released = isModuleReleased(2);
-  // Whole IST calendar days until the due date (the calendar gives a date, no time).
-  const todayIst = istDate(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
-  // Module 1 assignment due date: the programme calendar (admins can edit it; a date, no time).
-  const DUE = istDate(schedule.modules[0].assignmentDue);
-  const daysLeft = Math.round((DUE.getTime() - todayIst.getTime()) / 86_400_000);
-  const dueLine = `Document due ${DUE.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}`;
-
+const DueLine: React.FC<{ a: MyAssignment }> = ({ a }) => {
+  if (!a.due_at) return <p className="muted" data-testid="assignment-due">No deadline set yet.</p>;
+  const left = daysLeft(a.due_at);
   return (
-    <PortalLayout mode={mode} title="Assignments">
-      {/* Assignment header + step tracker */}
-      <section className="panel asg-head" aria-labelledby="asg-title" data-testid="assignment-header">
-        <div style={{ flex: 1, minWidth: 260 }}>
-          <p className="eyebrow">Module 1 assignment <span className="tag" style={{ marginLeft: 6 }}>Provisional</span></p>
-          <h1 id="asg-title" className="asg-title">Spot a Real User Problem: The Need-Discovery Brief</h1>
-          <p className="muted" data-testid="assignment-due">
-            {dueLine}
-            {daysLeft > 0 && <> · <b style={{ color: 'var(--ink)' }}>{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left</b></>}{daysLeft === 0 && <> · <b style={{ color: 'var(--orange)' }}>due today</b></>}
-          </p>
+    <p className="muted" data-testid="assignment-due">
+      Due {fmtDeadline(a.due_at)}{a.extended && <> · <b style={{ color: 'var(--t500)' }}>extended for you</b></>}
+      {a.state === 'open' && left > 0 && <> · <b style={{ color: 'var(--ink)' }}>{left} {left === 1 ? 'day' : 'days'} left</b></>}
+      {a.state === 'open' && left === 0 && <> · <b style={{ color: 'var(--orange)' }}>due today</b></>}
+    </p>
+  );
+};
+
+/** A short-lived link to the student's own file, fetched up front and renewed before it expires (10 minutes). */
+function useFileLink(path: string | null): { url: string | null; failed: boolean } {
+  const [link, setLink] = useState<{ url: string | null; failed: boolean }>({ url: null, failed: false });
+  useEffect(() => {
+    if (!path) return undefined;
+    let alive = true;
+    const get = async () => {
+      const url = await assignmentFileUrl(path);
+      if (alive) setLink({ url, failed: !url });
+    };
+    void get();
+    const h = window.setInterval(() => void get(), 8 * 60_000);
+    return () => { alive = false; window.clearInterval(h); };
+  }, [path]);
+  return link;
+}
+
+const Submitted: React.FC<{ a: MyAssignment }> = ({ a }) => {
+  const s = a.submission!;
+  const link = useFileLink(s.storage_path);
+  const warns = (s.checks ?? []).filter((c) => c.status !== 'pass');
+  return (
+    <div data-testid="assignment-submitted">
+      <div className="asg-done">
+        <Icon name="check" size={22} />
+        <div>
+          <h3>Submitted</h3>
+          <p>{fmtWhen(s.submitted_at)} · <b style={{ overflowWrap: 'anywhere' }}>{s.file_name}</b></p>
+          <p style={{ marginTop: 4 }}>Your submission is locked. Marks and feedback will appear here once they are released.</p>
+        </div>
+      </div>
+      <div className="asg-actions" style={{ marginTop: 0, marginBottom: 14 }}>
+        {link.url ? (
+          <a className="btn btn-line btn-sm" href={link.url} target="_blank" rel="noopener noreferrer" data-testid="assignment-open-file">
+            <Icon name="down" size={15} /> Download your file
+          </a>
+        ) : (
+          <span className="muted" style={{ fontSize: 13 }} role={link.failed ? 'alert' : 'status'}>
+            {link.failed ? 'Your file couldn’t be opened right now. Refresh the page to try again.' : 'Preparing the link to your file…'}
+          </span>
+        )}
+      </div>
+      {warns.length > 0 && (
+        <details className="asg-assess">
+          <summary><Icon name="alert" size={16} /> What we found in your file</summary>
+          <div style={{ marginTop: 12 }}><CheckList checks={warns} /></div>
+        </details>
+      )}
+    </div>
+  );
+};
+
+const AssignmentView: React.FC<{ a: MyAssignment; uid: string; onChanged: () => Promise<void> }> = ({ a, uid, onChanged }) => {
+  const step = a.state === 'submitted' ? 2 : a.latest_upload ? 1 : 0;
+  const tag = a.state === 'submitted' ? { cls: 'ok', text: 'Submitted' }
+    : a.state === 'closed' ? { cls: 'lock', text: 'Closed' }
+    : { cls: 'live', text: 'Open' };
+  const [viewing, setViewing] = useState(false);
+  return (
+    <>
+      <section className="panel asg-head" aria-labelledby={`asg-title-${a.id}`} data-testid="assignment-header" data-assignment={a.id} data-state={a.state}>
+        <div className="asg-head-main">
+          <p className="eyebrow">Module {a.module_number} assignment <span className={`tag ${tag.cls}`} style={{ marginLeft: 6 }} data-testid="assignment-status">{tag.text}</span></p>
+          <h1 id={`asg-title-${a.id}`} className="asg-title">{a.title}</h1>
+          <DueLine a={a} />
+          <div className="asg-head-actions">
+            <button type="button" className="btn btn-dark" onClick={() => setViewing(true)} data-testid="assignment-view">
+              <Icon name="doc" size={17} /> View assignment
+            </button>
+            {typeof a.total_marks === 'number' && <span className="asg-chip">{a.total_marks} marks</span>}
+          </div>
         </div>
         <ol className="asg-steps" aria-label="Assignment steps">
           {STEPS.map((st, i) => (
-            <li key={st.label} className={i === 0 ? 'cur' : undefined} aria-current={i === 0 ? 'step' : undefined}>
-              <span className="asg-orb"><Icon name={st.icon} size={18} /></span>
+            <li key={st.label} className={i < step ? 'done' : i === step ? 'cur' : undefined} aria-current={i === step ? 'step' : undefined}>
+              <span className="asg-orb"><Icon name={i < step ? 'check' : st.icon} size={18} /></span>
               <span className="asg-lbl">{st.label}</span>
             </li>
           ))}
         </ol>
       </section>
+      {viewing && <AssignmentDialog a={a} onClose={() => setViewing(false)} />}
 
-      {/* Step 1: submit your document */}
-      <section className="panel asg-step" aria-labelledby="step1-title">
-        <div className="phead" style={{ alignItems: 'flex-start' }}>
-          <div>
-            <p className="eyebrow" style={{ color: 'var(--orange)' }}>Step 1</p>
-            <h2 id="step1-title" className="asg-h2">Submit your document</h2>
-          </div>
-          <span className={`tag ${isSubmitted ? 'ok' : released ? 'live' : 'lock'}`} data-testid="assignment-status">
-            {isSubmitted ? 'Submitted' : released ? 'Open' : 'Locked'}
-          </span>
-        </div>
+      {a.is_admin && (
+        <p className="note info" data-testid="assignment-admin-note">
+          <Icon name="lock" size={16} />
+          <span>Administrator view{a.draft ? ' of a draft (students can’t see it yet)' : ''}: you can upload and check files without a deadline, but you can&apos;t submit. Students&apos; submissions are under Admin → Assignments.</span>
+        </p>
+      )}
 
-        <div className="asg-brief" data-testid="assignment-brief">
-          <h3>Brief</h3>
-          <p>
-            Identify an authentic friction point in your daily college life, project teamwork, or digital habits. Start from a
-            person&apos;s need, not a feature; show where users stumble and why today&apos;s workarounds fail. Keep it to
-            300–600 words. Show your thinking, not just your answer.
+      <section className="panel asg-card asg-submit" aria-labelledby={`asg-sub-${a.id}`}>
+        <CardHead id={`asg-sub-${a.id}`} icon={a.state === 'submitted' ? 'check' : 'edit'}
+          title={a.state === 'submitted' ? 'Your submission' : 'Submit your answer'} />
+        {a.state === 'submitted' && <Submitted a={a} />}
+        {a.state === 'open' && (
+          <>
+            {a.reopened && (
+              <p className="note info" style={{ marginBottom: 14 }} data-testid="assignment-reopened">
+                <Icon name="bulb" size={16} /><span>The programme team reopened your submission: upload your file and submit once more.</span>
+              </p>
+            )}
+            <AssignmentUploader a={a} uid={uid} onChanged={onChanged} />
+          </>
+        )}
+        {a.state === 'closed' && (
+          <p className="note warn" data-testid="assignment-closed">
+            <Icon name="lock" size={16} />
+            <span>The deadline has passed{a.due_at ? ` (${fmtDeadline(a.due_at)})` : ''}, so this assignment can no longer be submitted. If you need more time, contact the programme team.</span>
           </p>
-          <p className="asg-prov" role="note" data-testid="assignment-brief-provisional">
-            <Icon name="alert" size={14} /> Provisional brief: pending confirmation from the program team, so the title, prompt and requirements may change.
-          </p>
-        </div>
-
-        <details className="asg-assess">
-          <summary><Icon name="clip" size={16} /> How it&apos;s assessed</summary>
-          <ul>
-            {RUBRIC.map((r) => (
-              <li key={r.name}><b>{r.name}</b><span className="pts">{r.pts} pts</span><p>{r.text}</p></li>
-            ))}
-          </ul>
-          <p className="asg-bench">Passing benchmark: <b>70%</b>. After the document, you defend your findings in a short live jury presentation.</p>
-        </details>
-
-        {!released ? (
-          <div data-testid="assignment-editor-locked">
-            <p className="asg-label" id="asg-upload-label">Upload your document (PDF, Word or slides · up to 20 MB)</p>
-            <div className="asg-drop is-locked" role="group" aria-labelledby="asg-upload-label" aria-disabled="true">
-              <Icon name="lock" size={26} />
-              <b>Choose a file</b>
-              <span>or drop it here</span>
-              <small>Submissions open when Module 1 is released.</small>
-            </div>
-            <label className="asg-label" htmlFor="asg-summary">Summary for the jury (2–3 lines)</label>
-            <textarea id="asg-summary" className="asg-text" rows={3} disabled placeholder="Available when Module 1 is released." />
-          </div>
-        ) : (
-              <div className="bg-surface rounded-2xl border border-border p-6 sm:p-8 shadow-card space-y-5">
-                <div className="flex items-center justify-between pb-4 border-b border-border">
-                  <h3 className="font-bold text-base text-primary">
-                    {isSubmitted ? 'Your Submitted Need-Discovery Brief' : 'Draft Your Problem Proposal'}
-                  </h3>
-                  {saveToast && (
-                    <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1 animate-pulse">
-                      <Check className="w-3.5 h-3.5" /> Draft saved to browser storage!
-                    </span>
-                  )}
-                </div>
-
-                {isSubmitted ? (
-                  /* VIEW SUBMITTED ASSIGNMENT */
-                  <div className="space-y-4">
-                    <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 space-y-1">
-                      <div className="flex items-center gap-1.5 font-bold">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                        <span>Successfully Submitted on {submissionTime}</span>
-                      </div>
-                      <p className="text-emerald-800">
-                        Your proposal has been logged in the faculty queue. Jury presentation feedback and grades will appear in the Grades tab after the review window.
-                      </p>
-                    </div>
-
-                    <div className="space-y-3 text-xs">
-                      <div>
-                        <span className="text-text-muted font-semibold block">Problem Title:</span>
-                        <p className="font-bold text-sm text-primary mt-0.5">{assignmentTitle}</p>
-                      </div>
-
-                      <div>
-                        <span className="text-text-muted font-semibold block">Target User Persona:</span>
-                        <p className="font-semibold text-secondary mt-0.5">{targetPersona || 'College Undergraduates'}</p>
-                      </div>
-
-                      <div>
-                        <span className="text-text-muted font-semibold block">Need-Discovery Analysis & Problem Statement:</span>
-                        <div className="mt-1 p-4 rounded-xl bg-slate-50 border border-border whitespace-pre-line text-secondary leading-relaxed">
-                          {problemStatement}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-border flex items-center justify-between">
-                      <button
-                        onClick={handleEditSubmission}
-                        className="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-secondary hover:bg-slate-50 transition-colors"
-                      >
-                        Edit / Resubmit Assignment
-                      </button>
-
-                      <span className="text-xs text-text-muted">
-                        Review Status: <strong className="text-amber-700">Jury Review In Progress</strong>
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  /* WRITING FORM */
-                  <form onSubmit={handleSubmitAssignment} className="space-y-4 text-xs">
-                    <div>
-                      <label className="font-semibold text-secondary block mb-1">
-                        Problem Title *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={assignmentTitle}
-                        onChange={(e) => setAssignmentTitle(e.target.value)}
-                        placeholder="e.g. Fragmentation of Campus Study Materials Across WhatsApp Groups"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background focus:outline-none focus:ring-1 focus:ring-accent text-xs"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="font-semibold text-secondary block mb-1">
-                        Target User Persona *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={targetPersona}
-                        onChange={(e) => setTargetPersona(e.target.value)}
-                        placeholder="e.g. 2nd and 3rd year engineering students managing multiple project teams"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background focus:outline-none focus:ring-1 focus:ring-accent text-xs"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="font-semibold text-secondary block">
-                          Problem Statement & Friction Discovery Narrative *
-                        </label>
-                        <span className="text-[11px] text-text-muted">
-                          {problemStatement.trim().split(/\s+/).filter(Boolean).length} words
-                        </span>
-                      </div>
-                      <textarea
-                        required
-                        rows={8}
-                        value={problemStatement}
-                        onChange={(e) => setProblemStatement(e.target.value)}
-                        placeholder="Describe the user friction: Where do they get stuck? What verbatim quote did a real student share? What are they doing right now as an imperfect workaround?..."
-                        className="w-full p-3.5 rounded-xl border border-border bg-background focus:outline-none focus:ring-1 focus:ring-accent text-xs leading-relaxed"
-                      />
-                    </div>
-
-                    {/* Simulated Attachment Box */}
-                    <div className="p-4 rounded-xl border-2 border-dashed border-border hover:border-accent/60 transition-colors text-center cursor-pointer bg-slate-50/50">
-                      <UploadCloud className="w-6 h-6 text-text-muted mx-auto mb-1.5" />
-                      <span className="font-semibold text-primary block">Attach Supporting Artifacts (Optional)</span>
-                      <span className="text-[10px] text-text-muted">Figma wireframe link, user interview notes, or PDF deck</span>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={handleSaveDraft}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-surface hover:bg-slate-50 text-secondary text-xs font-semibold transition-colors"
-                      >
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Save Draft</span>
-                      </button>
-
-                      <button
-                        type="submit"
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-bold shadow-premium transition-all"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Submit for Jury Evaluation</span>
-                      </button>
-                    </div>
-                  </form>
-                )}
-
-              </div>
         )}
       </section>
+    </>
+  );
+};
+
+export const AssignmentsPage: React.FC<AssignmentsPageProps> = ({ mode }) => {
+  const { userId, isAdmin } = useAuth();
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [selected, setSelected] = useState<string | null>(null);
+  const req = useRef(0);
+
+  const refresh = useCallback(async () => {
+    const id = ++req.current;
+    const r = await fetchMyAssignments();
+    if (id !== req.current) return;
+    if (!r.ok) {
+      // Keep what is on screen after a failed background refresh.
+      setLoad((prev) => (prev.status === 'ready' ? prev : { status: 'error', message: r.message }));
+      return;
+    }
+    setLoad({ status: 'ready', items: r.value });
+  }, []);
+
+  useEffect(() => { void refresh(); return () => { req.current++; }; }, [refresh]);
+
+  // While nothing is published for a student, the page does not open for them (the sidebar shows it locked); admins
+  // always get it, to test drafts in student view.
+  if (load.status === 'ready' && load.items.length === 0 && !isAdmin) return <Navigate to={`/${mode}/dashboard`} replace />;
+
+  const items = load.status === 'ready' ? load.items : [];
+  const available = items.filter((x) => x.state !== 'locked');
+  const upcoming = items.filter((x) => x.state === 'locked');
+  // Default: the first assignment that still needs the student, else the latest one.
+  const current = available.find((x) => x.id === selected)
+    ?? available.find((x) => x.state === 'open')
+    ?? available[available.length - 1];
+
+  return (
+    <PortalLayout mode={mode} title="Assignments">
+      {load.status === 'loading' && (
+        <section className="panel"><div className="empty" role="status"><span className="spinner" aria-hidden="true" /> Loading your assignments…</div></section>
+      )}
+      {load.status === 'error' && (
+        <section className="panel">
+          <div className="note err" role="alert">
+            <Icon name="alert" size={18} />
+            <span>{load.message}{' '}<button type="button" onClick={() => { setLoad({ status: 'loading' }); void refresh(); }} style={{ fontWeight: 700, textDecoration: 'underline' }}>Try again</button></span>
+          </div>
+        </section>
+      )}
+      {load.status === 'ready' && (
+        <div className="asg-page">
+          {available.length > 1 && (
+            <section className="panel" aria-label="Your assignments">
+              <ul className="asg-list">
+                {available.map((x) => (
+                  <li key={x.id} className={x.id === current?.id ? 'cur' : undefined}>
+                    <Icon name="clip" size={18} />
+                    <button type="button" onClick={() => setSelected(x.id)} style={{ textAlign: 'left', fontWeight: 600 }} aria-current={x.id === current?.id ? 'true' : undefined}>
+                      Module {x.module_number}: {x.title}
+                    </button>
+                    <span className={`tag ${x.state === 'submitted' ? 'ok' : x.state === 'closed' ? 'lock' : 'live'}`}>
+                      {x.state === 'submitted' ? 'Submitted' : x.state === 'closed' ? 'Closed' : 'Open'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {current && userId ? (
+            <AssignmentView key={current.id} a={current} uid={userId} onChanged={refresh} />
+          ) : (
+            <section className="panel" data-testid="assignments-empty">
+              <div className="empty">
+                <Icon name="clip" size={22} />
+                <p style={{ marginTop: 8 }}>No assignment is open for you yet. Each module ends with one; it appears here when the module opens.</p>
+              </div>
+            </section>
+          )}
+
+          {upcoming.length > 0 && (
+            <section className="panel asg-upcoming" aria-labelledby="asg-upcoming-title" data-testid="assignments-upcoming">
+              <div className="phead"><h2 id="asg-upcoming-title">Coming up</h2></div>
+              <ul className="asg-list">
+                {upcoming.map((x) => (
+                  <li key={x.id} className="locked">
+                    <Icon name="lock" size={18} />
+                    <span><b>Module {x.module_number}: {x.title}</b><br /><span className="muted" style={{ fontSize: 13 }}>Opens when Module {x.module_number} opens for you.</span></span>
+                    <span className="muted" style={{ fontSize: 13 }}>{x.due_at ? `Due ${fmtDeadline(x.due_at)}` : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
     </PortalLayout>
   );
 };

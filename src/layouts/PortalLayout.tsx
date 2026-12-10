@@ -15,6 +15,7 @@ import { useMyPhoto } from '../hooks/useMyPhoto';
 import { SidebarToggle } from '../components/portal/SidebarToggle';
 import { BrandHat } from '../components/brand/BrandLogo';
 import { useSidebarCollapsed } from '../lib/sidebarState';
+import { useAssignmentsInMenu } from '../hooks/useAssignmentsInMenu';
 
 interface PortalLayoutProps {
   children: React.ReactNode;
@@ -25,8 +26,9 @@ interface PortalLayoutProps {
 /** Sidebar entries that are locked for every student for now (shown at the bottom, not navigable). */
 const LOCKED_NAV: { name: string; icon: IconName; testId: string }[] = [
   { name: 'Product interview preparation', icon: 'target', testId: 'nav-interview-prep' },
-  { name: 'Assignments', icon: 'clip', testId: 'nav-assignments' },
 ];
+/** "Assignments" is shown locked like the entries above until an assignment is published for the student. */
+const ASSIGNMENTS_LOCKED = { name: 'Assignments', icon: 'clip' as IconName, testId: 'nav-assignments' };
 
 interface NavItem { name: string; path: string; icon: IconName; end?: boolean; badge?: number }
 
@@ -136,9 +138,14 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
   // Badge on "Live sessions": confirmed upcoming sessions (same data as the Live sessions page).
   const sessions = useLiveSessions();
 
+  // "Assignments": a link for admins always and for a student once an assignment is published for them; until then
+  // students see it locked at the bottom of the list (drafts stay invisible).
+  const showAssignments = useAssignmentsInMenu(user?.id ?? null, isAdmin);
+  const lockedNav = showAssignments ? LOCKED_NAV : [...LOCKED_NAV, ASSIGNMENTS_LOCKED];
   const nav: NavItem[] = [
     { name: 'Home', path: `${prefix}/dashboard`, icon: 'home', end: true },
     { name: 'Modules', path: `${prefix}/modules`, icon: 'book' },
+    ...(showAssignments ? [{ name: 'Assignments', path: `${prefix}/assignments`, icon: 'clip' as IconName }] : []),
     { name: 'Calendar', path: `${prefix}/calendar`, icon: 'cal' },
     { name: 'Grades', path: `${prefix}/grades`, icon: 'chart' },
     { name: 'Live sessions', path: `${prefix}/live-sessions`, icon: 'video', badge: sessions.confirmedUpcoming },
@@ -196,7 +203,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
               </NavLink>
             ))}
             {/* Locked for every student for now: shown at the bottom of the list, not navigable. */}
-            {LOCKED_NAV.map((l) => (
+            {lockedNav.map((l) => (
               <span
                 key={l.name}
                 className="nav-locked"

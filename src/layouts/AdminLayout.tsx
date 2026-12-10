@@ -22,6 +22,7 @@ export const ADMIN_NAV: NavItem[] = [
   { name: 'Dashboard news', path: '/admin/news', icon: 'globe' },
   { name: 'Cohort', path: '/admin/cohort', icon: 'id' },
   { name: 'Quiz results', path: '/admin/quizzes', icon: 'quiz' },
+  { name: 'Assignments', path: '/admin/assignments', icon: 'clip' },
   { name: 'Enquiries', path: '/admin/enquiries', icon: 'doc' },
   { name: 'Brochure leads', path: '/admin/leads', icon: 'target' },
   { name: 'Audit log', path: '/admin/audit', icon: 'shield' },

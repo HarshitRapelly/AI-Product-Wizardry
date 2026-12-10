@@ -27,6 +27,7 @@ import { QuizSessionPage } from './pages/shared/QuizSessionPage';
 import { ModuleLockGate } from './components/curriculum/ModuleLockGate';
 import { ProfilePage } from './pages/shared/ProfilePage';
 import { GradesPage } from './pages/shared/GradesPage';
+import { AssignmentsPage } from './pages/shared/AssignmentsPage';
 import { DashboardPage } from './pages/shared/DashboardPage';
 import { CalendarPage } from './pages/shared/CalendarPage';
 import { CohortPage } from './pages/shared/CohortPage';
@@ -60,6 +61,9 @@ const AdminNewsPage = React.lazy(() => import('./pages/admin/AdminNewsPage'));
 const AdminStudentLessonsPage = React.lazy(() => import('./pages/admin/AdminStudentLessonsPage'));
 const AdminCohortPage = React.lazy(() => import('./pages/admin/AdminCohortPage'));
 const AdminQuizzesPage = React.lazy(() => import('./pages/admin/AdminQuizzesPage'));
+const AdminAssignmentsPage = React.lazy(() => import('./pages/admin/AdminAssignmentsPage'));
+const AdminAssignmentStudentsPage = React.lazy(() => import('./pages/admin/AdminAssignmentStudentsPage'));
+const AdminAssignmentSubmissionPage = React.lazy(() => import('./pages/admin/AdminAssignmentSubmissionPage'));
 const AdminEnquiriesPage = React.lazy(() => import('./pages/admin/AdminEnquiriesPage'));
 const AdminLeadsPage = React.lazy(() => import('./pages/admin/AdminLeadsPage'));
 const AdminAuditPage = React.lazy(() => import('./pages/admin/AdminAuditPage'));
@@ -186,7 +190,11 @@ export function App() {
           <Route path="/offline/classes" element={<Navigate to="/offline/calendar" replace />} />
           <Route
             path="/offline/assignments"
-            element={<Navigate to="/offline/dashboard" replace />}  /* Assignments is locked for everyone for now */
+            element={
+              <PortalModeGuard requiredMode="offline">
+                <AssignmentsPage mode="offline" />
+              </PortalModeGuard>
+            }
           />
           {/* "View Score": review of one submitted quiz attempt (own attempts only) */}
           <Route
@@ -254,6 +262,9 @@ export function App() {
           <Route path="/admin/news" element={<AdminRoute page={AdminNewsPage} />} />
           <Route path="/admin/cohort" element={<AdminRoute page={AdminCohortPage} />} />
           <Route path="/admin/quizzes" element={<AdminRoute page={AdminQuizzesPage} />} />
+          <Route path="/admin/assignments" element={<AdminRoute page={AdminAssignmentsPage} />} />
+          <Route path="/admin/assignments/:assignmentId" element={<AdminRoute page={AdminAssignmentStudentsPage} />} />
+          <Route path="/admin/assignments/:assignmentId/students/:userId" element={<AdminRoute page={AdminAssignmentSubmissionPage} />} />
           <Route path="/admin/enquiries" element={<AdminRoute page={AdminEnquiriesPage} />} />
           <Route path="/admin/leads" element={<AdminRoute page={AdminLeadsPage} />} />
           <Route path="/admin/audit" element={<AdminRoute page={AdminAuditPage} />} />
