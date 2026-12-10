@@ -1,0 +1,196 @@
+{
+  "source": "Module 1_ Required Assignment.pdf (programme team, attached 9-10 Dec 2026). Part A only: Part B (online peer presentation) is outside the system; its 'Peer discussion' instruction is kept as information only. File format changed to Word (.docx) only on 10 Dec 2026 (decision of the programme team): the 'Submission format' instruction says .docx instead of PDF. On 10 Dec 2026 the programme team dropped the 'existing product or own idea' question: 'asks_product_type' was removed by supabase/migrations/20261210004600_assignment_no_product_question.sql (the Module 1 set-up migration above stays as applied).",
+  "migration": "supabase/migrations/20261210004400_assignment_module1_docx.sql",
+  "after": "20261210004300 (Word only; it replaces the PDF set-up of 20261210004200)",
+  "assignment": {
+    "id": "m1-assignment",
+    "module_id": 2,
+    "title": "Foundations of Product Management",
+    "task": "Pick any digital product of your choice, or your own idea, and divide it into its potential product life cycle stages. For each stage, explain how an engineer would think about it and how a PM would think about it.",
+    "total_marks": 4,
+    "status": "draft",
+    "instructions": [
+      {
+        "type": "bullets",
+        "items": [
+          {
+            "label": "Template",
+            "text": "Use the template given below to fill in your answer."
+          },
+          {
+            "label": "Submission format",
+            "text": "Individual submission, 1–2 pages, as a Microsoft Word document (.docx): fill in the template and upload the Word file. Only Microsoft Word (.docx) files are accepted. Name your file as follows: NxtwaveAIPM_Assignment_1_<Your_Name>.docx"
+          },
+          {
+            "label": "Product selection",
+            "text": "Choose an existing product or a clearly defined product idea. If you select an existing product, support your analysis with at least two credible sources, such as company reports, research studies, podcasts, or news articles. Wikipedia is not permitted."
+          },
+          {
+            "label": "Writing guidelines",
+            "text": "Write in your own words. Keep your answers concise, specific, and relevant. Prioritize clarity over length."
+          },
+          {
+            "label": "Peer discussion",
+            "text": "This assignment will be followed by an online peer discussion, during which you will be expected to present and discuss your views on the topic."
+          }
+        ]
+      }
+    ],
+    "template": {
+      "fields": [
+        {
+          "key": "product_name",
+          "label": "Product Name"
+        },
+        {
+          "key": "product_detail",
+          "label": "Product detail"
+        }
+      ],
+      "table": {
+        "columns": [
+          {
+            "key": "stage",
+            "label": "Stages of product development life cycle"
+          },
+          {
+            "key": "happening",
+            "label": "What’s happening?"
+          },
+          {
+            "key": "engineer",
+            "label": "Engineer thinks"
+          },
+          {
+            "key": "pm",
+            "label": "Product manager thinks"
+          }
+        ],
+        "empty_rows": 6
+      },
+      "references": {
+        "label": "References for the existing products (if chosen):",
+        "match": "References"
+      },
+      "download": "/assignments/foundations-of-product-management-template.docx"
+    },
+    "file_rules": {
+      "types": [
+        "docx"
+      ],
+      "max_bytes": 10485760,
+      "suggested_name": "NxtwaveAIPM_Assignment_1_<Your_Name>.docx",
+      "name_pattern": "^NxtwaveAIPM_Assignment_1_.+\\.docx$"
+    },
+    "evaluation_note": "Prioritize understanding of product life cycle stages, clarity in differentiating engineering and PM responsibilities, logical reasoning, and independent thinking over presentation aesthetics or lengthy explanations.",
+    "rubric": [
+      {
+        "marks": 0,
+        "description": "Assignment not submitted or submission is completely irrelevant to the task."
+      },
+      {
+        "marks": 1,
+        "description": "Product is identified, but life cycle stages are missing or incorrectly defined. Limited understanding of engineering and PM perspectives."
+      },
+      {
+        "marks": 2,
+        "description": "Product life cycle stages are identified, but explanations are vague or incomplete. Engineering and PM perspectives are not clearly differentiated."
+      },
+      {
+        "marks": 3,
+        "description": "Product life cycle stages are logically defined, with relevant engineering and PM perspectives for each stage, but minor gaps in reasoning or clarity remain."
+      },
+      {
+        "marks": 4,
+        "description": "Clearly and logically maps the product across its life cycle stages, accurately distinguishes engineering and PM perspectives at each stage, and demonstrates strong understanding of technical execution versus product strategy and customer value."
+      }
+    ],
+    "checks": [
+      {
+        "id": "product_name",
+        "kind": "field_filled",
+        "title": "Product Name filled in",
+        "settings": {
+          "field": "product_name"
+        },
+        "message": "We couldn't find your product's name after “Product Name:”."
+      },
+      {
+        "id": "product_detail",
+        "kind": "field_filled",
+        "title": "Product detail filled in",
+        "settings": {
+          "field": "product_detail"
+        },
+        "message": "We couldn't find a description after “Product detail:”."
+      },
+      {
+        "id": "table",
+        "kind": "table_headings",
+        "title": "Template table with its four columns",
+        "settings": {},
+        "message": "We couldn't find the template table with its four column headings (Stages of product development life cycle · What’s happening? · Engineer thinks · Product manager thinks)."
+      },
+      {
+        "id": "stage_rows",
+        "kind": "table_rows_min",
+        "title": "At least one stage filled in",
+        "settings": {
+          "min": 1
+        },
+        "message": "We couldn't find any stage written in the table."
+      },
+      {
+        "id": "columns_filled",
+        "kind": "table_columns_filled",
+        "title": "Every column has an answer",
+        "settings": {},
+        "message": null
+      },
+      {
+        "id": "eng_vs_pm",
+        "kind": "columns_differ",
+        "title": "Engineer and PM views differ",
+        "settings": {
+          "a": "engineer",
+          "b": "pm"
+        },
+        "message": "The engineer and product manager views read almost the same. The task asks how each of them thinks."
+      },
+      {
+        "id": "sources",
+        "kind": "references_min",
+        "title": "Two credible sources for an existing product",
+        "settings": {
+          "min": 2,
+          "when": "existing"
+        },
+        "message": "For an existing product, list at least two credible sources (company reports, research studies, podcasts or news articles) under “References”."
+      },
+      {
+        "id": "no_wikipedia",
+        "kind": "forbidden_source",
+        "title": "No Wikipedia",
+        "settings": {
+          "pattern": "wikipedia",
+          "name": "Wikipedia"
+        },
+        "message": "Wikipedia is not permitted as a source."
+      },
+      {
+        "id": "images",
+        "kind": "images_ignored",
+        "title": "Images",
+        "settings": {},
+        "message": "Your file contains images. Only the typed text is evaluated."
+      },
+      {
+        "id": "file_name",
+        "kind": "file_name",
+        "title": "Suggested file name",
+        "settings": {},
+        "message": "Tip: name your file NxtwaveAIPM_Assignment_1_<Your_Name>.docx. Any name is accepted."
+      }
+    ]
+  }
+}

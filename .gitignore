@@ -29,3 +29,5 @@ dist-ssr
 !.env.example
 # Supabase local CLI metadata
 supabase/.temp/
+# Admin-only assignment material (sample answers, marking guidance): loaded into the database, never committed
+supabase/private/
