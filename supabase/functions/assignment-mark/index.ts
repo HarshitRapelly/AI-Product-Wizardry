@@ -68,7 +68,7 @@ async function record(db: SupabaseClient, uploadId: string, model: string, outco
 async function markOne(db: SupabaseClient, job: Job, apiKey: string, model: string) {
   const prompt = buildPrompt(job);
   const outcome = prompt.ok
-    ? await callGemini({ fetch, apiKey, model, system: prompt.system, user: prompt.user, levels: allowedMarks(job) })
+    ? await callGemini({ fetch, apiKey, model, system: prompt.system, user: prompt.user, levels: allowedMarks(job), assignmentId: job.assignment.id })
     : { ok: false as const, error: prompt.error, retrySeconds: 600 };
   const status = await record(db, job.upload_id, model, outcome);
   console.log(JSON.stringify({ event: 'ai_mark', purpose: job.purpose, attempt: job.attempt, ok: outcome.ok, error: outcome.ok ? null : outcome.error, status }));

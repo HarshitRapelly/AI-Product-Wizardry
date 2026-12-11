@@ -170,3 +170,43 @@ test('"wait" errors (not the answer\'s fault) and real errors', async () => {
   assert.deepEqual(await run(200, reply({ ...good, marks: 9 })), { ok: false, error: 'bad_output_marks', retrySeconds: 120 });
   assert.deepEqual(await run(200, 'not json'), { ok: false, error: 'bad_response', retrySeconds: 120 });
 });
+
+test('the report: requirement checks (known keys and statuses only, in a fixed order), summary, suggestions', async () => {
+  const p = buildPrompt(await jobFor('good.docx'));
+  assert.ok(p.ok);
+  if (p.ok) {
+    assert.match(p.user, /## Requirements to report on \(use these keys\)\n- product_selection \(Product selection\)/);
+    assert.match(p.user, /- sources \(Sources\): For an existing product/);
+  }
+  const reply = {
+    ...good,
+    feedback: 'Overall, a clear start.',
+    summary: { product: 'PlantPal', description: 'An app that reminds owners to water plants.', stages: ['Idea', 'Build', 'Launch'], response_depth: 'Short entries.' },
+    requirements: [
+      { key: 'role_differentiation', status: 'partially_satisfied', remark: 'Basic difference.' },
+      { key: 'product_selection', status: 'satisfied', remark: 'Named and described.' },
+      { key: 'made_up', status: 'satisfied', remark: 'x' },
+      { key: 'sources', status: 'maybe', remark: 'x' },
+      { key: 'product_selection', status: 'not_satisfied', remark: 'duplicate' },
+    ],
+    score_explanation: 'Stages are clear but brief.',
+    next_level: 'Explain each perspective in more depth.',
+    weaknesses: ['Stops at launch'],
+    suggestions: [{ area: 'Stage naming', suggestion: 'Add growth and maturity.' }, { area: '', suggestion: '' }],
+  };
+  const r = parseReply(JSON.stringify(reply), [4, 3, 2, 1, 0], 'm1-assignment');
+  assert.ok(r.ok);
+  if (!r.ok || !r.result.report) return;
+  const rep = r.result.report;
+  assert.deepEqual(rep.requirements.map((x) => [x.key, x.label, x.status]), [
+    ['product_selection', 'Product selection', 'satisfied'],
+    ['role_differentiation', 'Role differentiation', 'partially_satisfied'],
+  ]);
+  assert.deepEqual(rep.summary.stages, ['Idea', 'Build', 'Launch']);
+  assert.deepEqual(rep.suggestions, [{ area: 'Stage naming', suggestion: 'Add growth and maturity.' }]);
+  assert.deepEqual(r.result.improvements, ['Stage naming: Add growth and maturity.'], 'compact list made from the suggestions');
+  assert.equal(rep.next_level, 'Explain each perspective in more depth.');
+  // A reply without any report parts still gives a valid mark (older prompt).
+  const bare = parseReply(JSON.stringify(good), [4, 3, 2, 1, 0], 'm1-assignment');
+  assert.ok(bare.ok && bare.result.report === null && bare.result.improvements.length === 1);
+});

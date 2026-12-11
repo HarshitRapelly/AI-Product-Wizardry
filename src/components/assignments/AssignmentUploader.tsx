@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from '../aiw/Icon';
-import { CheckList, checkSummary } from './CheckList';
 import { NoticeDialog } from './NoticeDialog';
-import { AiResultCard, aiErrorText } from './AiResult';
+import { aiErrorText } from './AiResult';
+import { ReportSummaryCard } from './EvaluationReport';
+import { BusyOverlay, pause } from './BusyOverlay';
 import {
   DEFAULT_MAX_BYTES, DOCX_MIME, ONLY_DOCX, precheckFile, previewMarking, requestMyMarking, submitAssignment, uploadAndCheck,
   type AssignmentCheck, type MyAssignment,
@@ -28,7 +29,7 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleString('en-GB', {
 });
 
 /** Confirmation before the one-time submission. Escape / backdrop close it; focus moves in and back. */
-const SubmitDialog: React.FC<{ fileName: string; warnings: number; busy: boolean; onCancel: () => void; onSubmit: () => void }> = ({ fileName, warnings, busy, onCancel, onSubmit }) => {
+const SubmitDialog: React.FC<{ fileName: string; busy: boolean; onCancel: () => void; onSubmit: () => void }> = ({ fileName, busy, onCancel, onSubmit }) => {
   const box = useRef<HTMLDivElement>(null);
   const cancelRef = useRef(onCancel);
   const busyRef = useRef(busy);
@@ -50,9 +51,6 @@ const SubmitDialog: React.FC<{ fileName: string; warnings: number; busy: boolean
         <div id="asg-submit-body" style={{ display: 'grid', gap: 10, fontSize: 14.5 }}>
           <p><b>You can submit only once.</b> After you submit, you can&apos;t change or replace your file.</p>
           <p>File: <b style={{ overflowWrap: 'anywhere' }}>{fileName}</b></p>
-          {warnings > 0 && (
-            <p className="note warn" style={{ margin: 0 }}><Icon name="alert" size={16} /><span>{warnings} {warnings === 1 ? 'thing' : 'things'} in this file may cost you marks. You can still submit, or cancel and upload a corrected file.</span></p>
-          )}
         </div>
         <div className="asg-actions" style={{ justifyContent: 'flex-end', marginTop: 20 }}>
           <button type="button" className="btn btn-line btn-sm" onClick={onCancel} disabled={busy}>Cancel</button>
@@ -69,7 +67,8 @@ const SubmitDialog: React.FC<{ fileName: string; warnings: number; busy: boolean
  * Admins only (student view): AI-mark their own checked upload, to see what a student would get once marks are
  * released (migration 20261210004800). Uses the same marking as for students; nothing is submitted.
  */
-const AdminPreview: React.FC<{ a: MyAssignment; uploadId: string; onChanged: () => Promise<void> }> = ({ a, uploadId, onChanged }) => {
+const AdminPreview: React.FC<{ a: MyAssignment; file: Checked; onChanged: () => Promise<void> }> = ({ a, file, onChanged }) => {
+  const uploadId = file.uploadId;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'info' | 'warn' | 'err'; text: string } | null>(null);
   const p = a.latest_upload?.upload_id === uploadId ? a.latest_upload?.ai_preview ?? null : null;
@@ -88,15 +87,31 @@ const AdminPreview: React.FC<{ a: MyAssignment; uploadId: string; onChanged: () 
   };
   return (
     <div className="asg-ai-preview" data-testid="assignment-ai-preview">
+      <p className="asg-ai-file" data-testid="assignment-ai-preview-file">
+        Marks your latest checked file: <b>{file.fileName}</b> <span>(checked {fmtTime(file.checkedAt)})</span>.
+        To preview another file, upload it first.
+      </p>
       <button type="button" className="btn btn-dark btn-sm" onClick={() => void run()} disabled={busy} data-testid="assignment-ai-preview-run">
-        <Icon name="star" size={15} /> {busy ? 'Marking with AI… (up to a minute)' : p?.status === 'marked' ? 'Mark again with AI' : 'Preview AI marking'}
+        <Icon name="star" size={15} /> {busy ? 'Marking with AI…' : p?.status === 'marked' ? 'Mark again with AI' : 'Preview AI marking'}
       </button>
+      {busy && (
+        <BusyOverlay title="Marking with AI" icon="star" testId="assignment-ai-marking"
+          messages={['Reading the answer…', 'Comparing it with the marking scheme…', 'Writing the feedback…']}
+          note="Usually 20–60 seconds. Admin preview only: nothing is submitted." />
+      )}
       {msg && <p className={`note ${msg.tone}`} style={{ margin: '10px 0 0' }} role="status"><Icon name="alert" size={16} /><span>{msg.text}</span></p>}
       {p?.status === 'failed' && !msg && <p className="note warn" style={{ margin: '10px 0 0' }}><Icon name="alert" size={16} /><span>{aiErrorText(p.last_error) || 'The AI could not mark this file.'}</span></p>}
       {p?.status === 'marked' && p.marks !== null && (
-        <AiResultCard marks={p.marks} total={p.total_marks} feedback={p.feedback} strengths={p.strengths ?? []}
-          improvements={p.improvements ?? []} rationale={p.rationale} flagged={p.flags?.answer_contains_instructions === true}
-          title="AI marking preview (admins only)" testId="assignment-ai-preview-result" />
+        <ReportSummaryCard title="AI evaluation preview (admins only)" testId="assignment-ai-preview-result" data={{
+          moduleNumber: a.module_number, title: a.title, task: a.task ?? null, totalMarks: p.total_marks, marks: p.marks,
+          feedback: p.feedback, strengths: p.strengths ?? [], improvements: p.improvements ?? [], report: p.report ?? null,
+          fileName: file.fileName, submittedAt: null, approved: false,
+        }}>
+          {p.flags?.answer_contains_instructions && (
+            <p className="note warn" style={{ margin: '12px 0 0' }}><Icon name="alert" size={16} /><span>The answer seems to contain instructions aimed at the marker. The AI was told to ignore them; please check this one.</span></p>
+          )}
+          {p.rationale && <p className="asg-ai-why"><b>Why this mark (admins only):</b> {p.rationale}</p>}
+        </ReportSummaryCard>
       )}
     </div>
   );
@@ -107,11 +122,14 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
   const [phase, setPhase] = useState<'idle' | 'working' | 'submitting'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   /** Warning pop-up: a file that is not a Word document, or one the server refused. */
   const [notice, setNotice] = useState<{ title: string; fileName: string; reason: string } | null>(null);
+  /** "Is this the assignment template?" — asked before every upload (file = a dropped file waiting for the answer). */
+  const [ask, setAsk] = useState<{ file: File | null } | null>(null);
 
   const max = a.max_uploads ?? 30;
   const used = Math.max(0, (a.next_upload ?? 1) - 1);
@@ -119,9 +137,21 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
   const mb = Math.round((a.file_rules?.max_bytes ?? DEFAULT_MAX_BYTES) / (1024 * 1024));
   const working = phase !== 'idle';
 
-  const pick = () => {
+  /** Opens the file chooser (must run inside the click that asked for it). */
+  const chooseFile = () => {
     if (working) return;
     input.current?.click();
+  };
+  /** Upload button / drop area: first ask whether it is the filled-in template. */
+  const pick = () => {
+    if (working) return;
+    setAsk({ file: null });
+  };
+  const answerYes = () => {
+    const f = ask?.file ?? null;
+    setAsk(null);
+    if (f) void handleFile(f);
+    else chooseFile();
   };
 
   /** The reason a checked file cannot be submitted (the server's refusal), or null. */
@@ -162,25 +192,26 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
     setConfirm(true);
   };
 
+  /** Submits behind a full-screen loading screen (shown at least ~1 s so it never just flickers), then "Submitted!". */
   const submit = async () => {
     if (!checked) return;
-    setPhase('submitting');
-    const r = await submitAssignment(checked.uploadId);
-    setPhase('idle');
     setConfirm(false);
-    if (!r.ok) { setError(r.message); await onChanged(); return; }
+    setPhase('submitting');
+    const t0 = Date.now();
+    const r = await submitAssignment(checked.uploadId);
+    const rest = 1200 - (Date.now() - t0);
+    if (rest > 0) await pause(rest);
+    if (!r.ok) { setPhase('idle'); setError(r.message); await onChanged(); return; }
     requestMyMarking(); // AI marking starts now (the scheduler would pick it up within a minute anyway)
+    setSubmitted(true);
+    await pause(1400);
     await onChanged(); // the page now shows the submitted state
+    setSubmitted(false);
+    setPhase('idle');
   };
-
-  const summary = checked ? checkSummary(checked.checks) : null;
-  const warnings = checked ? checked.checks.filter((c) => c.status === 'warn').length : 0;
 
   return (
     <div data-testid="assignment-uploader">
-      <p className="note info" style={{ marginBottom: 12 }} data-testid="assignment-docx-only">
-        <Icon name="doc" size={16} /><span><b>{ONLY_DOCX}</b> Download the template from “View assignment”, fill it in and upload it here.</span>
-      </p>
       <input ref={input} type="file" accept={`.docx,${DOCX_MIME}`} hidden data-testid="assignment-file-input"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void handleFile(f); }} />
       <div
@@ -190,7 +221,7 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }}
         onDragOver={(e) => { e.preventDefault(); if (!working) setOver(true); }}
         onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); void handleFile(e.dataTransfer.files?.[0]); }}
+        onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files?.[0]; if (f && !working) setAsk({ file: f }); }}
         data-testid="assignment-drop"
       >
         {phase === 'working' ? (
@@ -201,7 +232,6 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
       </div>
       <div className="asg-fine" id={`asg-fine-${a.id}`}>
         <span>{left} of {max} uploads left. Nothing is submitted until you press Submit.</span>
-        <span>Only typed text is checked, and your file is compared with other submissions for originality.</span>
       </div>
 
       <div aria-live="polite">
@@ -210,19 +240,20 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
             <Icon name="alert" size={18} /><span>{error}</span>
           </div>
         )}
-        {checked && summary && phase !== 'working' && (
+        {checked && phase !== 'working' && (
           <div className="asg-result" ref={resultRef} tabIndex={-1} data-testid="assignment-result" data-submittable={checked.submittable}>
             <div className="asg-result-head">
               <b>{checked.fileName}</b>
               <span>Checked {fmtTime(checked.checkedAt)}</span>
             </div>
-            <p className={`note ${summary.tone} asg-summary`} data-testid="assignment-summary">
-              <Icon name={summary.tone === 'ok' ? 'check' : 'alert'} size={16} /><span>{summary.text}</span>
-            </p>
-            <CheckList checks={checked.checks} testId="assignment-checks" />
+            {checked.submittable ? (
+              <p className="asg-ready" data-testid="assignment-ready"><Icon name="check" size={16} /> Ready to submit</p>
+            ) : (
+              <p className="asg-not-ready" data-testid="assignment-not-ready"><Icon name="alert" size={16} /> This file can&apos;t be submitted. Upload your filled-in template as a Word file (.docx).</p>
+            )}
             <div className="asg-actions">
               {a.is_admin ? (
-                <span className="note info" style={{ margin: 0 }}><Icon name="lock" size={16} /><span>Administrators can try the upload and checks, but can&apos;t submit.</span></span>
+                <span className="note info" style={{ margin: 0 }}><Icon name="lock" size={16} /><span>Admins can upload and preview, but can&apos;t submit.</span></span>
               ) : (
                 <button type="button" className={`btn btn-primary${checked.submittable ? '' : ' is-blocked'}`} disabled={working}
                   aria-describedby={checked.submittable ? undefined : 'asg-blocked-hint'}
@@ -233,14 +264,14 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
               {!a.is_admin && !checked.submittable && <span id="asg-blocked-hint" className="sr-only">This file cannot be submitted.</span>}
               <button type="button" className="btn btn-line btn-sm" onClick={pick} disabled={working || left === 0}>Upload a different file</button>
             </div>
-            {a.is_admin && checked.submittable && <AdminPreview a={a} uploadId={checked.uploadId} onChanged={onChanged} />}
+            {a.is_admin && checked.submittable && <AdminPreview a={a} file={checked} onChanged={onChanged} />}
           </div>
         )}
       </div>
 
       {notice && (
         <NoticeDialog title={notice.title} onClose={() => setNotice(null)} testId="assignment-notice"
-          action={left > 0 ? { label: 'Choose a Word file', onClick: pick } : undefined}>
+          action={left > 0 ? { label: 'Choose a Word file', onClick: chooseFile } : undefined}>
           <p className="asg-notice-file"><Icon name="doc" size={15} /> <b>{notice.fileName}</b></p>
           <p>{notice.reason}</p>
           {notice.reason.includes(ONLY_DOCX) && (
@@ -257,8 +288,29 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
         </NoticeDialog>
       )}
 
+      {ask && (
+        <NoticeDialog title="Are you using the assignment template?" tone="info" icon="doc" testId="assignment-template-ask"
+          onClose={() => setAsk(null)} closeLabel="Cancel"
+          action={{ label: ask.file ? 'Yes, upload it' : 'Yes, choose my file', onClick: answerYes }}
+          secondary={a.template?.download ? (
+            <a className="btn btn-line btn-sm" href={a.template.download} download data-testid="assignment-template-ask-download">
+              <Icon name="down" size={15} /> Get the template
+            </a>
+          ) : undefined}>
+          {ask.file && <p className="asg-notice-file"><Icon name="doc" size={15} /> <b>{ask.file.name}</b></p>}
+          <p>Upload the template from “View assignment”, filled in and saved as a Word file (.docx).</p>
+        </NoticeDialog>
+      )}
+
+      {phase === 'submitting' && (
+        <BusyOverlay title="Submitting your assignment" testId="assignment-submitting"
+          messages={['Saving your file…', 'Locking your submission…', 'Almost done…']}
+          note="Please keep this page open."
+          done={submitted ? { title: 'Submitted!', text: 'Your assignment is in. The programme team approves every evaluation before your score and feedback appear here.' } : null} />
+      )}
+
       {confirm && checked && (
-        <SubmitDialog fileName={checked.fileName} warnings={warnings} busy={phase === 'submitting'}
+        <SubmitDialog fileName={checked.fileName} busy={phase === 'submitting'}
           onCancel={() => setConfirm(false)} onSubmit={() => void submit()} />
       )}
     </div>

@@ -5,8 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Icon } from '../../components/aiw/Icon';
 import { AssignmentDialog, CardHead } from '../../components/assignments/AssignmentBrief';
 import { AssignmentUploader } from '../../components/assignments/AssignmentUploader';
-import { CheckList } from '../../components/assignments/CheckList';
-import { AiResultCard } from '../../components/assignments/AiResult';
+import { AwaitingApproval, ReportSummaryCard } from '../../components/assignments/EvaluationReport';
 import {
   assignmentFileUrl, daysLeft, fetchMyAssignments, fmtDeadline, type MyAssignment,
 } from '../../services/assignmentService';
@@ -67,7 +66,6 @@ function useFileLink(path: string | null): { url: string | null; failed: boolean
 const Submitted: React.FC<{ a: MyAssignment }> = ({ a }) => {
   const s = a.submission!;
   const link = useFileLink(s.storage_path);
-  const warns = (s.checks ?? []).filter((c) => c.status !== 'pass');
   return (
     <div data-testid="assignment-submitted">
       <div className="asg-done">
@@ -75,15 +73,17 @@ const Submitted: React.FC<{ a: MyAssignment }> = ({ a }) => {
         <div>
           <h3>Submitted</h3>
           <p>{fmtWhen(s.submitted_at)} · <b style={{ overflowWrap: 'anywhere' }}>{s.file_name}</b></p>
-          <p style={{ marginTop: 4 }}>
-            Your submission is locked.{a.result ? '' : ' Marks and feedback will appear here once they are released.'}
-          </p>
+          <p style={{ marginTop: 4 }}>Your submission is locked.</p>
         </div>
       </div>
-      {a.result && (
-        <AiResultCard marks={a.result.marks} total={a.result.total_marks} feedback={a.result.feedback}
-          strengths={a.result.strengths ?? []} improvements={a.result.improvements ?? []} testId="assignment-result-marks" />
-      )}
+      {a.result ? (
+        <ReportSummaryCard title="Your evaluation" testId="assignment-result-marks" data={{
+          moduleNumber: a.module_number, title: a.title, task: a.task ?? null, totalMarks: a.result.total_marks,
+          marks: a.result.marks, feedback: a.result.feedback, strengths: a.result.strengths ?? [],
+          improvements: a.result.improvements ?? [], report: a.result.report ?? null,
+          fileName: s.file_name, submittedAt: s.submitted_at, approved: true,
+        }} />
+      ) : <AwaitingApproval />}
       <div className="asg-actions" style={{ marginTop: 0, marginBottom: 14 }}>
         {link.url ? (
           <a className="btn btn-line btn-sm" href={link.url} target="_blank" rel="noopener noreferrer" data-testid="assignment-open-file">
@@ -95,12 +95,6 @@ const Submitted: React.FC<{ a: MyAssignment }> = ({ a }) => {
           </span>
         )}
       </div>
-      {warns.length > 0 && (
-        <details className="asg-assess">
-          <summary><Icon name="alert" size={16} /> What we found in your file</summary>
-          <div style={{ marginTop: 12 }}><CheckList checks={warns} /></div>
-        </details>
-      )}
     </div>
   );
 };

@@ -1070,6 +1070,69 @@
   .aiw .asg-ai-score{min-width:80px;height:76px;padding-top:16px}
   .aiw .asg-ai-lists{grid-template-columns:1fr}
 }
+.aiw .asg-ready{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:15px;font-weight:600;color:#2C7A4B}
+.aiw .asg-not-ready{display:flex;align-items:flex-start;gap:8px;margin:0 0 4px;font-size:14.5px;font-weight:600;color:#a33a10}
+.aiw .asg-not-ready svg{flex:none;margin-top:2px}
+.aiw .asg-notice-ic.info{background:var(--tTint);color:var(--t600)}
+/* Evaluation report (score card, report document, awaiting approval) */
+.aiw .asg-rep-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px!important;font-size:14px!important;font-weight:600;color:var(--muted)!important}
+.aiw .asg-rep-chip{display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px}
+.aiw .asg-rep-chip.ok{background:#DFF0E6;color:#1F5A38}
+.aiw .asg-rep-chip.good{background:var(--tTint);color:var(--t600)}
+.aiw .asg-rep-chip.mid{background:var(--gTint);color:#6b4708}
+.aiw .asg-rep-chip.low{background:var(--oTint);color:#8a2f0c}
+.aiw .asg-pending{display:flex;gap:14px;align-items:flex-start;border:1px solid #c9dcd9;background:var(--tTint);border-radius:18px;padding:16px 18px;margin:0 0 16px}
+.aiw .asg-pending .ic{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#fff;color:var(--t600)}
+.aiw .asg-pending h3{font-family:'Source Serif 4',Georgia,serif;font-size:18px;color:var(--ink);margin:0 0 4px}
+.aiw .asg-pending p{font-size:14px;line-height:1.55;color:var(--ink2);margin:0}
+.aiw .asg-rep-band{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--cream2);border-radius:12px;padding:14px 10px;margin:18px 0 6px;text-align:center}
+.aiw .asg-rep-band span{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.aiw .asg-rep-band b{display:block;margin-top:4px;font-family:'Source Serif 4',Georgia,serif;font-size:24px;color:var(--t800)}
+.aiw .asg-rep-band b.tone-low{color:var(--orange)}
+.aiw .asg-rep-band b.tone-mid{color:#8d5f0e}
+.aiw .asg-rep-band b.tone-ok{color:#2C7A4B}
+.aiw .asg-rep-table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.5;background:#fff}
+.aiw .asg-rep-table th,.aiw .asg-rep-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;color:var(--ink2)}
+.aiw .asg-rep-table thead th{background:var(--t800);color:#fff;font-weight:700;font-size:12.5px}
+.aiw .asg-rep-table tbody th{color:var(--ink);font-weight:700;width:30%}
+.aiw .asg-rep-table.asg-rep-kv tbody th{background:#F6F3ED;width:28%}
+.aiw .asg-rep-status{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.aiw .asg-rep-status.satisfied{background:#DFF0E6;color:#1F5A38}
+.aiw .asg-rep-status.partially_satisfied{background:var(--gTint);color:#6b4708}
+.aiw .asg-rep-status.not_satisfied{background:var(--oTint);color:#8a2f0c}
+.aiw .asg-rep-status.not_applicable{background:var(--cream2);color:var(--muted)}
+.aiw .asg-rep-award{font-weight:700;font-size:15px;color:var(--t800);margin:0 0 6px}
+.aiw .asg-rep-quote{margin:0;padding:6px 0 6px 14px;border-left:3px solid var(--orange);font-style:italic;font-size:14.5px;line-height:1.6;color:var(--ink2)}
+@media (max-width:600px){
+  .aiw .asg-rep-band b{font-size:19px}
+  .aiw .asg-rep-table{font-size:12.5px}
+  .aiw .asg-rep-table tbody th{width:auto}
+}
+/* Full-screen loading screen (submitting, AI marking preview) */
+.aiw .asg-busy-bg{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(7,36,35,.64);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fade .25s}
+.aiw .asg-busy{width:100%;max-width:420px;background:var(--cream);border-radius:26px;padding:34px 30px 28px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,1.4,.4,1);outline:none}
+.aiw .asg-busy-orb{position:relative;width:108px;height:108px;margin:0 auto 22px}
+.aiw .asg-busy-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(209,83,31,0) 0deg,var(--orange) 150deg,var(--sun) 260deg,var(--hat2) 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));animation:asg-spin 1.05s linear infinite}
+.aiw .asg-busy-core{position:absolute;inset:16px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--t600);box-shadow:0 6px 18px rgba(7,36,35,.12),inset 0 0 0 1px var(--line);animation:asg-breathe 1.8s ease-in-out infinite}
+.aiw .asg-busy h2{font-family:'Source Serif 4',Georgia,serif;font-size:23px;line-height:1.2;color:var(--ink);margin:0 0 8px}
+.aiw .asg-busy-msg{min-height:24px;font-size:15px;line-height:1.5;color:var(--ink2);margin:0;animation:asg-msg .45s ease}
+.aiw .asg-busy-bar{position:relative;height:6px;border-radius:999px;background:var(--cream2);overflow:hidden;margin:20px 0 12px}
+.aiw .asg-busy-bar i{position:absolute;top:0;bottom:0;left:-40%;width:40%;border-radius:999px;background:linear-gradient(90deg,var(--orange),var(--sun));animation:asg-slide 1.4s ease-in-out infinite}
+.aiw .asg-busy-note{font-size:12.5px;color:var(--muted);margin:0}
+.aiw .asg-busy.done .asg-busy-ring{animation:none;background:#2C7A4B}
+.aiw .asg-busy.done .asg-busy-core{color:#2C7A4B;animation:asg-tick .45s cubic-bezier(.2,1.6,.4,1)}
+.aiw .asg-busy.done h2{color:#1F5A38}
+.aiw .asg-ai-file{font-size:13px;color:var(--ink2);margin:0 0 10px;overflow-wrap:anywhere}
+.aiw .asg-ai-file span{color:var(--muted)}
+@keyframes asg-spin{to{transform:rotate(360deg)}}
+@keyframes asg-breathe{0%,100%{transform:scale(1)}50%{transform:scale(.93)}}
+@keyframes asg-slide{0%{left:-40%}100%{left:100%}}
+@keyframes asg-msg{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes asg-tick{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+  .aiw .asg-busy-bg,.aiw .asg-busy,.aiw .asg-busy-ring,.aiw .asg-busy-core,.aiw .asg-busy-msg,.aiw .asg-busy-bar i{animation:none}
+  .aiw .asg-busy-bar i{left:0;width:100%;opacity:.5}
+}
 /* Assignments page header (minimal) and the "View assignment" document pop-up */
 .aiw .asg-head-main{flex:1;min-width:260px}
 .aiw .asg-head-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
