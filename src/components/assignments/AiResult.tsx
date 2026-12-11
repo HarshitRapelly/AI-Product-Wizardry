@@ -1,60 +1,7 @@
-import React from 'react';
-import { Icon } from '../aiw/Icon';
-
 /**
- * An AI mark with its feedback (migration 20261210004800). Students see it only after an admin releases marks; admins
- * see it in their student-view preview and on the admin submission page, where the AI's reasoning is added.
+ * AI marking (migration 20261210004800): plain words for the Edge Function's error codes (admins only). The mark and
+ * the evaluation report are shown by EvaluationReport.tsx.
  */
-export const AiResultCard: React.FC<{
-  marks: number;
-  total: number;
-  feedback: string | null;
-  strengths: string[];
-  improvements: string[];
-  /** Admins only. */
-  rationale?: string | null;
-  flagged?: boolean;
-  title?: string;
-  testId?: string;
-}> = ({ marks, total, feedback, strengths, improvements, rationale, flagged, title = 'Your marks', testId }) => (
-  <div className="asg-ai" data-testid={testId}>
-    <div className="asg-ai-head">
-      <div className="asg-ai-score" aria-label={`${marks} out of ${total} marks`}>
-        <b>{fmt(marks)}</b><span>/ {fmt(total)}</span>
-      </div>
-      <div>
-        <h3>{title}</h3>
-        {feedback && <p>{feedback}</p>}
-      </div>
-    </div>
-    {(strengths.length > 0 || improvements.length > 0) && (
-      <div className="asg-ai-lists">
-        {strengths.length > 0 && (
-          <div>
-            <h4><Icon name="check" size={15} /> What worked</h4>
-            <ul>{strengths.map((s, i) => <li key={i}>{s}</li>)}</ul>
-          </div>
-        )}
-        {improvements.length > 0 && (
-          <div>
-            <h4><Icon name="bulb" size={15} /> To improve</h4>
-            <ul>{improvements.map((s, i) => <li key={i}>{s}</li>)}</ul>
-          </div>
-        )}
-      </div>
-    )}
-    {flagged && (
-      <p className="note warn" style={{ margin: '12px 0 0' }}><Icon name="alert" size={16} /><span>The answer seems to contain instructions aimed at the marker. The AI was told to ignore them; please check this one.</span></p>
-    )}
-    {rationale && (
-      <p className="asg-ai-why"><b>Why this mark (admins only):</b> {rationale}</p>
-    )}
-  </div>
-);
-
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-
-/** Plain words for the marking error codes of the Edge Function (admins only). */
 export function aiErrorText(code: string | null | undefined): string {
   const c = code ?? '';
   if (c.startsWith('wait_no_key')) return 'AI marking is not set up yet (no Gemini API key).';

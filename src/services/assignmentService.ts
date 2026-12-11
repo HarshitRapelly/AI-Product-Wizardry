@@ -1,4 +1,5 @@
 import { supabase, supabaseConfigError } from '../lib/supabase';
+import type { AiReport } from '../lib/evaluationReport';
 
 /**
  * Assignments (migrations 20261210004100 + 4300). A student uploads a Word document (.docx only) into their own
@@ -54,6 +55,8 @@ export interface AiResult {
   feedback: string;
   strengths: string[];
   improvements: string[];
+  /** The evaluation report (migration 20261210004900); null for evaluations made before it. */
+  report?: AiReport | null;
   marked_at: string;
 }
 
@@ -69,6 +72,7 @@ export interface AiPreview {
   flags: { answer_contains_instructions?: boolean };
   marked_at: string | null;
   last_error: string | null;
+  report?: AiReport | null;
 }
 
 export interface SubmissionInfo {

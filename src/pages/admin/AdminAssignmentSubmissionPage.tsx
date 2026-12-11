@@ -5,7 +5,8 @@ import { Icon } from '../../components/aiw/Icon';
 import { AdminPageHead, LoadState, fmtDateTime, useAdminData, useToast } from '../../components/admin/AdminUI';
 import { ExtendDialog, ReopenDialog } from '../../components/admin/AssignmentActions';
 import { CheckList } from '../../components/assignments/CheckList';
-import { AiResultCard, aiErrorText } from '../../components/assignments/AiResult';
+import { aiErrorText } from '../../components/assignments/AiResult';
+import { ReportSummaryCard } from '../../components/assignments/EvaluationReport';
 import {
   adminFileUrl, aiMarks, assignmentSubmission, requeueAiMark, type AdminSubmissionDetail, type AdminUpload, type AiMarksOverview,
 } from '../../services/adminAssignmentService';
@@ -82,7 +83,7 @@ const Extracted: React.FC<{ u: AdminUpload; columns: { key: string; label: strin
  * it, the warnings, every upload and any reopened submission. Extend the deadline or reopen from here.
  */
 /** The AI marking of this submission (admins only: with the AI's reasoning). Marking is by AI only. */
-const AiPanel: React.FC<{ assignmentId: string; userId: string; uploadId: string; onToast: (m: string, tone?: 'err') => void }> = ({ assignmentId, userId, uploadId, onToast }) => {
+const AiPanel: React.FC<{ assignmentId: string; userId: string; uploadId: string; info: { moduleNumber: number; title: string; fileName: string; submittedAt: string | null }; onToast: (m: string, tone?: 'err') => void }> = ({ assignmentId, userId, uploadId, info, onToast }) => {
   const st = useAdminData<AiMarksOverview>(() => aiMarks(assignmentId, userId), [assignmentId, userId]);
   const [busy, setBusy] = useState(false);
   const again = async () => {
@@ -106,9 +107,16 @@ const AiPanel: React.FC<{ assignmentId: string; userId: string; uploadId: string
           return (
             <>
               {m.status === 'marked' && m.marks !== null ? (
-                <AiResultCard marks={m.marks} total={o.total_marks} feedback={m.feedback} strengths={m.strengths ?? []}
-                  improvements={m.improvements ?? []} rationale={m.rationale} flagged={m.flags?.answer_contains_instructions === true}
-                  title="AI mark" testId="submission-ai-result" />
+                <ReportSummaryCard title="AI evaluation" testId="submission-ai-result" data={{
+                  moduleNumber: info.moduleNumber, title: info.title, task: null, totalMarks: o.total_marks, marks: m.marks,
+                  feedback: m.feedback, strengths: m.strengths ?? [], improvements: m.improvements ?? [], report: m.report ?? null,
+                  fileName: info.fileName, submittedAt: info.submittedAt, approved: o.released,
+                }}>
+                  {m.flags?.answer_contains_instructions && (
+                    <p className="note warn" style={{ margin: '12px 0 0' }}><Icon name="alert" size={16} /><span>The answer seems to contain instructions aimed at the marker. The AI was told to ignore them; please check this one.</span></p>
+                  )}
+                  {m.rationale && <p className="asg-ai-why"><b>Why this mark (admins only):</b> {m.rationale}</p>}
+                </ReportSummaryCard>
               ) : (
                 <p className={`note ${m.status === 'failed' ? 'warn' : 'info'}`} style={{ margin: 0 }}>
                   <Icon name={m.status === 'failed' ? 'alert' : 'cal'} size={16} />
@@ -205,7 +213,8 @@ const AdminAssignmentSubmissionPage: React.FC = () => {
               ) : (
                 <section className="panel"><div className="empty">{name} has not submitted this assignment.</div></section>
               )}
-              {u && <AiPanel assignmentId={assignmentId} userId={userId} uploadId={u.id} onToast={show} />}
+              {u && <AiPanel assignmentId={assignmentId} userId={userId} uploadId={u.id} onToast={show}
+                info={{ moduleNumber: x.assignment.module_number, title: x.assignment.title, fileName: u.file_name, submittedAt: x.submission?.submitted_at ?? null }} />}
 
               {x.history.length > 0 && (
                 <section className="panel" aria-labelledby="sub-history">

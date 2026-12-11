@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { adminErrorMessage, type AdminResult } from './adminService';
 import type { AssignmentCheck, AssignmentTemplate, ProductType } from './assignmentService';
+import type { AiReport } from '../lib/evaluationReport';
 
 /**
  * Admin side of assignments (migration 20261210004100). Every function checks private.require_admin() in the
@@ -121,6 +122,7 @@ export interface AiMarkRow {
   last_error: string | null;
   next_attempt_at: string;
   marked_at: string | null;
+  report?: AiReport | null;
 }
 
 export interface AiMarksOverview {
