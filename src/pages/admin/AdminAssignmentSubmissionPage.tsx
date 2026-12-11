@@ -5,7 +5,10 @@ import { Icon } from '../../components/aiw/Icon';
 import { AdminPageHead, LoadState, fmtDateTime, useAdminData, useToast } from '../../components/admin/AdminUI';
 import { ExtendDialog, ReopenDialog } from '../../components/admin/AssignmentActions';
 import { CheckList } from '../../components/assignments/CheckList';
-import { adminFileUrl, assignmentSubmission, type AdminSubmissionDetail, type AdminUpload } from '../../services/adminAssignmentService';
+import { AiResultCard, aiErrorText } from '../../components/assignments/AiResult';
+import {
+  adminFileUrl, aiMarks, assignmentSubmission, requeueAiMark, type AdminSubmissionDetail, type AdminUpload, type AiMarksOverview,
+} from '../../services/adminAssignmentService';
 import type { AdminResult } from '../../services/adminService';
 import { fmtDeadline } from '../../services/assignmentService';
 
@@ -78,6 +81,61 @@ const Extracted: React.FC<{ u: AdminUpload; columns: { key: string; label: strin
  * /admin/assignments/:assignmentId/students/:userId — one student's submission: the file, what the server read from
  * it, the warnings, every upload and any reopened submission. Extend the deadline or reopen from here.
  */
+/** The AI marking of this submission (admins only: with the AI's reasoning). Marking is by AI only. */
+const AiPanel: React.FC<{ assignmentId: string; userId: string; uploadId: string; onToast: (m: string, tone?: 'err') => void }> = ({ assignmentId, userId, uploadId, onToast }) => {
+  const st = useAdminData<AiMarksOverview>(() => aiMarks(assignmentId, userId), [assignmentId, userId]);
+  const [busy, setBusy] = useState(false);
+  const again = async () => {
+    setBusy(true);
+    const r = await requeueAiMark(uploadId, '');
+    setBusy(false);
+    if (!r.ok) { onToast(r.message, 'err'); return; }
+    onToast('Queued: the AI marks it again within about a minute.');
+    await st.reload();
+  };
+  return (
+    <section className="panel" aria-labelledby="sub-ai" data-testid="submission-ai">
+      <div className="phead">
+        <h2 id="sub-ai">AI marking</h2>
+        {st.status === 'ready' && <span className={`tag ${st.data.released ? 'ok' : 'lock'}`}>{st.data.released ? 'Shown to students' : 'Hidden from students'}</span>}
+      </div>
+      <LoadState state={st} label="Loading the AI marking…">
+        {(o) => {
+          const m = o.marks.find((x) => x.upload_id === uploadId) ?? null;
+          if (!m) return <div className="empty">Not queued for AI marking.</div>;
+          return (
+            <>
+              {m.status === 'marked' && m.marks !== null ? (
+                <AiResultCard marks={m.marks} total={o.total_marks} feedback={m.feedback} strengths={m.strengths ?? []}
+                  improvements={m.improvements ?? []} rationale={m.rationale} flagged={m.flags?.answer_contains_instructions === true}
+                  title="AI mark" testId="submission-ai-result" />
+              ) : (
+                <p className={`note ${m.status === 'failed' ? 'warn' : 'info'}`} style={{ margin: 0 }}>
+                  <Icon name={m.status === 'failed' ? 'alert' : 'cal'} size={16} />
+                  <span>
+                    {m.status === 'failed' ? 'The AI could not mark this submission. ' : m.status === 'marking' ? 'Being marked right now. ' : 'Waiting to be marked. '}
+                    {aiErrorText(m.last_error)}
+                  </span>
+                </p>
+              )}
+              <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
+                {m.model ? `Model ${m.model}` : ''}{m.prompt_version ? ` · prompt ${m.prompt_version}` : ''}
+                {m.marked_at ? ` · marked ${fmtDateTime(m.marked_at)}` : ''}{m.attempts ? ` · ${m.attempts} attempt${m.attempts === 1 ? '' : 's'}` : ''}
+                {m.input_tokens ? ` · ${m.input_tokens + (m.output_tokens ?? 0)} tokens` : ''}
+              </p>
+              {!o.released && m.status !== 'marking' && (
+                <button type="button" className="btn btn-line btn-sm" onClick={() => void again()} disabled={busy} data-testid="submission-ai-again">
+                  {busy ? 'Queuing…' : 'Mark again with AI'}
+                </button>
+              )}
+            </>
+          );
+        }}
+      </LoadState>
+    </section>
+  );
+};
+
 const AdminAssignmentSubmissionPage: React.FC = () => {
   const { assignmentId = '', userId = '' } = useParams<{ assignmentId: string; userId: string }>();
   const valid = UUID_RE.test(userId) && /^[a-z0-9][a-z0-9-]{1,40}$/.test(assignmentId);
@@ -147,6 +205,7 @@ const AdminAssignmentSubmissionPage: React.FC = () => {
               ) : (
                 <section className="panel"><div className="empty">{name} has not submitted this assignment.</div></section>
               )}
+              {u && <AiPanel assignmentId={assignmentId} userId={userId} uploadId={u.id} onToast={show} />}
 
               {x.history.length > 0 && (
                 <section className="panel" aria-labelledby="sub-history">

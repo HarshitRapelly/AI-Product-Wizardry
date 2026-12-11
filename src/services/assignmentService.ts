@@ -43,6 +43,32 @@ export interface UploadInfo {
   checks: AssignmentCheck[];
   pages: number | null;
   words: number | null;
+  /** Admins only (student view): the AI marking of their own upload (migration 20261210004800). */
+  ai_preview?: AiPreview | null;
+}
+
+/** The AI mark of a submission as the student sees it — only once an admin has released marks. */
+export interface AiResult {
+  marks: number;
+  total_marks: number;
+  feedback: string;
+  strengths: string[];
+  improvements: string[];
+  marked_at: string;
+}
+
+/** An admin's own AI-marking preview (student view): the result plus the AI's reasoning for the team. */
+export interface AiPreview {
+  status: 'pending' | 'marking' | 'marked' | 'failed';
+  marks: number | null;
+  total_marks: number;
+  feedback: string | null;
+  strengths: string[];
+  improvements: string[];
+  rationale: string | null;
+  flags: { answer_contains_instructions?: boolean };
+  marked_at: string | null;
+  last_error: string | null;
 }
 
 export interface SubmissionInfo {
@@ -74,6 +100,8 @@ export interface MyAssignment {
   extended?: boolean;
   reopened?: boolean;
   submission?: SubmissionInfo | null;
+  /** AI mark and feedback of the active submission; null until an admin releases marks. */
+  result?: AiResult | null;
   latest_upload?: UploadInfo | null;
   next_upload?: number;
   max_uploads?: number;
@@ -239,4 +267,35 @@ export function daysLeft(dueAt: string, now = new Date()): number {
   const ymd = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const last = new Date(new Date(dueAt).getTime() - 60_000);
   return Math.round((Date.parse(ymd(last)) - Date.parse(ymd(now))) / 86_400_000);
+}
+
+/**
+ * Asks the server to mark the caller's own submission now (AI marking, Edge Function "assignment-mark"). Best effort:
+ * the scheduler marks it within a minute anyway, and nothing is shown to the student until marks are released.
+ */
+export function requestMyMarking(): void {
+  if (!supabase) return;
+  void supabase.functions.invoke('assignment-mark', { body: { mode: 'mine' } }).catch(() => undefined);
+}
+
+/** Admins (student view): AI-mark their OWN checked upload now. Takes up to a minute. */
+export async function previewMarking(uploadId: string): Promise<AsgResult<{ configured: boolean; status?: string; error?: string | null }>> {
+  if (!supabase) return { ok: false, message: supabaseConfigError ?? NOT_READY, code: 'unavailable' };
+  try {
+    const { data, error } = await supabase.functions.invoke('assignment-mark', { body: { mode: 'preview', upload_id: uploadId } });
+    if (error) {
+      let reason = '';
+      const ctx = (error as { context?: Response }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        try { const b = await ctx.json(); reason = String(b?.reason ?? b?.error ?? ''); } catch { /* not JSON */ }
+      }
+      if (reason === 'busy') return { ok: false, message: 'This file is being marked right now. Wait a moment and refresh.', code: 'busy' };
+      if (reason === 'file_not_accepted') return { ok: false, message: "This file can't be marked: it isn't a readable Word document.", code: 'file' };
+      if (/failed to fetch|network/i.test(String((error as { message?: string }).message ?? ''))) return { ok: false, message: NETWORK, code: 'network' };
+      return { ok: false, message: "The AI marking couldn't run. Please try again.", code: reason || 'error' };
+    }
+    return { ok: true, value: data as { configured: boolean; status?: string; error?: string | null } };
+  } catch (err) {
+    return { ok: false, ...dbMessage(err) };
+  }
 }

@@ -6,14 +6,16 @@ import { Icon } from '../../components/aiw/Icon';
 import { AssignmentDialog, CardHead } from '../../components/assignments/AssignmentBrief';
 import { AssignmentUploader } from '../../components/assignments/AssignmentUploader';
 import { CheckList } from '../../components/assignments/CheckList';
+import { AiResultCard } from '../../components/assignments/AiResult';
 import {
   assignmentFileUrl, daysLeft, fetchMyAssignments, fmtDeadline, type MyAssignment,
 } from '../../services/assignmentService';
 
 /*
  * Assignments (migration 20261210004100) — one written assignment at the end of every module. The student reads the
- * task, instructions, template and marking scheme, uploads the filled-in Word template (.docx only), sees what the server found in it (what may cost
- * marks) and submits ONCE. Everything comes from the database; nothing is kept in the browser.
+ * task, instructions and template ("View assignment"), uploads the filled-in Word template (.docx only), sees what the
+ * server found in it (what may cost marks) and submits ONCE. Part A is then marked by AI (migration 20261210004800);
+ * the mark and feedback appear here only after an admin releases marks. Everything comes from the database.
  * Assignments of modules that are not open for the student are listed with their deadline only.
  */
 
@@ -73,9 +75,15 @@ const Submitted: React.FC<{ a: MyAssignment }> = ({ a }) => {
         <div>
           <h3>Submitted</h3>
           <p>{fmtWhen(s.submitted_at)} · <b style={{ overflowWrap: 'anywhere' }}>{s.file_name}</b></p>
-          <p style={{ marginTop: 4 }}>Your submission is locked. Marks and feedback will appear here once they are released.</p>
+          <p style={{ marginTop: 4 }}>
+            Your submission is locked.{a.result ? '' : ' Marks and feedback will appear here once they are released.'}
+          </p>
         </div>
       </div>
+      {a.result && (
+        <AiResultCard marks={a.result.marks} total={a.result.total_marks} feedback={a.result.feedback}
+          strengths={a.result.strengths ?? []} improvements={a.result.improvements ?? []} testId="assignment-result-marks" />
+      )}
       <div className="asg-actions" style={{ marginTop: 0, marginBottom: 14 }}>
         {link.url ? (
           <a className="btn btn-line btn-sm" href={link.url} target="_blank" rel="noopener noreferrer" data-testid="assignment-open-file">
@@ -98,7 +106,7 @@ const Submitted: React.FC<{ a: MyAssignment }> = ({ a }) => {
 };
 
 const AssignmentView: React.FC<{ a: MyAssignment; uid: string; onChanged: () => Promise<void> }> = ({ a, uid, onChanged }) => {
-  const step = a.state === 'submitted' ? 2 : a.latest_upload ? 1 : 0;
+  const step = a.state === 'submitted' ? (a.result ? 3 : 2) : a.latest_upload ? 1 : 0;
   const tag = a.state === 'submitted' ? { cls: 'ok', text: 'Submitted' }
     : a.state === 'closed' ? { cls: 'lock', text: 'Closed' }
     : { cls: 'live', text: 'Open' };

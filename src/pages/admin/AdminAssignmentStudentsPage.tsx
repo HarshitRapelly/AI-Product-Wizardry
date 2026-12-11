@@ -7,8 +7,8 @@ import {
 } from '../../components/admin/AdminUI';
 import { ExtendDialog, ReopenDialog } from '../../components/admin/AssignmentActions';
 import {
-  assignmentStudents, listAssignments, markingGuide,
-  type AdminAssignment, type AdminAssignmentStudent, type MarkingGuide,
+  aiMarks, assignmentStudents, listAssignments, markingGuide,
+  type AdminAssignment, type AdminAssignmentStudent, type AiMarkRow, type MarkingGuide,
 } from '../../services/adminAssignmentService';
 import { fmtDeadline } from '../../services/assignmentService';
 
@@ -101,6 +101,14 @@ const AdminAssignmentStudentsPage: React.FC = () => {
   const { assignmentId = '' } = useParams<{ assignmentId: string }>();
   const all = useAdminData<AdminAssignment[]>(() => listAssignments(), []);
   const students = useAdminData<AdminAssignmentStudent[]>(() => assignmentStudents(assignmentId), [assignmentId]);
+  const ai = useAdminData(() => aiMarks(assignmentId), [assignmentId]);
+  const aiBy = useMemo(() => new Map<string, AiMarkRow>(ai.status === 'ready' ? ai.data.marks.map((m) => [m.user_id, m]) : []), [ai]);
+  const aiText = (s: AdminAssignmentStudent) => {
+    const m = aiBy.get(s.user_id);
+    if (!m || s.state !== 'submitted') return '';
+    if (m.status === 'marked' && m.marks !== null) return `${m.marks} / ${ai.status === 'ready' ? ai.data.total_marks : ''}`;
+    return m.status === 'failed' ? 'failed' : 'waiting';
+  };
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [extend, setExtend] = useState<AdminAssignmentStudent | null>(null);
@@ -156,6 +164,8 @@ const AdminAssignmentStudentsPage: React.FC = () => {
                 { label: 'Submitted at (IST)', value: (s) => (s.submitted_at ? fmtDateTime(s.submitted_at) : '') },
                 { label: 'File', value: (s) => s.file_name ?? '' },
                 { label: 'Warnings', value: (s) => (s.submitted_at ? s.warnings : '') },
+                { label: 'AI mark', value: (s) => aiText(s) },
+                { label: 'AI feedback', value: (s) => (s.state === 'submitted' ? aiBy.get(s.user_id)?.feedback ?? '' : '') },
                 { label: 'Deadline (IST)', value: (s) => (s.due_at ? fmtDeadline(s.due_at) : '') },
                 { label: 'Extended', value: (s) => (s.extension ? 'yes' : '') },
                 { label: 'Uploads', value: (s) => s.uploads },
@@ -173,6 +183,7 @@ const AdminAssignmentStudentsPage: React.FC = () => {
                       <th scope="col">Student</th>
                       <th scope="col">Status</th>
                       <th scope="col">File</th>
+                      <th scope="col">AI mark</th>
                       <th scope="col">Deadline</th>
                       <th scope="col" className="num">Uploads</th>
                       <th scope="col"><span className="sr-only">Actions</span></th>
@@ -195,6 +206,10 @@ const AdminAssignmentStudentsPage: React.FC = () => {
                           <td style={{ maxWidth: 260, overflowWrap: 'anywhere' }}>
                             {s.file_name ?? '—'}
                             {s.submitted_at && <span className="sub">{s.warnings === 0 ? 'No warnings' : `${s.warnings} warning${s.warnings === 1 ? '' : 's'}`}</span>}
+                          </td>
+                          <td className="nowrap" data-testid="ai-mark">
+                            {aiText(s) ? (aiText(s) === 'failed' ? <span className="tag due">Failed</span> : aiText(s) === 'waiting' ? <span className="tag lock">Waiting</span> : <b>{aiText(s)}</b>) : '—'}
+                            {aiBy.get(s.user_id)?.flags?.answer_contains_instructions && s.state === 'submitted' && <span className="sub">Check: instructions in answer</span>}
                           </td>
                           <td className="nowrap">
                             {s.due_at ? fmtDeadline(s.due_at) : '—'}
