@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test:unit": "node --experimental-strip-types --no-warnings --test \"tests/**/*.test.ts\""
+    "test:unit": "node --experimental-strip-types --no-warnings --test \"tests/**/*.test.ts\"",
+    "gemini:key": "node scripts/set-gemini-key.mjs",
+    "marking:setup": "node scripts/setup-assignment-marking.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

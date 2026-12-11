@@ -2,8 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from '../aiw/Icon';
 import { CheckList, checkSummary } from './CheckList';
 import { NoticeDialog } from './NoticeDialog';
+import { AiResultCard, aiErrorText } from './AiResult';
 import {
-  DEFAULT_MAX_BYTES, DOCX_MIME, ONLY_DOCX, precheckFile, submitAssignment, uploadAndCheck,
+  DEFAULT_MAX_BYTES, DOCX_MIME, ONLY_DOCX, precheckFile, previewMarking, requestMyMarking, submitAssignment, uploadAndCheck,
   type AssignmentCheck, type MyAssignment,
 } from '../../services/assignmentService';
 
@@ -60,6 +61,43 @@ const SubmitDialog: React.FC<{ fileName: string; warnings: number; busy: boolean
           </button>
         </div>
       </div>
+    </div>
+  );
+};
+
+/**
+ * Admins only (student view): AI-mark their own checked upload, to see what a student would get once marks are
+ * released (migration 20261210004800). Uses the same marking as for students; nothing is submitted.
+ */
+const AdminPreview: React.FC<{ a: MyAssignment; uploadId: string; onChanged: () => Promise<void> }> = ({ a, uploadId, onChanged }) => {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: 'info' | 'warn' | 'err'; text: string } | null>(null);
+  const p = a.latest_upload?.upload_id === uploadId ? a.latest_upload?.ai_preview ?? null : null;
+  const run = async () => {
+    setBusy(true);
+    setMsg(null);
+    const r = await previewMarking(uploadId);
+    setBusy(false);
+    if (!r.ok) { setMsg({ tone: 'err', text: r.message }); return; }
+    if (!r.value.configured) {
+      setMsg({ tone: 'warn', text: 'AI marking is not set up yet: add GEMINI_API_KEY to the .env file and run "npm run gemini:key". Submissions wait and are marked as soon as it is set.' });
+      return;
+    }
+    if (r.value.error) setMsg({ tone: 'warn', text: aiErrorText(r.value.error) });
+    await onChanged();
+  };
+  return (
+    <div className="asg-ai-preview" data-testid="assignment-ai-preview">
+      <button type="button" className="btn btn-dark btn-sm" onClick={() => void run()} disabled={busy} data-testid="assignment-ai-preview-run">
+        <Icon name="star" size={15} /> {busy ? 'Marking with AI… (up to a minute)' : p?.status === 'marked' ? 'Mark again with AI' : 'Preview AI marking'}
+      </button>
+      {msg && <p className={`note ${msg.tone}`} style={{ margin: '10px 0 0' }} role="status"><Icon name="alert" size={16} /><span>{msg.text}</span></p>}
+      {p?.status === 'failed' && !msg && <p className="note warn" style={{ margin: '10px 0 0' }}><Icon name="alert" size={16} /><span>{aiErrorText(p.last_error) || 'The AI could not mark this file.'}</span></p>}
+      {p?.status === 'marked' && p.marks !== null && (
+        <AiResultCard marks={p.marks} total={p.total_marks} feedback={p.feedback} strengths={p.strengths ?? []}
+          improvements={p.improvements ?? []} rationale={p.rationale} flagged={p.flags?.answer_contains_instructions === true}
+          title="AI marking preview (admins only)" testId="assignment-ai-preview-result" />
+      )}
     </div>
   );
 };
@@ -131,6 +169,7 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
     setPhase('idle');
     setConfirm(false);
     if (!r.ok) { setError(r.message); await onChanged(); return; }
+    requestMyMarking(); // AI marking starts now (the scheduler would pick it up within a minute anyway)
     await onChanged(); // the page now shows the submitted state
   };
 
@@ -194,6 +233,7 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
               {!a.is_admin && !checked.submittable && <span id="asg-blocked-hint" className="sr-only">This file cannot be submitted.</span>}
               <button type="button" className="btn btn-line btn-sm" onClick={pick} disabled={working || left === 0}>Upload a different file</button>
             </div>
+            {a.is_admin && checked.submittable && <AdminPreview a={a} uploadId={checked.uploadId} onChanged={onChanged} />}
           </div>
         )}
       </div>

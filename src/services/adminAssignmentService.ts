@@ -102,6 +102,35 @@ export interface MarkingGuide {
   samples: SampleAnswer[];
 }
 
+/** One student's AI marking (migration 20261210004800). Admins only: includes the AI's reasoning. */
+export interface AiMarkRow {
+  user_id: string;
+  upload_id: string;
+  status: 'pending' | 'marking' | 'marked' | 'failed';
+  marks: number | null;
+  feedback: string | null;
+  strengths: string[];
+  improvements: string[];
+  rationale: string | null;
+  flags: { answer_contains_instructions?: boolean };
+  model: string | null;
+  prompt_version: string | null;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  attempts: number;
+  last_error: string | null;
+  next_attempt_at: string;
+  marked_at: string | null;
+}
+
+export interface AiMarksOverview {
+  released: boolean;
+  released_at: string | null;
+  total_marks: number;
+  counts: { pending: number; marking: number; marked: number; failed: number; average: number | null };
+  marks: AiMarkRow[];
+}
+
 function assignmentMessage(err: unknown): { message: string; code?: string } {
   const msg = typeof (err as { message?: unknown })?.message === 'string' ? (err as { message: string }).message : '';
   if (/unknown_assignment/.test(msg)) return { message: 'This assignment no longer exists. Refresh the page.', code: 'invalid' };
@@ -114,6 +143,9 @@ function assignmentMessage(err: unknown): { message: string; code?: string } {
   if (/no_deadline/.test(msg)) return { message: 'Set the assignment due date in the Calendar before publishing.', code: 'no_deadline' };
   if (/has_submissions/.test(msg)) return { message: 'Students have already submitted, so this assignment can no longer be hidden.', code: 'has_submissions' };
   if (/invalid_status/.test(msg)) return { message: 'Choose draft or published.', code: 'invalid' };
+  if (/marks_released/.test(msg)) return { message: 'Marks are visible to students. Hide them first, then mark again.', code: 'released' };
+  if (/busy:/.test(msg)) return { message: 'This submission is being marked right now. Try again in a minute.', code: 'busy' };
+  if (/unknown_upload/.test(msg)) return { message: 'This submission no longer exists. Refresh the page.', code: 'invalid' };
   return adminErrorMessage(err);
 }
 
@@ -141,6 +173,31 @@ export const setAssignmentStatus = (id: string, status: 'draft' | 'published', n
   rpc<{ status: 'draft' | 'published'; changed: boolean }>('admin_set_assignment_status', { p_assignment: id, p_status: status, p_note: note || null });
 export const reopenAssignment = (id: string, userId: string, reason: string) =>
   rpc<{ reopened: boolean; due_at: string | null }>('admin_reopen_assignment', { p_assignment: id, p_user: userId, p_reason: reason || null });
+
+/** AI marking of one assignment (all students, or one). */
+export const aiMarks = (id: string, userId?: string) =>
+  rpc<AiMarksOverview>('admin_assignment_ai_marks', { p_assignment: id, p_user: userId ?? null });
+/** Show AI marks to students, or hide them again. Audit-logged (migration 20261210004800). */
+export const setMarksRelease = (id: string, released: boolean, note: string) =>
+  rpc<{ released: boolean; changed: boolean }>('admin_set_assignment_marks_release', { p_assignment: id, p_released: released, p_note: note || null });
+/** Mark one submission again with AI (refused while marks are released). Audit-logged. */
+export const requeueAiMark = (uploadId: string, note: string) =>
+  rpc<{ status: string }>('admin_requeue_ai_mark', { p_upload: uploadId, p_note: note || null });
+
+async function markingFn<T>(body: Record<string, unknown>): Promise<AdminResult<T>> {
+  if (!supabase) return { ok: false, message: 'The database is not configured.', code: 'unavailable' };
+  try {
+    const { data, error } = await supabase.functions.invoke('assignment-mark', { body });
+    if (error) return { ok: false, message: "The AI marking service couldn't be reached. Try again.", code: 'function' };
+    return { ok: true, value: data as T };
+  } catch {
+    return { ok: false, message: "The AI marking service couldn't be reached. Try again.", code: 'network' };
+  }
+}
+/** Is a Gemini key set for the marking function? Never returns the key. */
+export const aiMarkingStatus = () => markingFn<{ configured: boolean; model: string; prompt_version: string }>({ mode: 'status' });
+/** Start marking the waiting submissions now (instead of waiting for the next minute). */
+export const markWaitingNow = () => markingFn<{ configured: boolean; started?: boolean }>({ mode: 'queue' });
 
 /** Short-lived link to any assignment file (admins may read every file). */
 export async function adminFileUrl(path: string): Promise<string | null> {
