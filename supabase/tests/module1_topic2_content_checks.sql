@@ -8,7 +8,8 @@
 --
 -- Rules checked:
 --   - the reading page is Topic 1's 5th lesson: two https links, no slides, no quiz;
---   - Topic 2 "How Products Get Built" = four slide lessons (positions 6-9) with 21, 12, 11 and 15 intact slides;
+--   - Topic 2 "How Products Get Built" lessons 1-4 = four slide lessons (positions 6-9) with 21, 12, 11 and 15 intact slides
+--     (lesson 5, the Topic 2 reading page and Topic 3 are checked by module1_end_checks.sql);
 --   - a student who finished Topic 1 must complete the reading page before Topic 2, then Topic 2 in order;
 --     with all of them done, Module 1 counts as complete;
 --   - a student who has not finished Module 0 cannot read the reading page or Topic 2.
@@ -77,12 +78,12 @@ begin
   end if;
   -- Topic 2 slides: counts per lesson, block matches images, images intact
   if (select string_agg(n::text, ',' order by p) from (select s.position p, count(i.*) n from public.course_subtopics s
-        left join public.course_slide_images i on i.subtopic_id = s.id where s.module_id = 2 and s.topic_number = 2 group by s.position) x)
+        left join public.course_slide_images i on i.subtopic_id = s.id where s.module_id = 2 and s.topic_number = 2 and s.position between 6 and 9 group by s.position) x)
      is distinct from '21,12,11,15' then
     raise exception 'FAIL: Topic 2 slide counts wrong';
   end if;
   if exists (select 1 from public.course_subtopics s
-              where s.module_id = 2 and s.topic_number = 2
+              where s.module_id = 2 and s.topic_number = 2 and s.position between 6 and 9
                 and (s.body -> 0 ->> 'type' <> 'slides'
                      or (select count(*) from public.course_slide_images i where i.subtopic_id = s.id) <> jsonb_array_length(s.body -> 0 -> 'slides')))
      or exists (select 1 from public.course_slide_images i join public.course_subtopics s on s.id = i.subtopic_id
@@ -140,7 +141,7 @@ begin
     insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, 'm1-marketing-and-product-strategy', 'reading', true);
     raise exception 'FAIL: Topic 2 lesson 3 before lesson 1';
   exception when insufficient_privilege then null; end;
-  for l in select s.id, s.quiz_id from public.course_subtopics s where s.module_id = 2 and s.topic_number = 2 order by s.position loop
+  for l in select s.id, s.quiz_id from public.course_subtopics s where s.module_id = 2 and s.topic_number = 2 and s.position <= 9 order by s.position loop
     if l.quiz_id is not null then
       insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (2, l.id || '-reading', 'reading', true);
       a := public.submit_quiz_attempt(l.quiz_id, current_setting('aiw.m1_keys')::jsonb -> l.quiz_id, gen_random_uuid());

@@ -84,10 +84,10 @@ begin
      or exists (select 1 from public.course_subtopics where module_id = 2 and topic_number = 1 and topic_title <> 'The Product & the PM') then
     raise exception 'FAIL: Module 1 titles wrong';
   end if;
-  -- every Module 1 slide lesson (all but the Topic 1 reading page, 20261207003400): slides block first;
-  -- slide numbers 1..N match the stored images
+  -- every Module 1 slide lesson (all but the reading pages of Topic 1, 20261207003400, and Topic 2, 20261216005300):
+  -- slides block first; slide numbers 1..N match the stored images
   if exists (select 1 from public.course_subtopics s
-              where s.module_id = 2 and s.id <> 'm1-topic1-reading-material'
+              where s.module_id = 2 and s.id not in ('m1-topic1-reading-material', 'm1-topic2-reading-material')
                 and (s.body -> 0 ->> 'type' <> 'slides'
                      or (select count(*) from public.course_slide_images i where i.subtopic_id = s.id) <> jsonb_array_length(s.body -> 0 -> 'slides')
                      or exists (select 1 from jsonb_array_elements(s.body -> 0 -> 'slides') with ordinality as e(sl, k)
