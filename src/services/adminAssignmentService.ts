@@ -121,8 +121,58 @@ export interface AiMarkRow {
   attempts: number;
   last_error: string | null;
   next_attempt_at: string;
+  /** Shown to the student: released for them (20261216005600) or for everyone. */
+  released?: boolean;
+  released_at?: string | null;
   marked_at: string | null;
   report?: AiReport | null;
+}
+
+/** Jury presentation board (migration 20261216006000): waiting list and the groups the admin made. */
+export interface JuryWaitingStudent {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  student_code: string | null;
+  college: string | null;
+  submitted_at: string;
+}
+export interface JuryGroupMember {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  student_code: string | null;
+  /** Interview email: pending (not sent yet), sent, test (went to the test inbox only), failed. */
+  email_status: 'pending' | 'sent' | 'test' | 'failed' | null;
+  email_sent_at: string | null;
+  email_error: string | null;
+}
+export interface JuryGroup {
+  id: number;
+  group_no: number;
+  /** null for a group made before interviews were scheduled here. */
+  interview_at: string | null;
+  duration_minutes: number | null;
+  venue: string | null;
+  meeting_url: string | null;
+  notes: string | null;
+  scheduled_at: string | null;
+  members: JuryGroupMember[];
+}
+export interface JuryBoard {
+  assignment: { id: string; module_number: number; title: string; status: 'draft' | 'published' };
+  waiting: JuryWaitingStudent[];
+  groups: JuryGroup[];
+  /** Submitted but not finished every lesson yet. */
+  in_progress: number;
+  submitted: number;
+}
+export interface JurySchedule {
+  interviewAt: string;
+  durationMinutes: number;
+  venue: string;
+  meetingUrl: string;
+  notes: string;
 }
 
 export interface AiMarksOverview {
@@ -133,7 +183,7 @@ export interface AiMarksOverview {
   marks: AiMarkRow[];
 }
 
-function assignmentMessage(err: unknown): { message: string; code?: string } {
+function assignmentMessage(err: unknown): { message: string; code?: string; field?: string } {
   const msg = typeof (err as { message?: unknown })?.message === 'string' ? (err as { message: string }).message : '';
   if (/unknown_assignment/.test(msg)) return { message: 'This assignment no longer exists. Refresh the page.', code: 'invalid' };
   if (/invalid_date/.test(msg)) return { message: 'Choose today or a later date.', code: 'invalid' };
@@ -147,6 +197,19 @@ function assignmentMessage(err: unknown): { message: string; code?: string } {
   if (/invalid_status/.test(msg)) return { message: 'Choose draft or published.', code: 'invalid' };
   if (/marks_released/.test(msg)) return { message: 'Marks are visible to students. Hide them first, then mark again.', code: 'released' };
   if (/busy:/.test(msg)) return { message: 'This submission is being marked right now. Try again in a minute.', code: 'busy' };
+  if (/not_marked/.test(msg)) return { message: 'The AI has not finished marking this submission yet. Try again in a minute.', code: 'invalid' };
+  if (/released_for_all/.test(msg)) return { message: 'Marks are released for everyone. Hide them for everyone first (Assignments → AI marks).', code: 'released' };
+  if (/jury_not_eligible|not_eligible/.test(msg)) return { message: 'A selected student is no longer on the waiting list. Refresh the page.', code: 'invalid' };
+  if (/jury_already_grouped/.test(msg)) return { message: 'A selected student is already in a group. Refresh the page.', code: 'invalid' };
+  if (/jury_unknown_group/.test(msg)) return { message: 'This group no longer exists. Refresh the page.', code: 'invalid' };
+  if (/jury_not_scheduled/.test(msg)) return { message: 'Schedule the interview first.', code: 'invalid' };
+  if (/jury_invalid:interview_in_past/.test(msg)) return { message: 'Choose a date and time in the future.', code: 'invalid', field: 'interview_at' };
+  if (/jury_invalid:interview_at/.test(msg)) return { message: 'Choose the interview date and time.', code: 'invalid', field: 'interview_at' };
+  if (/jury_invalid:duration/.test(msg)) return { message: 'Duration must be between 5 and 480 minutes.', code: 'invalid', field: 'duration' };
+  if (/jury_invalid:place/.test(msg)) return { message: 'Add a venue, a meeting link, or both.', code: 'invalid', field: 'venue' };
+  if (/jury_invalid:meeting_url/.test(msg)) return { message: 'The meeting link must start with https://', code: 'invalid', field: 'meeting_url' };
+  if (/jury_invalid:too_long/.test(msg)) return { message: 'Venue: up to 300 characters; notes: up to 1000.', code: 'invalid' };
+  if (/jury_invalid:group_size/.test(msg)) return { message: 'Select between 1 and 10 students.', code: 'invalid' };
   if (/unknown_upload/.test(msg)) return { message: 'This submission no longer exists. Refresh the page.', code: 'invalid' };
   return adminErrorMessage(err);
 }
@@ -176,9 +239,46 @@ export const setAssignmentStatus = (id: string, status: 'draft' | 'published', n
 export const reopenAssignment = (id: string, userId: string, reason: string) =>
   rpc<{ reopened: boolean; due_at: string | null }>('admin_reopen_assignment', { p_assignment: id, p_user: userId, p_reason: reason || null });
 
+/** Jury groups, eligible students not yet grouped, and students still waiting on quizzes. */
+export const juryBoard = (id: string) => rpc<JuryBoard>('admin_jury_board', { p_assignment: id });
+/** Group the selected students and schedule their interview (1–10 students; usually 3). Audited. */
+export const createJuryGroup = (id: string, userIds: string[], s: JurySchedule) =>
+  rpc<{ group_id: number; group_no: number; members: number }>('admin_jury_create_group', {
+    p_assignment: id, p_users: userIds, p_interview_at: s.interviewAt, p_duration: s.durationMinutes,
+    p_venue: s.venue || null, p_meeting_url: s.meetingUrl || null, p_notes: s.notes || null,
+  });
+/** (Re)schedule a group's interview. Email status goes back to "pending". Audited. */
+export const scheduleJuryGroup = (groupId: number, s: JurySchedule) =>
+  rpc<{ group_id: number; group_no: number }>('admin_jury_schedule_group', {
+    p_group_id: groupId, p_interview_at: s.interviewAt, p_duration: s.durationMinutes,
+    p_venue: s.venue || null, p_meeting_url: s.meetingUrl || null, p_notes: s.notes || null,
+  });
+/** Dissolve a group: its students go back to the waiting list. Audited. */
+export const ungroupJury = (groupId: number, note: string) =>
+  rpc<{ group_no: number; members: number }>('admin_jury_ungroup', { p_group_id: groupId, p_note: note || null });
+
+/** Emails a group's students their interview details (Edge Function "jury-invite"). Counts only, never addresses. */
+export async function sendJuryInvites(groupId: number): Promise<AdminResult<{ mode: 'test' | 'live'; sent: number; failed: number; members: number }>> {
+  if (!supabase) return { ok: false, message: 'The database is not configured.', code: 'unavailable' };
+  try {
+    const { data, error } = await supabase.functions.invoke('jury-invite', { body: { group_id: groupId } });
+    if (error) return { ok: false, message: "The emails couldn't be sent (the email service didn't answer). Use “Resend emails” to try again.", code: 'function' };
+    return { ok: true, value: data as { mode: 'test' | 'live'; sent: number; failed: number; members: number } };
+  } catch {
+    return { ok: false, message: "The emails couldn't be sent. Check your connection, then use “Resend emails”.", code: 'network' };
+  }
+}
+
 /** AI marking of one assignment (all students, or one). */
 export const aiMarks = (id: string, userId?: string) =>
   rpc<AiMarksOverview>('admin_assignment_ai_marks', { p_assignment: id, p_user: userId ?? null });
+/** Show one student's AI mark and report to them, or hide it again. Audit-logged (migration 20261216005600). */
+export const releaseStudentMarks = (id: string, userId: string, release: boolean, note: string) =>
+  rpc<{ released: boolean; changed: boolean; released_at?: string | null }>('admin_release_submission_marks',
+    { p_assignment: id, p_user: userId, p_release: release, p_note: note || null });
+/** Admins (student view): remove their OWN test submission so they can try again. */
+export const resetMyTestSubmission = (id: string) => rpc<{ removed: number }>('admin_reset_my_test_submission', { p_assignment: id });
+
 /** Show AI marks to students, or hide them again. Audit-logged (migration 20261210004800). */
 export const setMarksRelease = (id: string, released: boolean, note: string) =>
   rpc<{ released: boolean; changed: boolean }>('admin_set_assignment_marks_release', { p_assignment: id, p_released: released, p_note: note || null });

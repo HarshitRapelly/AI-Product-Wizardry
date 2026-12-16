@@ -61,13 +61,13 @@ export const ReportSummaryCard: React.FC<{ data: ReportData; title: string; test
   );
 };
 
-/** Shown to a student after submitting, until the programme team approves the evaluation. */
+/** Shown to a student after submitting, until an admin releases their evaluation (per student or for everyone). */
 export const AwaitingApproval: React.FC = () => (
   <div className="asg-pending" data-testid="assignment-awaiting-approval">
     <span className="ic" aria-hidden="true"><Icon name="lock" size={18} /></span>
     <div>
-      <h3>Evaluation awaiting approval</h3>
-      <p>Your assignment is being evaluated. The programme team reviews and approves every evaluation before your score and feedback are shared with you. Your report will appear here.</p>
+      <h3>Waiting for evaluation</h3>
+      <p>Your assignment is submitted and waiting for evaluation by the admin / jury. Your score and report will appear here once they are released to you.</p>
     </div>
   </div>
 );

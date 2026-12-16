@@ -12,6 +12,8 @@ import { MAX_QUIZ_EXITS, clearQuizSession, quizChancesLeft, readQuizSession, use
 import type { Lesson } from '../../lib/moduleLessons';
 import { passMarkCount, type QuizAttemptSummary, type QuizQuestion, type QuizReviewItem, type QuizState } from '../../lib/curriculumTypes';
 import { fetchQuizQuestions, fetchQuizReview, newSubmissionId, submitQuiz } from '../../services/quizService';
+import { invalidateMyAssignments } from '../../lib/myAssignmentsStore';
+import { allQuizzesDoneOnce } from '../../lib/allQuizzesDone';
 import type { CurriculumError } from '../../services/curriculumService';
 
 const LETTERS = 'ABCDEFGHIJ';
@@ -71,6 +73,9 @@ export const QuizSessionPage: React.FC<{ mode: 'online' | 'offline'; moduleId?: 
   const mine = session && session.quizId === quizId ? session : null;
   const [result, setResult] = useState<QuizAttemptSummary | null>(null);
   const [closedReason, setClosedReason] = useState<string | null>(null);
+  // Set when this attempt completed every quiz the assignment needs: the result screen then takes the student to the
+  // jury presentation on the Assignments page (once per assignment).
+  const [juryNext, setJuryNext] = useState<{ to: string; submitted: boolean } | null>(null);
 
   const lessons = state.status === 'ready' ? state.lessons : [];
   const quizLesson = lessons.find((m) => m.kind === 'quiz' && m.status.subtopic.quizId === quizId) ?? null;
@@ -172,6 +177,14 @@ export const QuizSessionPage: React.FC<{ mode: 'online' | 'offline'; moduleId?: 
     // after a PASS (the database requires a passed quiz). On failure the hub offers "Finish this lesson".
     const passedNow = attempt.passed !== false;
     if (passedNow && quizLesson && quizLesson.readingConfirmed && !quizLesson.status.acknowledged) await acknowledge(quizLesson.status.subtopic);
+    if (passedNow) void checkAllQuizzesDone();
+  };
+
+  /** After a pass: are all the assignment's quizzes (Module 0 to its module) now passed? Then go to the jury. */
+  const checkAllQuizzesDone = async () => {
+    if (!uid) return;
+    const next = await allQuizzesDoneOnce(uid, mode);
+    if (next) setJuryNext(next);
   };
 
   const onRefused = (message: string) => {
@@ -256,6 +269,7 @@ export const QuizSessionPage: React.FC<{ mode: 'online' | 'offline'; moduleId?: 
         {(!mine || result) && (
           <div className="flex items-center"><TopBack to={hubPath(mode, moduleNo, quizLesson ? (available ? quizLesson.key : lessons.find((m) => m.state === 'available')?.key ?? null) : null)} /></div>
         )}
+        {result && juryNext && <AllQuizzesDone to={juryNext.to} submitted={juryNext.submitted} />}
         {body}
         {mine && !result && available && questions.status === 'ready' && fullscreenSupported() && !fullscreen && (
           <FullscreenPrompt
@@ -270,6 +284,39 @@ export const QuizSessionPage: React.FC<{ mode: 'online' | 'offline'; moduleId?: 
 };
 
 // ---------------------------------------------------------------------------- pieces
+/** Every quiz is passed: count down and go to the jury presentation (Assignments page), unless the student stays. */
+const AllQuizzesDone: React.FC<{ to: string; submitted: boolean }> = ({ to, submitted }) => {
+  const navigate = useNavigate();
+  const [left, setLeft] = useState(6);
+  const [stay, setStay] = useState(false);
+  useEffect(() => {
+    if (stay) return undefined;
+    if (left <= 0) { navigate(to); return undefined; }
+    const h = window.setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(h);
+  }, [left, stay, navigate, to]);
+  return (
+    <div className="bg-surface text-text rounded-2xl border border-border shadow-elevated p-5 sm:p-6 space-y-3" role="status" data-testid="quiz-all-done">
+      <p className="text-base font-bold text-primary">🎉 All quizzes complete!</p>
+      <p className="text-sm text-secondary">
+        {submitted
+          ? 'Your assignment is already submitted, so you’re now on the waiting list for the jury presentation.'
+          : 'Next: submit your assignment. Once it’s in, you’ll be on the waiting list for the jury presentation.'}
+        {!stay && <> Taking you there in {left}s…</>}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Link to={to} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-slate-800" data-testid="quiz-all-done-go">
+          {submitted ? 'Go to the jury presentation' : 'Go to the assignment'}<ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </Link>
+        {!stay && (
+          <button type="button" onClick={() => setStay(true)} className="inline-flex items-center px-4 py-2 rounded-lg border border-border text-xs font-bold text-primary hover:bg-slate-50">
+            Stay here
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
 const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => <div className="py-24 flex items-center justify-center">{children}</div>;
 const Card: React.FC<{ children: React.ReactNode; testId?: string }> = ({ children, testId }) => (
   <div className="bg-surface text-text rounded-2xl border border-border shadow-elevated p-6 sm:p-8 space-y-5" data-testid={testId}>{children}</div>
@@ -438,6 +485,8 @@ const ActiveQuiz: React.FC<{
     for (const [k, v] of Object.entries(answers)) payload[Number(k)] = v;
     const r = await submitQuiz(session.quizId, payload, sid);
     if (r.ok) {
+      // A passed quiz may complete the jury requirements: the portal re-reads the assignments (jury pop-up).
+      invalidateMyAssignments();
       // The attempt is saved. Keep the "checking your answers" screen up for a moment, then reveal the result.
       const wait = RESULT_REVEAL_MS - (Date.now() - startedAt);
       if (wait > 0) await new Promise((done) => window.setTimeout(done, wait));

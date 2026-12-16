@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { AuthAndCourseProvider, useAuthAndCourse } from './context/AuthAndCourseContext';
 
@@ -63,6 +63,12 @@ const AdminCohortPage = React.lazy(() => import('./pages/admin/AdminCohortPage')
 const AdminQuizzesPage = React.lazy(() => import('./pages/admin/AdminQuizzesPage'));
 const AdminAssignmentsPage = React.lazy(() => import('./pages/admin/AdminAssignmentsPage'));
 const AdminAssignmentStudentsPage = React.lazy(() => import('./pages/admin/AdminAssignmentStudentsPage'));
+const AdminJuryPage = React.lazy(() => import('./pages/admin/AdminJuryPage'));
+/** The old per-assignment jury page (20261216005500) now lives under the sidebar's "Jury presentation". */
+const OldJuryRedirect: React.FC = () => {
+  const { assignmentId = '' } = useParams<{ assignmentId: string }>();
+  return <Navigate to={`/admin/jury?assignment=${encodeURIComponent(assignmentId)}`} replace />;
+};
 const AdminAssignmentSubmissionPage = React.lazy(() => import('./pages/admin/AdminAssignmentSubmissionPage'));
 const AdminEnquiriesPage = React.lazy(() => import('./pages/admin/AdminEnquiriesPage'));
 const AdminLeadsPage = React.lazy(() => import('./pages/admin/AdminLeadsPage'));
@@ -264,6 +270,8 @@ export function App() {
           <Route path="/admin/quizzes" element={<AdminRoute page={AdminQuizzesPage} />} />
           <Route path="/admin/assignments" element={<AdminRoute page={AdminAssignmentsPage} />} />
           <Route path="/admin/assignments/:assignmentId" element={<AdminRoute page={AdminAssignmentStudentsPage} />} />
+          <Route path="/admin/assignments/:assignmentId/jury" element={<OldJuryRedirect />} />
+          <Route path="/admin/jury" element={<AdminRoute page={AdminJuryPage} />} />
           <Route path="/admin/assignments/:assignmentId/students/:userId" element={<AdminRoute page={AdminAssignmentSubmissionPage} />} />
           <Route path="/admin/enquiries" element={<AdminRoute page={AdminEnquiriesPage} />} />
           <Route path="/admin/leads" element={<AdminRoute page={AdminLeadsPage} />} />

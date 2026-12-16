@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { Icon } from '../../components/aiw/Icon';
-import { AdminPageHead, ConfirmDialog, LoadState, useAdminData, useToast } from '../../components/admin/AdminUI';
+import { AdminPageHead, ConfirmDialog, LoadState, fmtDateTime, useAdminData, useToast } from '../../components/admin/AdminUI';
+import { DownloadReportButton } from '../../components/assignments/EvaluationReport';
 import {
-  aiMarkingStatus, aiMarks, listAssignments, markWaitingNow, setAssignmentStatus, setMarksRelease,
-  type AdminAssignment, type AiMarksOverview,
+  adminFileUrl, aiMarkingStatus, aiMarks, assignmentStudents, assignmentSubmission, listAssignments, markWaitingNow,
+  releaseStudentMarks, setAssignmentStatus, setMarksRelease,
+  type AdminAssignment, type AdminAssignmentStudent, type AiMarkRow, type AiMarksOverview,
 } from '../../services/adminAssignmentService';
 import { fmtDeadline } from '../../services/assignmentService';
 
@@ -70,6 +72,110 @@ const AiRow: React.FC<{ a: AdminAssignment; onRelease: (a: AdminAssignment, to: 
         ))}
       </td>
     </tr>
+  );
+};
+
+/** Downloads the student's submitted Word file (the path is looked up when clicked; short-lived link). */
+const SubmissionFileButton: React.FC<{ assignmentId: string; userId: string; onError: (m: string) => void }> = ({ assignmentId, userId, onError }) => {
+  const [busy, setBusy] = useState(false);
+  const open = async () => {
+    setBusy(true);
+    const d = await assignmentSubmission(assignmentId, userId);
+    const path = d.ok ? d.value.submission?.upload.storage_path ?? null : null;
+    const url = path ? await adminFileUrl(path) : null;
+    setBusy(false);
+    if (!url) { onError(d.ok ? 'The file couldn\u2019t be opened.' : d.message); return; }
+    const w = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!w) window.location.assign(url);
+  };
+  return (
+    <button type="button" className="btn btn-line btn-sm" onClick={() => void open()} disabled={busy} data-testid="ai-sub-word">
+      <Icon name="down" size={15} /> {busy ? 'Preparing…' : 'Word file'}
+    </button>
+  );
+};
+
+/**
+ * Every student who submitted this assignment (20261216005600): name, AI mark, their Word file, the AI evaluation
+ * (PDF), and releasing the mark and report to that student. "Review" opens the full submission page.
+ */
+const AiSubmissions: React.FC<{ a: AdminAssignment; version: number; onChanged: () => void; onToast: (m: string, tone?: 'err') => void }> = ({ a, version, onChanged, onToast }) => {
+  const students = useAdminData<AdminAssignmentStudent[]>(() => assignmentStudents(a.id), [a.id, version]);
+  const ai = useAdminData<AiMarksOverview>(() => aiMarks(a.id), [a.id, version]);
+  const [busy, setBusy] = useState<string | null>(null);
+  if (students.status !== 'ready' || ai.status !== 'ready') {
+    const err = students.status === 'error' ? students : ai.status === 'error' ? ai : null;
+    return <p className="muted" style={{ fontSize: 13.5, margin: '14px 0 0' }}>{err ? 'Could not load the submissions.' : 'Loading the submissions…'}</p>;
+  }
+  const o = ai.data;
+  const byUser = new Map<string, AiMarkRow>(o.marks.map((m) => [m.user_id, m]));
+  const rows = students.data.filter((x) => x.state === 'submitted' && x.submitted_at);
+  const release = async (x: AdminAssignmentStudent, on: boolean) => {
+    const name = x.full_name || 'the student';
+    setBusy(x.user_id);
+    const r = await releaseStudentMarks(a.id, x.user_id, on, '');
+    setBusy(null);
+    if (!r.ok) { onToast(r.message, 'err'); return; }
+    onToast(on ? `Marks released: ${name} can now see the score and report.` : `Marks hidden from ${name} again.`);
+    onChanged();
+  };
+  return (
+    <div style={{ marginTop: 18 }} data-testid="ai-submissions" data-assignment={a.id}>
+      <h3 style={{ fontSize: 16, margin: '0 0 8px' }}>Module {a.module_number} · submissions ({rows.length})</h3>
+      {rows.length === 0 ? <div className="empty">Nobody has submitted yet.</div> : (
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead><tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col">AI mark</th><th scope="col">Answer &amp; evaluation</th><th scope="col">Student sees marks</th></tr></thead>
+            <tbody>
+              {rows.map((x) => {
+                const m = byUser.get(x.user_id) ?? null;
+                const marked = m?.status === 'marked' && m.marks !== null;
+                const shown = !!m?.released;
+                return (
+                  <tr key={x.user_id} data-testid="ai-sub-row" data-released={String(shown)}>
+                    <td>
+                      <b>{x.full_name || 'Unnamed student'}</b>
+                      <span className="sub">{[x.student_code, x.email].filter(Boolean).join(' · ')}</span>
+                    </td>
+                    <td className="nowrap">{fmtDateTime(x.submitted_at)}{x.file_name && <span className="sub">{x.file_name}</span>}</td>
+                    <td className="nowrap">
+                      {!m ? <span className="muted">Not queued</span>
+                        : marked ? <b>{m.marks} / {o.total_marks}</b>
+                        : m.status === 'failed' ? <span className="tag due">AI failed</span>
+                        : <span className="muted">{m.status === 'marking' ? 'Being marked…' : 'Waiting…'}</span>}
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <SubmissionFileButton assignmentId={a.id} userId={x.user_id} onError={(msg) => onToast(msg, 'err')} />
+                        {marked && m && (
+                          <DownloadReportButton testId="ai-sub-pdf" data={{
+                            moduleNumber: a.module_number, title: a.title, task: null, totalMarks: o.total_marks, marks: m.marks!,
+                            feedback: m.feedback, strengths: m.strengths ?? [], improvements: m.improvements ?? [], report: m.report ?? null,
+                            fileName: x.file_name, submittedAt: x.submitted_at, approved: shown,
+                          }} />
+                        )}
+                        <Link className="btn btn-line btn-sm" to={`/admin/assignments/${encodeURIComponent(a.id)}/students/${x.user_id}`}>Review</Link>
+                      </div>
+                    </td>
+                    <td className="nowrap">
+                      <span className={`tag ${shown ? 'ok' : 'lock'}`}>{shown ? 'Released' : 'Hidden'}</span>{' '}
+                      {marked && !shown && (
+                        <button type="button" className="btn btn-dark btn-sm" style={{ marginLeft: 6 }} disabled={busy === x.user_id}
+                          onClick={() => void release(x, true)} data-testid="ai-sub-release">{busy === x.user_id ? 'Releasing…' : 'Release to student'}</button>
+                      )}
+                      {shown && !o.released && (
+                        <button type="button" className="btn btn-line btn-sm" style={{ marginLeft: 6 }} disabled={busy === x.user_id}
+                          onClick={() => void release(x, false)} data-testid="ai-sub-hide">{busy === x.user_id ? 'Hiding…' : 'Hide'}</button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -169,7 +275,7 @@ const AdminAssignmentsPage: React.FC = () => {
           <h2 id="ai-marks-title" style={{ fontSize: 19, margin: '0 0 6px' }}>AI marks (Part A)</h2>
           <p className="muted" style={{ fontSize: 13.5, margin: '0 0 14px' }}>
             Marked by AI only, as soon as a student submits. Students see their mark and feedback only after you release them.
-            Whatever the mark, every student goes on to the jury round.
+            Whatever the mark, every student goes on to the jury round. Release marks to one student at a time below, or to everyone with Release….
           </p>
           <div className="adm-table-wrap">
             <table className="adm-table" data-testid="admin-ai-marks">
@@ -179,6 +285,9 @@ const AdminAssignmentsPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {state.data.filter((a) => a.status === 'published').map((a) => (
+            <AiSubmissions key={a.id} a={a} version={aiVersion} onChanged={() => setAiVersion((v) => v + 1)} onToast={show} />
+          ))}
         </section>
       )}
       {pending && (

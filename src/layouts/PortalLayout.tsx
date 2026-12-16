@@ -16,6 +16,7 @@ import { SidebarToggle } from '../components/portal/SidebarToggle';
 import { BrandHat } from '../components/brand/BrandLogo';
 import { useSidebarCollapsed } from '../lib/sidebarState';
 import { useAssignmentsInMenu } from '../hooks/useAssignmentsInMenu';
+import { JuryPrompt } from '../components/assignments/JuryPrompt';
 
 interface PortalLayoutProps {
   children: React.ReactNode;
@@ -264,6 +265,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
         </div>
       </div>
       {palOpen && <SearchPalette items={searchItems} onClose={() => setPalOpen(false)} />}
+      <JuryPrompt uid={user?.id ?? null} prefix={prefix} />
     </div>
   );
 };

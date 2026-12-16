@@ -8,7 +8,7 @@ import { CheckList } from '../../components/assignments/CheckList';
 import { aiErrorText } from '../../components/assignments/AiResult';
 import { ReportSummaryCard } from '../../components/assignments/EvaluationReport';
 import {
-  adminFileUrl, aiMarks, assignmentSubmission, requeueAiMark, type AdminSubmissionDetail, type AdminUpload, type AiMarksOverview,
+  adminFileUrl, aiMarks, assignmentSubmission, releaseStudentMarks, requeueAiMark, type AdminSubmissionDetail, type AdminUpload, type AiMarksOverview,
 } from '../../services/adminAssignmentService';
 import type { AdminResult } from '../../services/adminService';
 import { fmtDeadline } from '../../services/assignmentService';
@@ -83,9 +83,22 @@ const Extracted: React.FC<{ u: AdminUpload; columns: { key: string; label: strin
  * it, the warnings, every upload and any reopened submission. Extend the deadline or reopen from here.
  */
 /** The AI marking of this submission (admins only: with the AI's reasoning). Marking is by AI only. */
-const AiPanel: React.FC<{ assignmentId: string; userId: string; uploadId: string; info: { moduleNumber: number; title: string; fileName: string; submittedAt: string | null }; onToast: (m: string, tone?: 'err') => void }> = ({ assignmentId, userId, uploadId, info, onToast }) => {
+/**
+ * The student's evaluation: the AI marks every submission right away (hidden from the student). The admin downloads
+ * the Word file and the AI evaluation (PDF), and releases the mark and report to this student (20261216005600).
+ */
+const AiPanel: React.FC<{ assignmentId: string; userId: string; uploadId: string; storagePath: string; name: string; info: { moduleNumber: number; title: string; fileName: string; submittedAt: string | null }; onToast: (m: string, tone?: 'err') => void }> = ({ assignmentId, userId, uploadId, storagePath, name, info, onToast }) => {
   const st = useAdminData<AiMarksOverview>(() => aiMarks(assignmentId, userId), [assignmentId, userId]);
   const [busy, setBusy] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+  const release = async (on: boolean) => {
+    setReleasing(true);
+    const r = await releaseStudentMarks(assignmentId, userId, on, '');
+    setReleasing(false);
+    if (!r.ok) { onToast(r.message, 'err'); return; }
+    onToast(on ? `Marks released: ${name} can now see the score and report.` : `Marks hidden from ${name} again.`);
+    await st.reload();
+  };
   const again = async () => {
     setBusy(true);
     const r = await requeueAiMark(uploadId, '');
@@ -97,8 +110,14 @@ const AiPanel: React.FC<{ assignmentId: string; userId: string; uploadId: string
   return (
     <section className="panel" aria-labelledby="sub-ai" data-testid="submission-ai">
       <div className="phead">
-        <h2 id="sub-ai">AI marking</h2>
-        {st.status === 'ready' && <span className={`tag ${st.data.released ? 'ok' : 'lock'}`}>{st.data.released ? 'Shown to students' : 'Hidden from students'}</span>}
+        <h2 id="sub-ai">Evaluation</h2>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {st.status === 'ready' && (() => {
+            const shown = !!st.data.marks.find((x) => x.upload_id === uploadId)?.released;
+            return <span className={`tag ${shown ? 'ok' : 'lock'}`} data-testid="submission-release-state">{shown ? `Released to ${name}` : `Hidden from ${name}`}</span>;
+          })()}
+          <OpenFile path={storagePath} label="Download submission (Word)" />
+        </div>
       </div>
       <LoadState state={st} label="Loading the AI marking…">
         {(o) => {
@@ -110,7 +129,7 @@ const AiPanel: React.FC<{ assignmentId: string; userId: string; uploadId: string
                 <ReportSummaryCard title="AI evaluation" testId="submission-ai-result" data={{
                   moduleNumber: info.moduleNumber, title: info.title, task: null, totalMarks: o.total_marks, marks: m.marks,
                   feedback: m.feedback, strengths: m.strengths ?? [], improvements: m.improvements ?? [], report: m.report ?? null,
-                  fileName: info.fileName, submittedAt: info.submittedAt, approved: o.released,
+                  fileName: info.fileName, submittedAt: info.submittedAt, approved: !!m.released,
                 }}>
                   {m.flags?.answer_contains_instructions && (
                     <p className="note warn" style={{ margin: '12px 0 0' }}><Icon name="alert" size={16} /><span>The answer seems to contain instructions aimed at the marker. The AI was told to ignore them; please check this one.</span></p>
@@ -131,11 +150,24 @@ const AiPanel: React.FC<{ assignmentId: string; userId: string; uploadId: string
                 {m.marked_at ? ` · marked ${fmtDateTime(m.marked_at)}` : ''}{m.attempts ? ` · ${m.attempts} attempt${m.attempts === 1 ? '' : 's'}` : ''}
                 {m.input_tokens ? ` · ${m.input_tokens + (m.output_tokens ?? 0)} tokens` : ''}
               </p>
-              {!o.released && m.status !== 'marking' && (
-                <button type="button" className="btn btn-line btn-sm" onClick={() => void again()} disabled={busy} data-testid="submission-ai-again">
-                  {busy ? 'Queuing…' : 'Mark again with AI'}
-                </button>
-              )}
+              <div className="asg-actions" style={{ marginTop: 6 }}>
+                {m.status === 'marked' && !m.released && (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => void release(true)} disabled={releasing} data-testid="submission-release">
+                    <Icon name="check" size={15} /> {releasing ? 'Releasing…' : 'Release marks to student'}
+                  </button>
+                )}
+                {m.released && !o.released && (
+                  <button type="button" className="btn btn-line btn-sm" onClick={() => void release(false)} disabled={releasing} data-testid="submission-hide">
+                    {releasing ? 'Hiding…' : 'Hide marks again'}
+                  </button>
+                )}
+                {!m.released && m.status !== 'marking' && (
+                  <button type="button" className="btn btn-line btn-sm" onClick={() => void again()} disabled={busy} data-testid="submission-ai-again">
+                    {busy ? 'Queuing…' : 'Mark again with AI'}
+                  </button>
+                )}
+              </div>
+              {m.released && o.released && <p className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Marks are released for everyone (Assignments → AI marks).</p>}
             </>
           );
         }}
@@ -191,6 +223,9 @@ const AdminAssignmentSubmissionPage: React.FC = () => {
                 </dl>
               </section>
 
+              {u && <AiPanel assignmentId={assignmentId} userId={userId} uploadId={u.id} storagePath={u.storage_path} name={name} onToast={show}
+                info={{ moduleNumber: x.assignment.module_number, title: x.assignment.title, fileName: u.file_name, submittedAt: x.submission?.submitted_at ?? null }} />}
+
               {u ? (
                 <section className="panel" aria-labelledby="sub-file" data-testid="submission-file">
                   <div className="phead">
@@ -213,8 +248,6 @@ const AdminAssignmentSubmissionPage: React.FC = () => {
               ) : (
                 <section className="panel"><div className="empty">{name} has not submitted this assignment.</div></section>
               )}
-              {u && <AiPanel assignmentId={assignmentId} userId={userId} uploadId={u.id} onToast={show}
-                info={{ moduleNumber: x.assignment.module_number, title: x.assignment.title, fileName: u.file_name, submittedAt: x.submission?.submitted_at ?? null }} />}
 
               {x.history.length > 0 && (
                 <section className="panel" aria-labelledby="sub-history">

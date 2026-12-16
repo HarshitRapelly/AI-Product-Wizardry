@@ -89,6 +89,17 @@ export const AssignmentDocument: React.FC<{ a: MyAssignment }> = ({ a }) => {
           {t.references?.label && <p className="asg-tpl-ref">{t.references.label}</p>}
         </section>
       )}
+
+      <section data-testid="assignment-jury-brief">
+        <h2>Jury presentation</h2>
+        <p className="asg-para">This assignment has two parts: your Word file and a jury presentation. It is complete only after your jury presentation.</p>
+        <ul className="asg-bullets">
+          <li><b>1. Submit your Word file</b> on the Assignments page.</li>
+          <li><b>2. Pass every quiz</b> from {a.module_number === 0 ? 'Module 0' : `Module 0 to Module ${a.module_number}`}.</li>
+          <li><b>3. Get your group:</b> once both are done, you are put in a group of 3 students for the jury presentation automatically.</li>
+          <li><b>4. Present:</b> the exact date of your presentation will be shared with you later.</li>
+        </ul>
+      </section>
     </article>
   );
 };

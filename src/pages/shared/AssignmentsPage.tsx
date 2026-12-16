@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { useAuth } from '../../context/AuthContext';
 import { Icon } from '../../components/aiw/Icon';
 import { AssignmentDialog, CardHead } from '../../components/assignments/AssignmentBrief';
 import { AssignmentUploader } from '../../components/assignments/AssignmentUploader';
+import { JuryCard } from '../../components/assignments/JuryCard';
+import { resetMyTestSubmission } from '../../services/adminAssignmentService';
+import { invalidateMyAssignments } from '../../lib/myAssignmentsStore';
 import { AwaitingApproval, ReportSummaryCard } from '../../components/assignments/EvaluationReport';
 import {
   assignmentFileUrl, daysLeft, fetchMyAssignments, fmtDeadline, type MyAssignment,
@@ -16,6 +19,8 @@ import {
  * server found in it (what may cost marks) and submits ONCE. Part A is then marked by AI (migration 20261210004800);
  * the mark and feedback appear here only after an admin releases marks. Everything comes from the database.
  * Assignments of modules that are not open for the student are listed with their deadline only.
+ * Part B, the jury presentation (migration 20261216005500): after submitting, the student passes every quiz from
+ * Module 0 to the assignment's module and is then put in a group of 3 automatically (JuryCard).
  */
 
 interface AssignmentsPageProps {
@@ -27,6 +32,7 @@ type Load = { status: 'loading' } | { status: 'error'; message: string } | { sta
 const STEPS = [
   { label: 'Upload & check', icon: 'doc' as const },
   { label: 'Submit', icon: 'check' as const },
+  { label: 'Jury group', icon: 'users' as const },
   { label: 'Marks', icon: 'chart' as const },
 ];
 
@@ -63,7 +69,30 @@ function useFileLink(path: string | null): { url: string | null; failed: boolean
   return link;
 }
 
-const Submitted: React.FC<{ a: MyAssignment }> = ({ a }) => {
+/** Admins (student view) only: remove their own test submission to try the flow again (20261216005600). */
+const StartOver: React.FC<{ a: MyAssignment; onChanged: () => Promise<void> }> = ({ a, onChanged }) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await resetMyTestSubmission(a.id);
+    setBusy(false);
+    if (!r.ok) { setError(r.message); return; }
+    invalidateMyAssignments();
+    await onChanged();
+  };
+  return (
+    <>
+      <button type="button" className="btn btn-line btn-sm" onClick={() => void run()} disabled={busy} data-testid="assignment-start-over">
+        {busy ? 'Removing…' : 'Start over (admin test)'}
+      </button>
+      {error && <span className="muted" role="alert" style={{ fontSize: 13 }}>{error}</span>}
+    </>
+  );
+};
+
+const Submitted: React.FC<{ a: MyAssignment; onChanged: () => Promise<void> }> = ({ a, onChanged }) => {
   const s = a.submission!;
   const link = useFileLink(s.storage_path);
   return (
@@ -94,13 +123,17 @@ const Submitted: React.FC<{ a: MyAssignment }> = ({ a }) => {
             {link.failed ? 'Your file couldn’t be opened right now. Refresh the page to try again.' : 'Preparing the link to your file…'}
           </span>
         )}
+        {a.is_admin && <StartOver a={a} onChanged={onChanged} />}
       </div>
     </div>
   );
 };
 
 const AssignmentView: React.FC<{ a: MyAssignment; uid: string; onChanged: () => Promise<void> }> = ({ a, uid, onChanged }) => {
-  const step = a.state === 'submitted' ? (a.result ? 3 : 2) : a.latest_upload ? 1 : 0;
+  // Each step is done on its own (marks can be released before the jury group, and the other way round); the
+  // current step is the first one not done yet.
+  const done = [a.state === 'submitted' || !!a.latest_upload, a.state === 'submitted', a.jury?.group_no != null, !!a.result];
+  const step = done.findIndex((d) => !d);
   const tag = a.state === 'submitted' ? { cls: 'ok', text: 'Submitted' }
     : a.state === 'closed' ? { cls: 'lock', text: 'Closed' }
     : { cls: 'live', text: 'Open' };
@@ -121,8 +154,8 @@ const AssignmentView: React.FC<{ a: MyAssignment; uid: string; onChanged: () => 
         </div>
         <ol className="asg-steps" aria-label="Assignment steps">
           {STEPS.map((st, i) => (
-            <li key={st.label} className={i < step ? 'done' : i === step ? 'cur' : undefined} aria-current={i === step ? 'step' : undefined}>
-              <span className="asg-orb"><Icon name={i < step ? 'check' : st.icon} size={18} /></span>
+            <li key={st.label} className={done[i] ? 'done' : i === step ? 'cur' : undefined} aria-current={i === step ? 'step' : undefined}>
+              <span className="asg-orb"><Icon name={done[i] ? 'check' : st.icon} size={18} /></span>
               <span className="asg-lbl">{st.label}</span>
             </li>
           ))}
@@ -133,14 +166,15 @@ const AssignmentView: React.FC<{ a: MyAssignment; uid: string; onChanged: () => 
       {a.is_admin && (
         <p className="note info" data-testid="assignment-admin-note">
           <Icon name="lock" size={16} />
-          <span>Administrator view{a.draft ? ' of a draft (students can’t see it yet)' : ''}: you can upload and check files without a deadline, but you can&apos;t submit. Students&apos; submissions are under Admin → Assignments.</span>
+          <span>Administrator view{a.draft ? ' of a draft (students can’t see it yet)' : ''}: no deadline and no limits. You can submit to try the whole flow (your test is never counted as a student and never put in a jury group) and start over afterwards. Students&apos; submissions are under Admin → Assignments.</span>
         </p>
       )}
 
+      <div className={a.state !== 'closed' ? 'asg-two' : undefined}>
       <section className="panel asg-card asg-submit" aria-labelledby={`asg-sub-${a.id}`}>
         <CardHead id={`asg-sub-${a.id}`} icon={a.state === 'submitted' ? 'check' : 'edit'}
           title={a.state === 'submitted' ? 'Your submission' : 'Submit your answer'} />
-        {a.state === 'submitted' && <Submitted a={a} />}
+        {a.state === 'submitted' && <Submitted a={a} onChanged={onChanged} />}
         {a.state === 'open' && (
           <>
             {a.reopened && (
@@ -158,6 +192,10 @@ const AssignmentView: React.FC<{ a: MyAssignment; uid: string; onChanged: () => 
           </p>
         )}
       </section>
+
+      {/* A closed assignment was never submitted (a submitted one stays "submitted"), so there is no jury to reach. */}
+      {a.state !== 'closed' && <JuryCard a={a} />}
+      </div>
     </>
   );
 };
@@ -181,6 +219,14 @@ export const AssignmentsPage: React.FC<AssignmentsPageProps> = ({ mode }) => {
   }, []);
 
   useEffect(() => { void refresh(); return () => { req.current++; }; }, [refresh]);
+
+  // Arriving from "All quizzes complete" (…/assignments#jury): bring the jury card into view once it is on screen.
+  const { hash } = useLocation();
+  const ready = load.status === 'ready';
+  useEffect(() => {
+    if (!ready || hash !== '#jury') return;
+    window.requestAnimationFrame(() => document.getElementById('jury')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [ready, hash]);
 
   // While nothing is published for a student, the page does not open for them (the sidebar shows it locked); admins
   // always get it, to test drafts in student view.

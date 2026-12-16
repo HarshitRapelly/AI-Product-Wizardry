@@ -8,6 +8,8 @@ import {
   DEFAULT_MAX_BYTES, DOCX_MIME, ONLY_DOCX, precheckFile, previewMarking, requestMyMarking, submitAssignment, uploadAndCheck,
   type AssignmentCheck, type MyAssignment,
 } from '../../services/assignmentService';
+import { invalidateMyAssignments } from '../../lib/myAssignmentsStore';
+import { juryPromptMemory } from '../../lib/juryPrompt';
 
 /**
  * Upload → the server reads the file and lists what may cost marks → submit ONCE.
@@ -208,6 +210,10 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
     await onChanged(); // the page now shows the submitted state
     setSubmitted(false);
     setPhase('idle');
+    // "Submitted!" already said to complete the quizzes, so no reminder pop-up this session; if every quiz is already
+    // passed the student is now in a jury group and the portal shows the jury pop-up.
+    juryPromptMemory(uid).markReminded(a.id);
+    invalidateMyAssignments();
   };
 
   return (
@@ -252,16 +258,12 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
               <p className="asg-not-ready" data-testid="assignment-not-ready"><Icon name="alert" size={16} /> This file can&apos;t be submitted. Upload your filled-in template as a Word file (.docx).</p>
             )}
             <div className="asg-actions">
-              {a.is_admin ? (
-                <span className="note info" style={{ margin: 0 }}><Icon name="lock" size={16} /><span>Admins can upload and preview, but can&apos;t submit.</span></span>
-              ) : (
-                <button type="button" className={`btn btn-primary${checked.submittable ? '' : ' is-blocked'}`} disabled={working}
-                  aria-describedby={checked.submittable ? undefined : 'asg-blocked-hint'}
-                  onClick={trySubmit} data-testid="assignment-submit" data-blocked={!checked.submittable}>
-                  <Icon name="check" size={16} /> Submit this file
-                </button>
-              )}
-              {!a.is_admin && !checked.submittable && <span id="asg-blocked-hint" className="sr-only">This file cannot be submitted.</span>}
+              <button type="button" className={`btn btn-primary${checked.submittable ? '' : ' is-blocked'}`} disabled={working}
+                aria-describedby={checked.submittable ? undefined : 'asg-blocked-hint'}
+                onClick={trySubmit} data-testid="assignment-submit" data-blocked={!checked.submittable}>
+                <Icon name="check" size={16} /> Submit this file
+              </button>
+              {!checked.submittable && <span id="asg-blocked-hint" className="sr-only">This file cannot be submitted.</span>}
               <button type="button" className="btn btn-line btn-sm" onClick={pick} disabled={working || left === 0}>Upload a different file</button>
             </div>
             {a.is_admin && checked.submittable && <AdminPreview a={a} file={checked} onChanged={onChanged} />}
@@ -306,7 +308,12 @@ export const AssignmentUploader: React.FC<{ a: MyAssignment; uid: string; onChan
         <BusyOverlay title="Submitting your assignment" testId="assignment-submitting"
           messages={['Saving your file…', 'Locking your submission…', 'Almost done…']}
           note="Please keep this page open."
-          done={submitted ? { title: 'Submitted!', text: 'Your assignment is in. The programme team approves every evaluation before your score and feedback appear here.' } : null} />
+          done={submitted ? {
+            title: 'Submitted!',
+            text: a.jury && a.jury.quizzes_total > 0 && a.jury.quizzes_passed >= a.jury.quizzes_total && !a.jury.lessons_left
+              ? 'Your Word file is in and the module is complete: you’re on the waiting list for the jury presentation. Your evaluation will be shared once it’s released.'
+              : 'Your Word file is in. Now complete all your lessons and quizzes: only then will your jury presentation be scheduled. Without the jury presentation, your assignment is not complete.',
+          } : null} />
       )}
 
       {confirm && checked && (

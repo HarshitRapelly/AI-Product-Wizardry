@@ -32,6 +32,10 @@ export function adminErrorMessage(err: unknown): { message: string; code?: strin
   if (/invalid_lesson/.test(msg)) return { message: 'A lesson is no longer part of this module. Refresh the page and try again.', code: 'invalid' };
   if (/not_a_student/.test(msg)) return { message: 'This account is an administrator, not a student.', code: 'invalid' };
   if (/unknown_student/.test(msg)) return { message: 'Student not found.', code: 'invalid' };
+  if (/module_locked: pass Module (\d+)/.test(msg)) {
+    const n = /module_locked: pass Module (\d+)/.exec(msg)![1];
+    return { message: `Pass Module ${n} for this student first, or set this module to “Open” for them.`, code: 'invalid' };
+  }
   if (/unknown_event|unknown_announcement|unknown_enquiry|unknown_news_item/.test(msg)) return { message: 'This item no longer exists. Refresh the page.', code: 'invalid' };
   if (/registration_required/.test(msg)) return { message: 'This student has not completed registration, so only the name can be changed.', code: 'invalid' };
   if (/invalid_pass_mark/.test(msg)) return { message: 'Pass mark must be between 1% and 100%.', code: 'invalid', field: 'pass_mark' };
@@ -133,6 +137,11 @@ export type StudentAccess = 'open' | 'locked' | 'default';
 export const setStudentModuleAccess = (userId: string, moduleId: number, access: StudentAccess, note?: string) =>
   rpc<{ module_id: number; access: StudentAccess; is_open: boolean }>('admin_set_student_module_access',
     { p_user: userId, p_module: moduleId, p_access: access, p_note: note ?? null });
+
+/** Admins: pass a whole module for a student — every lesson complete, every quiz passed (20261216005900). Audited. */
+export const passStudentModule = (userId: string, moduleId: number, note?: string) =>
+  rpc<{ module_id: number; lessons_completed: number; quizzes_passed: number }>('admin_pass_student_module',
+    { p_user: userId, p_module: moduleId, p_note: note ?? null });
 
 export const setStudentSuspended = (userId: string, suspended: boolean, reason?: string) =>
   rpc<{ suspended: boolean }>('admin_set_student_suspended', { p_user: userId, p_suspended: suspended, p_reason: reason ?? null });

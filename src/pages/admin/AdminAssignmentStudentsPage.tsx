@@ -136,6 +136,7 @@ const AdminAssignmentStudentsPage: React.FC = () => {
         title={a?.title ?? 'Assignment'}
         sub={<>
           <Link className="adm-link" to="/admin/assignments">All assignments</Link>
+          {' · '}<Link className="adm-link" to={`/admin/jury?assignment=${encodeURIComponent(assignmentId)}`} data-testid="jury-groups-link">Jury presentation</Link>
           {a && <> · Deadline {a.due_at ? fmtDeadline(a.due_at) : 'not set'} · {a.submitted} of {a.students} submitted{a.status === 'draft' ? ' · Draft' : ''}</>}
         </>}
       />
@@ -165,6 +166,7 @@ const AdminAssignmentStudentsPage: React.FC = () => {
                 { label: 'File', value: (s) => s.file_name ?? '' },
                 { label: 'Warnings', value: (s) => (s.submitted_at ? s.warnings : '') },
                 { label: 'AI mark', value: (s) => aiText(s) },
+                { label: 'Released to student', value: (s) => (s.state === 'submitted' && aiBy.get(s.user_id)?.released ? 'yes' : '') },
                 { label: 'AI feedback', value: (s) => (s.state === 'submitted' ? aiBy.get(s.user_id)?.feedback ?? '' : '') },
                 { label: 'Deadline (IST)', value: (s) => (s.due_at ? fmtDeadline(s.due_at) : '') },
                 { label: 'Extended', value: (s) => (s.extension ? 'yes' : '') },
@@ -210,6 +212,9 @@ const AdminAssignmentStudentsPage: React.FC = () => {
                           <td className="nowrap" data-testid="ai-mark">
                             {aiText(s) ? (aiText(s) === 'failed' ? <span className="tag due">Failed</span> : aiText(s) === 'waiting' ? <span className="tag lock">Waiting</span> : <b>{aiText(s)}</b>) : '—'}
                             {aiBy.get(s.user_id)?.flags?.answer_contains_instructions && s.state === 'submitted' && <span className="sub">Check: instructions in answer</span>}
+                            {s.state === 'submitted' && aiBy.get(s.user_id)?.status === 'marked' && (
+                              <span className="sub" data-testid="ai-released">{aiBy.get(s.user_id)?.released ? 'Released to student' : 'Not released yet'}</span>
+                            )}
                           </td>
                           <td className="nowrap">
                             {s.due_at ? fmtDeadline(s.due_at) : '—'}
@@ -219,6 +224,9 @@ const AdminAssignmentStudentsPage: React.FC = () => {
                           <td className="nowrap">
                             <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                               <button type="button" className="btn btn-line btn-sm" onClick={() => setExtend(s)}>Extend</button>
+                              {s.state === 'submitted' && (
+                                <Link className="btn btn-dark btn-sm" to={`/admin/assignments/${assignmentId}/students/${s.user_id}`} data-testid="review-release">Review &amp; release</Link>
+                              )}
                               {s.state === 'submitted' && <button type="button" className="btn btn-line btn-sm" onClick={() => setReopen(s)}>Reopen</button>}
                             </div>
                           </td>
