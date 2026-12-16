@@ -1,0 +1,22 @@
+{
+  "comment": "Module 1, Topic 2, lesson 5 of 5 (slide deck 'Value migration'). Input for scripts/build-slide-lessons.py. Title from the programme calendar (class 5: 'Value migration'); slides and slide text come from the PDF (verbatim). The PDF must match its sha256. Position 10: lessons 1-4 are 20261207003500 (positions 6-9); the Topic 2 reading page (20261216005300) follows at position 11.",
+  "module_id": 2,
+  "topic_number": 2,
+  "topic_title": "How Products Get Built",
+  "migration": "supabase/migrations/20261216005100_module1_topic2_value_migration.sql",
+  "other_topic_lessons": ["m1-npd-lifecycle", "m1-value-vs-price", "m1-marketing-and-product-strategy", "m1-product-lifecycle-stages", "m1-topic2-reading-material"],
+  "lessons": [
+    {
+      "id": "m1-value-migration",
+      "position": 10,
+      "title": "Value migration",
+      "summary": "Where the value goes as a product ages, and how to be standing where it lands.",
+      "reading_minutes": 6,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T2_ST5_ Value Migration Across a Product's Life.pptx.pdf",
+      "pdf_sha256": "fb80662efca5bfe8e14337adfcee0dbddc315260f49a34f957be4ed93dbe6517",
+      "source_document_path": "module-1/topic-2/m1-t2-st5-value-migration.pdf",
+      "links": []
+    }
+  ]
+}

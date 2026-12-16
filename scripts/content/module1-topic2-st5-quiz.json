@@ -1,0 +1,246 @@
+{
+  "comment": "Module 1, Topic 2, lesson 5 ('Value migration') quiz: 20 questions. Questions, options, correct answers and explanations are verbatim from the programme team's question sheet (screenshots sent on 16 Dec 2026; the sheet's 'A) '..'D) ' option prefixes are dropped, as for the other quizzes). Same rules as the Topic 1 and Topic 2 quizzes: pass mark 80 % (16 of 20), 3 attempts until passed, options keep their A-D order, the question ORDER is shuffled once (fixed, reproducible from 'shuffle_seed'). Input for scripts/build-quiz-sql.py.",
+  "module_id": 2,
+  "topic_label": "Topic 2",
+  "content_migration": "20261216005100",
+  "lessons_comment": "m1-value-migration",
+  "migration": "supabase/migrations/20261216005200_module1_topic2_value_migration_quiz.sql",
+  "pass_mark_percent": 80,
+  "max_attempts": 3,
+  "block": {
+    "heading": "Check your understanding: 20 questions",
+    "intro": "Read each scenario or question and choose the one best answer. You need 16 of 20 to pass; the next lesson opens when you pass.",
+    "review_intro": "Check your answers only after you have tried all 20 questions.",
+    "post_submission_note": "If you got 16 or more right, you passed and the next lesson is open. If you got fewer, go through the slides again before you retake the quiz."
+  },
+  "quizzes": [
+    {
+      "subtopic_id": "m1-value-migration",
+      "quiz_id": "m1-value-migration-quiz",
+      "source": "Programme team's question sheet for M1 T2 ST5 (screenshots, 16 Dec 2026)",
+      "shuffle_seed": 205,
+      "questions": [
+        {
+          "prompt": "A PM's photo-printing product is still well rated and works as designed, yet buyers keep spending on phone-based sharing apps instead. A colleague says, 'The market has shrunk, so the value has been destroyed.' What is the best reading?",
+          "options": [
+            "The product has quietly become defective, which is the real reason customers have left.",
+            "The value has been destroyed, and no business anywhere captures it any more today.",
+            "Value migration: the design still works, but buyers' money has moved elsewhere.",
+            "It is a short-term dip that a bigger, sustained marketing push will soon reverse."
+          ],
+          "answer": "C",
+          "explanation": "Slywotzky (1996) defined value migration as value flowing away from an outmoded business design toward others. Nothing need be wrong with the product: value is not destroyed, it changes address, so the PM should ask who now stands where it lands."
+        },
+        {
+          "prompt": "Your company rents out equipment at thin margins and judges every product by revenue. A new analyst notices that boxes, insurance and storage sold alongside the rentals earn far higher margins. What should the PM do next?",
+          "options": [
+            "Compare profit by segment, not revenue, and grow the high-margin accessories.",
+            "Ignore the accessories, because they bring in far less revenue than the rentals do.",
+            "Raise rental prices sharply, since rentals bring in most of the company's revenue.",
+            "Drop the accessories to keep the offer simple and put all the focus on rentals."
+          ],
+          "answer": "A",
+          "explanation": "U-Haul used older trucks and low prices yet earned about a 10% operating margin against an industry under 3%, because the profit hid in boxes, insurance, trailers and storage. Profit is not where revenue is."
+        },
+        {
+          "prompt": "As a product moves through market development, growth, maturity and decline, where does the value mainly sit at each stage, in order?",
+          "options": [
+            "The successor that replaces it; efficiency; the winning design and scale; the idea.",
+            "Efficiency; the idea; the successor that replaces it; the winning design and scale.",
+            "The winning design and scale; the idea; the successor that replaces it; efficiency.",
+            "The idea; the winning design and scale; efficiency; the successor that replaces it."
+          ],
+          "answer": "D",
+          "explanation": "Early on the value sits in the idea, in growth in the design that scales, in maturity in efficiency (cost, process, reach), and in decline in the newer designs that replace the product. The deck calls this a synthesis, not a measured law."
+        },
+        {
+          "prompt": "A small team launches a payments rail in a category most buyers have never heard of. Their lead proposes cutting unit cost and building a big, rigid, efficient operation first. What is the best advice for this stage?",
+          "options": [
+            "Optimise cost and process now, because efficiency is where the value sits at this stage.",
+            "Treat the idea as the asset: prove the problem and keep the team small and flexible.",
+            "Scale to every buyer immediately, because the winning design is already clearly known.",
+            "Wait for a successor product to appear, because the value sits with replacements."
+          ],
+          "answer": "B",
+          "explanation": "In the first stage the buyer does not yet know the category, so the value sits in the idea and who captures it is still open. This is Abernathy and Utterback's fluid phase: fast product change, diverse designs, and small, flexible teams."
+        },
+        {
+          "prompt": "A payments product has crossed the early stage, volumes are doubling, and rivals are noticing. The team debates where to put its next quarter's effort. Which choice follows where the value now sits?",
+          "options": [
+            "Push all of the team's effort into squeezing out the lowest possible unit cost.",
+            "Return to proving that the problem exists before investing in anything else at all.",
+            "Strengthen the design and its ability to scale, such as reach and reliability.",
+            "Start planning how to retire the product gracefully before rivals catch up with it."
+          ],
+          "answer": "C",
+          "explanation": "In growth, value moves to the winning design and the power to scale. UPI went from about 2 crore transactions in FY2016-17 to 24,162 crore in FY2025-26, with 703 banks live. Efficiency matters later, in maturity."
+        },
+        {
+          "prompt": "A product's design has settled and rivals offer nearly the same thing. The team keeps adding features no one asked for, while a competitor wins by producing and delivering at lower cost. Where should innovation move?",
+          "options": [
+            "To a radical redesign of the product every quarter to stay ahead of the rival.",
+            "Back to the idea, restarting customer discovery from scratch with new interviews.",
+            "Nowhere at all, because a mature product should simply stop changing from here on.",
+            "To the process: lower cost, better operations and wider reach."
+          ],
+          "answer": "D",
+          "explanation": "Abernathy and Utterback showed that as volume rises, innovation moves from the product to the process. On the DC-3, later refinements cut operating cost per passenger-mile by 50%."
+        },
+        {
+          "prompt": "A manager says, 'Our product is mature, so growth is over and we should only cut costs.' Which example best challenges this view?",
+          "options": [
+            "Nylon: new uses took it past 500 million lb by 1962, versus 50 million projected.",
+            "Levitt's nylon proves that maturity always ends in decline within just a few years.",
+            "The DC-3 shows that nobody should invest any further money in a mature product.",
+            "The Maruti 800 shows that a mature product should be fully redesigned every year."
+          ],
+          "answer": "A",
+          "explanation": "At maturity value moves to efficiency or to a second life. The 50 million lb figure was Levitt's projection, not a measured result, but it shows how new uses can extend growth."
+        },
+        {
+          "prompt": "In 2014 a company that sells music downloads sees steady revenue and decides no change is needed. US data shows downloads peaked at 43% of recorded music revenue in 2012. What is the sensible reading?",
+          "options": [
+            "Steady revenue proves the download format is safe, so the company can wait and see.",
+            "Value is moving to streaming; plan the move before the shift finishes.",
+            "Cut download prices now and wait patiently for the download market to recover.",
+            "Downloads failed only because the product itself was badly designed from the start."
+          ],
+          "answer": "B",
+          "explanation": "In decline, value moves to whatever replaces the format. By 2023 streaming was $14.4B of $17.1B in US recorded music revenue. Decline is a stage to plan for, not a surprise."
+        },
+        {
+          "prompt": "An executive says, 'CDs and vinyl are dead, so exit physical media entirely.' Given the 2023 US figures, what is the best response?",
+          "options": [
+            "The executive is right: once streaming leads, physical media earns nothing at all.",
+            "Keep every physical product line exactly as it is, since decline is just a passing phase.",
+            "Move all physical effort into downloads, which have started growing strongly again.",
+            "Physical still earned $1.9B, vinyl $1.4B; choose deliberately where to stay."
+          ],
+          "answer": "D",
+          "explanation": "The deck notes physical is not dead. In decline the market move is to expect consolidation and choose where to stay, and the product move is to reinvest, reposition or retire."
+        },
+        {
+          "prompt": "An analyst sees that average mobile data used per subscriber rose from 0.27 GB a month in 2014 to 9.85 GB in 2019, and says revenue per data subscriber must have risen about 36 times. What is wrong with that claim?",
+          "options": [
+            "Nothing is wrong, because usage and revenue always grow together in the same proportion.",
+            "The usage figures must be wrong, because TRAI does not record mobile data usage at all.",
+            "Price per GB fell from ₹289 to ₹7.77, so revenue per subscriber stayed at ₹71–90.",
+            "Revenue per subscriber fell to zero as soon as usage exploded across the market."
+          ],
+          "answer": "C",
+          "explanation": "Usage exploded while the price per GB collapsed, so revenue per data subscriber stayed in a narrow band. One reading in the deck is that value moved from selling minutes to enabling whatever people do with data."
+        },
+        {
+          "prompt": "Match each situation to the question it answers: (1) You find that accessories earn higher margins than trucks. (2) You see that downloads peaked and streaming is rising. (3) You decide to change what you build and whom you sell to before the shift ends.",
+          "options": [
+            "(1) Where is the profit now? (2) Where is it heading? (3) What do we change?",
+            "(1) What do we change? (2) Where is the profit now? (3) Where is it heading?",
+            "(1) Where is it heading? (2) What do we change? (3) Where is the profit now?",
+            "(1) Where is the profit now? (2) What do we change? (3) Where is it heading?"
+          ],
+          "answer": "A",
+          "explanation": "The three questions to ask at every stage are: where is the profit now, where is it heading, and what do we change, in what we build and whom we sell to, before the move finishes."
+        },
+        {
+          "prompt": "A PM's product has clearly entered decline, with a newer design replacing it. Which plan is aimed at where the value is now?",
+          "options": [
+            "Run discovery again to prove that the original problem is still worth solving today.",
+            "Expect consolidation, choose where to stay, then reinvest, reposition or retire.",
+            "Polish onboarding and scale up quickly so the product reaches every possible buyer.",
+            "Cut cost and defend the current position as if the whole market were still stable."
+          ],
+          "answer": "B",
+          "explanation": "A plan aimed at where the value was is aimed at the past. Each stage has its own market and product moves, and in decline they are consolidation, choosing where to stay, and reinvest, reposition or retire."
+        },
+        {
+          "prompt": "Company X sells custom designs on flexible, general-purpose equipment with an informal team. Company Y has a standard design and 'islands of automation', with liaison roles and task groups. Company Z has a stable product, rigid capital-intensive plant and formal rules. Which phases are X, Y and Z?",
+          "options": [
+            "X: specific; Y: fluid; Z: transitional.",
+            "X: transitional; Y: specific; Z: fluid.",
+            "X: fluid; Y: transitional; Z: specific.",
+            "X: fluid; Y: specific; Z: transitional."
+          ],
+          "answer": "C",
+          "explanation": "Abernathy and Utterback describe three patterns. Fluid: rapid product change and informal organisation. Transitional: a standard design appears and the process starts to matter. Specific: stable product with efficient, rigid process and rules."
+        },
+        {
+          "prompt": "A product in growth has a small group of delighted early buyers. A teammate says, 'They're too few to matter; ignore them and chase ad reach.' What does Bass's model suggest?",
+          "options": [
+            "Buyers decide independently, so early buyers have no effect on later buyers at all.",
+            "Only advertising reach matters here, since word of mouth is negligible in practice.",
+            "Early buyers only start to matter in the decline stage, not during growth itself.",
+            "Early buyers pull in later ones, so a good early experience drives growth."
+          ],
+          "answer": "D",
+          "explanation": "Bass (1969) proposed that early buyers pull in later buyers through imitation, and tested the model on 11 consumer durables. It supports looking after early buyers, not ignoring them."
+        },
+        {
+          "prompt": "A new telecom entrant joins a market where phones are already everywhere. It reported 100 million subscribers in 170 days. What does this best illustrate about growth?",
+          "options": [
+            "Growth can be won only by inventing a brand-new category that no one has seen before.",
+            "In growth, value sits in a design that scales, not only in inventing a category.",
+            "Such rapid growth proves the entrant had the lowest-cost process in the whole market.",
+            "Growth is always slow and steady, taking about six years for sales to take off."
+          ],
+          "answer": "B",
+          "explanation": "Jio did not invent the phone; its win shows value moving to the design that scales, about 7 new subscribers every second. Slow takeoff belongs to the introduction stage, not this example."
+        },
+        {
+          "prompt": "A mature DVD-by-mail business is still earning well. The team says, 'We will reinvent only when sales fall.' Which move shows the better habit?",
+          "options": [
+            "Reinvent early, as Netflix did by adding streaming in January 2007.",
+            "Wait for decline, since reinventing before sales fall simply wastes money and effort.",
+            "Abandon the core product immediately and stop serving all of the existing users.",
+            "Copy the rival's latest price cuts and add nothing new to the product or the service."
+          ],
+          "answer": "A",
+          "explanation": "Netflix added instant watching in January 2007 while DVD-by-mail was still growing, and had about 7.5 million subscribers by early 2008. The dashed arrow shows a mature product can reinvent itself and pull value back; the deck labels the Levitt link for Netflix as its own reading."
+        },
+        {
+          "prompt": "A product lead says, 'Profit in our current segment is strong, so our plan does not need to change.' According to Christensen and colleagues' advice to skate to where the money will be, what should the lead do?",
+          "options": [
+            "Keep the current plan, because today's strong profit proves where future profit will be.",
+            "Wait until profit in the segment starts to fall, and only then begin asking questions.",
+            "Ask where profit is heading and change what you build, and for whom, early.",
+            "Change only the logo and the messaging, and leave the product and segment as they are."
+          ],
+          "answer": "C",
+          "explanation": "A plan can be aimed at where the value was. The three questions are where the profit is now, where it is heading, and what to change before the move finishes."
+        },
+        {
+          "prompt": "A stakeholder says, 'The deck's value-by-stage chart is a law, so our product must be in efficiency mode and we need no market data.' How should the PM respond?",
+          "options": [
+            "Agree with them: the stage model is a proven law that predicts where value sits exactly.",
+            "Reject the model entirely, since frameworks like this are never useful in practice.",
+            "Rely on one famous example, such as U-Haul, instead of gathering any market data.",
+            "Frameworks, not laws: check your own market's data before deciding."
+          ],
+          "answer": "D",
+          "explanation": "The deck says the ideas are frameworks, not laws, and that where value sits at each stage is a synthesis, not a measured law. Frameworks guide the questions; your own market data gives the answers."
+        },
+        {
+          "prompt": "Where does the value mainly sit in each case? (1) A new payments rail few people know. (2) An offer adding subscribers every second. (3) A mature product where a rival wins on cost. (4) A format being replaced by streaming.",
+          "options": [
+            "(1) Design and scale; (2) the idea; (3) the successor; (4) efficiency.",
+            "(1) The idea; (2) design and scale; (3) efficiency; (4) the successor.",
+            "(1) Efficiency; (2) the successor; (3) the idea; (4) design and scale.",
+            "(1) The idea; (2) efficiency; (3) design and scale; (4) the successor."
+          ],
+          "answer": "B",
+          "explanation": "Value sits in the idea early, in the design that scales during growth, in efficiency at maturity, and in the successor at decline. The deck presents this as a synthesis, not a measured law."
+        },
+        {
+          "prompt": "You manage a mature product. Revenue is flat, a rival's newer design is gaining, and your analysis shows the best margins now come from an add-on, not the core. Which plan shows the full idea of value migration?",
+          "options": [
+            "Track profit now (add-on) and next (new design); re-aim product and market early.",
+            "Cut costs on the core product and hope that the rival's newer design simply fades away.",
+            "Judge the product only by revenue, since flat revenue means the business is safe.",
+            "Wait for clear decline before deciding, since the value has not really moved yet."
+          ],
+          "answer": "A",
+          "explanation": "Value changes address rather than being destroyed, and profit is not where revenue is. The best teams ask where the profit is now and where it is heading, then re-aim both product and market, including reinventing the core, before the move finishes."
+        }
+      ]
+    }
+  ]
+}

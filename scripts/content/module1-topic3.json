@@ -1,0 +1,21 @@
+{
+  "comment": "Module 1, Topic 3 (one slide-deck lesson, no quiz; the last lesson of Module 1). Input for scripts/build-slide-lessons.py. Lesson title from the programme calendar (class 5: 'AI in the PM workflow'); the topic title is not in the curriculum sheet yet, so it is the lesson's subject (rename here and regenerate when the sheet names it). Slides and slide text come from the PDF (verbatim). Position 12: after the Topic 2 reading page (position 11, 20261216005300).",
+  "module_id": 2,
+  "topic_number": 3,
+  "topic_title": "AI in the PM Workflow",
+  "migration": "supabase/migrations/20261216005400_module1_topic3_content.sql",
+  "lessons": [
+    {
+      "id": "m1-ai-in-pm-workflow",
+      "position": 12,
+      "title": "AI in the PM workflow",
+      "summary": "How AI shows up in every stage of building a product, where it helps, where it fails, and what is left for the PM.",
+      "reading_minutes": 6,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T3_ST1_ AI in PM Workflow.pptx.pdf",
+      "pdf_sha256": "261eed8d0ec5a01e3b6369ed16f3f543dc12577730cb2022f9802a193c0b5992",
+      "source_document_path": "module-1/topic-3/m1-t3-st1-ai-in-pm-workflow.pdf",
+      "links": []
+    }
+  ]
+}
