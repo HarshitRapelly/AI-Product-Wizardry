@@ -193,6 +193,38 @@ export async function confirmReadingModule(moduleId: number, readingLessonId: st
   });
 }
 
+/**
+ * Admins only (student view): marks a lesson complete for the admin's OWN account without going through it.
+ * A quiz lesson also gets its reading confirmed and, if not passed yet, a passing attempt (full marks).
+ * The database refuses anyone who is not an admin (migration 20261216005700).
+ */
+export async function adminCompleteMyLesson(lessonId: string): Promise<Result<{ quizMarked: boolean }>> {
+  if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(lessonId)) return { ok: false, error: errorOf('invalid_request') };
+  if (!supabase) return notConfigured();
+  const client = supabase;
+  return run(async () => {
+    const { data, error } = await client.rpc('admin_complete_my_lesson', { p_lesson: lessonId });
+    if (error) return { ok: false, error: mapCurriculumError(error) };
+    return { ok: true, value: { quizMarked: !!(data as { quiz_marked?: unknown } | null)?.quiz_marked } };
+  });
+}
+
+/**
+ * Admins only (student view): undoes "complete" on the admin's OWN account (migration 20261216005800).
+ * 'reading': the reading is not done any more. 'quiz': the admin's attempts on the quiz and the lesson's
+ * completion are removed, so the quiz starts fresh.
+ */
+export async function adminUndoMyLesson(lessonId: string, part: 'reading' | 'quiz'): Promise<Result<null>> {
+  if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(lessonId)) return { ok: false, error: errorOf('invalid_request') };
+  if (!supabase) return notConfigured();
+  const client = supabase;
+  return run(async () => {
+    const { error } = await client.rpc('admin_undo_my_lesson', { p_lesson: lessonId, p_part: part });
+    if (error) return { ok: false, error: mapCurriculumError(error) };
+    return { ok: true, value: null };
+  });
+}
+
 const SECTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 
 /**

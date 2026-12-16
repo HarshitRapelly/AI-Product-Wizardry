@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, ArrowRight, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, Clock,
   FileText, HelpCircle, Layers, Loader2, Lock, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, RotateCcw, ShieldCheck,
@@ -17,6 +17,10 @@ import { MAX_QUIZ_EXITS, quizChancesLeft, useActiveQuizSession } from '../../lib
 import { passMarkCount, type QuizState } from '../../lib/curriculumTypes';
 import { moduleStateOf } from '../../lib/moduleStatus';
 import { MODULE_TITLES } from '../../config/program';
+import { useAuth } from '../../context/AuthContext';
+import { adminCompleteMyLesson, adminUndoMyLesson } from '../../services/curriculumService';
+import { invalidateMyAssignments } from '../../lib/myAssignmentsStore';
+import { allQuizzesDoneOnce, forgetAllQuizzesDone } from '../../lib/allQuizzesDone';
 
 /** Full-screen quiz route for a quiz lesson (moduleNumber: 0 = "Module 0"). */
 export const quizRouteFor = (mode: string, quizId: string, moduleNumber = 0) => `/${mode}/module/${moduleNumber}/quiz/${encodeURIComponent(quizId)}`;
@@ -67,6 +71,11 @@ type OutlinePhase = 'open' | 'opening' | 'closing' | 'closed';
  */
 export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgress }) => {
   const { state, reload, acknowledge, confirmReading, ackState, notePosition } = useCurriculumModule(moduleId);
+  /** Admins (student view) may mark any lesson complete without going through it (20261216005700). */
+  const { isAdmin } = useAuth();
+  const { user } = useAuthAndCourse();
+  const navigate = useNavigate();
+  const [adminMark, setAdminMark] = useState<{ key: string; status: 'pending' | 'error'; message?: string } | null>(null);
   /** Display number ("Module 0", "Module 1", …). */
   const moduleNo = moduleId - 1;
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -151,6 +160,34 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
       moveTimer.current = null;
       setSelectedId((cur) => (cur === doneKey ? nextKey : cur));
     }, prefersReducedMotion() ? 300 : 1100);
+  };
+  /** Admins: complete a quiz lesson without taking the quiz. When it was the last quiz the assignment needs,
+   *  go straight to the jury card (once, like after passing a quiz). */
+  const adminCompleteQuiz = async (lesson: Lesson) => {
+    if (adminMark?.status === 'pending') return;
+    setAdminMark({ key: lesson.key, status: 'pending' });
+    const r = await adminCompleteMyLesson(lesson.status.subtopic.id);
+    if (!r.ok) { setAdminMark({ key: lesson.key, status: 'error', message: r.error.message }); return; }
+    setAdminMark(null);
+    invalidateMyAssignments();
+    await reload({ quiet: true });
+    const next = user?.id ? await allQuizzesDoneOnce(user.id, mode) : null;
+    if (next) { navigate(next.to); return; }
+    moveOnAfterComplete(lesson.key);
+  };
+  /** Admins: undo "complete" on their own account (reading, or the quiz with its attempts) to test again. */
+  const [adminUndo, setAdminUndo] = useState<{ key: string; status: 'pending' | 'error'; message?: string } | null>(null);
+  const adminUndoLesson = async (lesson: Lesson, part: 'reading' | 'quiz') => {
+    if (adminUndo?.status === 'pending') return;
+    if (moveTimer.current !== null) { window.clearTimeout(moveTimer.current); moveTimer.current = null; }
+    setAdminUndo({ key: lesson.key, status: 'pending' });
+    const r = await adminUndoMyLesson(lesson.status.subtopic.id, part);
+    if (!r.ok) { setAdminUndo({ key: lesson.key, status: 'error', message: r.error.message }); return; }
+    if (part === 'quiz' && user?.id) forgetAllQuizzesDone(user.id);
+    setDeckSeen((d) => { const n = { ...d }; delete n[lesson.status.subtopic.id]; return n; });
+    invalidateMyAssignments();
+    await reload({ quiet: true });
+    setAdminUndo(null);
   };
   const doneCount = statuses.filter((s) => s.state === 'done').length;
   useEffect(() => { if (state.status === 'ready') onProgress?.(doneCount, statuses.length); }, [state.status, doneCount, statuses.length, onProgress]);
@@ -460,6 +497,10 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
                       qstate={state.quizStates?.find((q) => q.quizId === selected.status.subtopic.quizId) ?? null}
                       ackState={ackState[selected.status.subtopic.id] ?? { status: 'idle' }}
                       onFinish={() => void acknowledge(selected.status.subtopic)}
+                      admin={isAdmin ? {
+                        state: adminMark?.key === selected.key ? adminMark : null,
+                        onComplete: () => void adminCompleteQuiz(selected),
+                      } : undefined}
                     />
                   ) : (
                     <>
@@ -483,7 +524,8 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
                       {(() => {
                         const id = selected.status.subtopic.id;
                         const confirmed = selected.quizBlock ? selected.readingConfirmed : selected.status.acknowledged;
-                        const deckBlocked = openDeck && !confirmed && !deckSeen[id]
+                        // Admins (student view) may mark it complete without paging through the slides.
+                        const deckBlocked = openDeck && !confirmed && !deckSeen[id] && !isAdmin
                           ? `Go through all ${openDeck.slides.length} slides to mark this lesson as completed.` : null;
                         return selected.quizBlock ? (
                           <SubtopicAcknowledgment
@@ -510,6 +552,41 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
                       })()}
                     </>
                   )}
+                  {isAdmin && (() => {
+                    // Reading lessons: done once confirmed. Quiz lessons: once attempted or done. A quiz lesson shown
+                    // as one item (no quiz block) is undone as a whole.
+                    const sub = selected.status.subtopic;
+                    const part: 'reading' | 'quiz' = selected.kind === 'quiz' || (!selected.quizBlock && sub.quizId) ? 'quiz' : 'reading';
+                    const done = selected.kind === 'quiz'
+                      ? selected.status.acknowledged || state.attempts.some((a) => a.quizId === sub.quizId)
+                      : selected.quizBlock ? selected.readingConfirmed : selected.status.acknowledged || selected.state === 'done';
+                    if (!done) return null;
+                    const st = adminUndo?.key === selected.key ? adminUndo : null;
+                    return (
+                      <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 flex flex-wrap items-center gap-3" data-testid="admin-undo">
+                        <p className="flex-1 min-w-[14rem] text-xs text-secondary">
+                          <b className="text-primary">Admin:</b> {part === 'quiz'
+                            ? 'undo this quiz: your attempts on it are removed and the lesson is not complete any more (your account only).'
+                            : 'undo "complete" for this reading (your account only).'}
+                        </p>
+                        {st?.status === 'error' && (
+                          <p role="alert" className="w-full flex items-start gap-1.5 text-xs text-rose-700">
+                            <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" /><span>{st.message}</span>
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          data-testid="admin-undo-button"
+                          onClick={() => void adminUndoLesson(selected, part)}
+                          disabled={st?.status === 'pending'}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-surface text-xs font-bold text-primary hover:bg-slate-100 disabled:opacity-50"
+                        >
+                          {st?.status === 'pending' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="w-4 h-4" aria-hidden="true" />}
+                          <span>{st?.status === 'pending' ? 'Undoing…' : part === 'quiz' ? 'Undo quiz (admin)' : 'Undo complete (admin)'}</span>
+                        </button>
+                      </div>
+                    );
+                  })()}
                   {selected.state === 'done' && (
                     next ? (
                       <button
@@ -619,7 +696,9 @@ const QuizModuleCard: React.FC<{
   qstate: QuizState | null;
   ackState: AckState;
   onFinish: () => void;
-}> = ({ lesson, mode, moduleNo, attempts, qstate, ackState, onFinish }) => {
+  /** Admins (student view): "Mark as complete" without taking the quiz. */
+  admin?: { state: { status: 'pending' | 'error'; message?: string } | null; onComplete: () => void };
+}> = ({ lesson, mode, moduleNo, attempts, qstate, ackState, onFinish, admin }) => {
   const { user } = useAuthAndCourse();
   const active = useActiveQuizSession(user?.id);
   const block = lesson.quizBlock;
@@ -660,8 +739,8 @@ const QuizModuleCard: React.FC<{
             </li>
           )}
         </ul>
-        {allowed !== null && need !== null && !passed && !qstate?.locked && (
-          <AttemptsLeft left={Math.max(0, qstate!.attemptsLeft ?? 0)} allowed={allowed} need={need} questions={qstate!.questions} />
+        {allowed !== null && need !== null && !passed && !qstate?.locked && qstate!.attemptsLeft !== null && (
+          <AttemptsLeft left={Math.max(0, qstate!.attemptsLeft)} allowed={allowed} need={need} questions={qstate!.questions} />
         )}
         {qstate?.locked && (
           <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800" data-testid="quiz-lesson-locked">
@@ -695,6 +774,30 @@ const QuizModuleCard: React.FC<{
               : `Not passed yet — you need ${need} of ${latest.totalQuestions}.`}
           </p>
         </section>
+      )}
+
+      {admin && lesson.state !== 'locked' && !lesson.status.acknowledged && (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 space-y-3" data-testid="quiz-admin-complete">
+          <p className="text-xs text-secondary">
+            <b className="text-primary">Admin:</b> mark this quiz as complete without taking it. It is recorded as passed (full marks) on your own account only{!lesson.readingConfirmed ? ', and the reading is confirmed too' : ''}.
+          </p>
+          {admin.state?.status === 'error' && (
+            <p role="alert" className="flex items-start gap-1.5 text-xs text-rose-700">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              <span>{admin.state.message}</span>
+            </p>
+          )}
+          <button
+            type="button"
+            data-testid="quiz-admin-complete-button"
+            onClick={admin.onComplete}
+            disabled={admin.state?.status === 'pending'}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-surface text-xs font-bold text-primary hover:bg-slate-100 disabled:opacity-50"
+          >
+            {admin.state?.status === 'pending' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+            <span>{admin.state?.status === 'pending' ? 'Marking…' : 'Mark as complete (admin)'}</span>
+          </button>
+        </div>
       )}
 
       {needsFinish && (

@@ -87,6 +87,34 @@ export interface SubmissionInfo {
 
 export type AssignmentState = 'open' | 'closed' | 'submitted' | 'locked';
 
+/**
+ * Part B, the jury presentation (migration 20261216005500). After the Word file is submitted, a student who has passed
+ * every quiz from Module 0 up to the assignment's module is eligible and is put in a group of 3 automatically. The
+ * presentation date is shared later. Groupmates are shown by name only.
+ */
+export interface JuryStatus {
+  submitted: boolean;
+  quizzes_total: number;
+  quizzes_passed: number;
+  /** Quizzes still to pass, in course order. */
+  pending: { module_number: number; title: string }[];
+  eligible: boolean;
+  group_no: number | null;
+  groupmates: string[];
+  /** Lessons (readings, slides, quiz lessons) from Module 0 to the assignment's module not completed yet (20261216006000). */
+  lessons_left?: number;
+  /** The interview, once an admin has grouped the student and scheduled it (20261216006000). */
+  interview?: JuryInterview | null;
+}
+
+export interface JuryInterview {
+  at: string;
+  duration_minutes: number | null;
+  venue: string | null;
+  meeting_url: string | null;
+  notes: string | null;
+}
+
 export interface MyAssignment {
   id: string;
   module_number: number;
@@ -109,6 +137,8 @@ export interface MyAssignment {
   latest_upload?: UploadInfo | null;
   next_upload?: number;
   max_uploads?: number;
+  /** Jury presentation status (not sent for locked assignments). */
+  jury?: JuryStatus | null;
 }
 
 export type AsgResult<T> = { ok: true; value: T } | { ok: false; message: string; code?: string };

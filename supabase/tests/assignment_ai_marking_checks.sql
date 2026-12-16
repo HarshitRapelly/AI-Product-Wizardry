@@ -26,6 +26,8 @@ insert into private.admin_users (user_id, note) values ('00000000-0000-4000-8048
 update public.curriculum_module_releases set released = true, release_at = null where module_id = 2;
 update private.assignments set due_at = now() + interval '10 days', status = 'published', marks_released = false
  where id = 'm1-assignment';
+-- Start from no submissions (staging may have real test ones); rolled back.
+delete from private.submitted_assignments where assignment_id = 'm1-assignment';
 
 -- Checked uploads (as the upload function would leave them) and two submissions.
 insert into private.assignment_uploads (assignment_id, user_id, storage_path, file_name, size_bytes, sha256, words, extracted, checks, blocking_ok)

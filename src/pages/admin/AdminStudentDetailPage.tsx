@@ -6,7 +6,7 @@ import {
   AdminPageHead, ConfirmDialog, LoadState, Modal, ProgressBar, fmtAgo, fmtDate, fmtDateTime, moduleLabel, useAdminData, useToast,
 } from '../../components/admin/AdminUI';
 import {
-  correctNeeded, grantQuizAttempts, setStudentModuleAccess, setStudentSuspended, studentDetail, studentQuizStates, updateStudent,
+  correctNeeded, grantQuizAttempts, passStudentModule, setStudentModuleAccess, setStudentSuspended, studentDetail, studentQuizStates, updateStudent,
   type AdminResult, type AdminStudentDetail, type AdminStudentModule, type StudentAccess, type StudentEditableField, type StudentQuizState,
 } from '../../services/adminService';
 import { MODULE_TITLES } from '../../config/program';
@@ -227,7 +227,8 @@ type Pending =
   | { kind: 'suspend' }
   | { kind: 'reactivate' }
   | { kind: 'access'; module: AdminStudentModule; access: StudentAccess }
-  | { kind: 'grant'; quiz: StudentQuizState };
+  | { kind: 'grant'; quiz: StudentQuizState }
+  | { kind: 'pass'; module: AdminStudentModule };
 
 const ACCESS_LABEL: Record<StudentAccess, string> = { default: 'Default', open: 'Open', locked: 'Locked' };
 
@@ -303,6 +304,14 @@ export const AdminStudentDetailPage: React.FC = () => {
       if (!r.ok) { setDlgError(r.message); return false; }
       const left = r.value.attempts_left;
       showToast(`Granted 1 more attempt on ${quizTitle(q)} to ${name}${left === null ? '' : ` (${left} attempt${left === 1 ? '' : 's'} left)`}.`);
+      reloadAll();
+      return true;
+    }
+    if (pending.kind === 'pass') {
+      const m = pending.module;
+      const r = await passStudentModule(userId, m.module_id, trimmed);
+      if (!r.ok) { setDlgError(r.message); return false; }
+      showToast(`${moduleLabel(m.module_id)} passed for ${name}: ${r.value.lessons_completed} lesson${r.value.lessons_completed === 1 ? '' : 's'} completed, ${r.value.quizzes_passed} quiz${r.value.quizzes_passed === 1 ? '' : 'zes'} passed.`);
       reloadAll();
       return true;
     }
@@ -396,6 +405,33 @@ export const AdminStudentDetailPage: React.FC = () => {
           body={(
             <>
               <p>{name} gets their access back straight away. Modules follow the global release settings and any per-student overrides shown on this page.</p>
+              {dialogError}
+            </>
+          )}
+        />
+      );
+    }
+    if (pending.kind === 'pass') {
+      const m = pending.module;
+      const left = m.total_items - m.completed_items;
+      return (
+        <ConfirmDialog
+          title={`Pass ${moduleLabel(m.module_id)} for ${name}?`}
+          danger
+          confirmLabel="Pass module"
+          onConfirm={confirmPending}
+          onClose={closeDialog}
+          body={(
+            <>
+              <p>
+                Every lesson of <b>{moduleName(m.module_id)}</b> is marked complete for {name}{left > 0 ? ` (${left} not done yet)` : ''}, and every quiz
+                they have not passed gets a passing attempt with full marks (no answers). They can move on straight away.
+              </p>
+              <p style={{ marginTop: 8 }}>
+                It cannot be undone here: completed lessons stay complete. If {name} has submitted the assignment and this passes their last quiz,
+                they join a jury group. This is written to the audit log.
+              </p>
+              {noteField('pass-note', 'Reason (optional, for the audit log)', false)}
               {dialogError}
             </>
           )}
@@ -613,6 +649,13 @@ export const AdminStudentDetailPage: React.FC = () => {
                             )}
                           </div>
                           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                          {m.total_items > 0 && !m.is_complete && (
+                            <button type="button" className="btn btn-line btn-sm" data-testid="student-module-pass"
+                              aria-label={`Pass ${label} for ${name}`}
+                              onClick={() => { setNote(''); setDlgError(null); setPending({ kind: 'pass', module: m }); }}>
+                              <Icon name="check" size={14} /> Pass module
+                            </button>
+                          )}
                           {m.total_items > 0 && (
                             <Link className="btn btn-line btn-sm" to={`/admin/students/${userId}/modules/${m.module_id - 1}`}
                               data-testid="student-module-lessons" aria-label={`Lessons of ${label} for ${name}`}>

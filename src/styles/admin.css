@@ -107,3 +107,24 @@
 .aiw .adm-form .qr-num input{width:96px;flex:none}
 .aiw .qr-num .eq{font-weight:700;color:var(--t600);font-variant-numeric:tabular-nums}
 @media(max-width:520px){.aiw .qr-set{padding:8px 10px 2px}.aiw .qr-set .field{margin-left:0}}
+
+/* Jury presentation (admin → Jury presentation, 20261216006000) */
+.aiw .jury-adm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.aiw .jury-adm-stats>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.aiw .jury-adm-stats b{font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+.aiw .jury-adm-stats span{font-size:12.5px;color:var(--muted)}
+@media(max-width:860px){.aiw .jury-adm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.aiw .adm-table tr.sel td{background:var(--tTint)}
+.aiw .jury-adm-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--cream2);font-size:13.5px;color:var(--ink2)}
+.aiw .jury-adm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.aiw .jury-adm-card{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:#fff}
+.aiw .jury-adm-card header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.aiw .jury-adm-card h3{margin:0;font-size:17px;color:var(--ink)}
+.aiw .jury-adm-when{display:grid;grid-template-columns:70px 1fr;gap:4px 10px;font-size:13.5px;margin:0 0 10px;overflow-wrap:anywhere}
+.aiw .jury-adm-when dt{color:var(--muted)}
+.aiw .jury-adm-when dd{margin:0;color:var(--ink2)}
+.aiw .jury-adm-members{list-style:none;margin:0;padding:0;border-top:1px solid #EFEAE0}
+.aiw .jury-adm-members li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #EFEAE0;font-size:13.5px}
+.aiw .jury-adm-members .sub{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.aiw .jury-adm-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:620px){.aiw .jury-adm-row{grid-template-columns:1fr}}

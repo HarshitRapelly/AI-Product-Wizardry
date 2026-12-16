@@ -30,6 +30,8 @@ insert into public.module_access_overrides (user_id, module_id, access, note)
 values ('00000000-0000-4000-8041-0000000000b3', 2, 'locked', 'assignment checks');
 -- A deadline far away for the main part (the calendar date may already have passed on an old staging copy).
 update private.assignments set due_at = now() + interval '10 days', status = 'published' where id = 'm1-assignment';
+-- Start from no submissions (staging may have real test ones); rolled back.
+delete from private.submitted_assignments where assignment_id = 'm1-assignment';
 
 -- ===========================================================================
 -- A. Structure (as postgres)
@@ -406,12 +408,17 @@ declare
   v_list jsonb;
   v_up   uuid;
 begin
-  -- admins can check but never submit
+  -- admins (student view) may submit to try the flow (20261216005600), and start over; never counted as a student
   select (x -> 'latest_upload' ->> 'upload_id')::uuid into v_up from jsonb_array_elements(public.my_assignments()) x where x ->> 'id' = 'm1-assignment';
-  begin
-    perform public.submit_assignment(v_up);
-    raise exception 'FAIL G1: admin submitted';
-  exception when insufficient_privilege then null; end;
+  select x into v from jsonb_array_elements(public.admin_assignments()) x where x ->> 'id' = 'm1-assignment';
+  perform public.submit_assignment(v_up);
+  if (select (x ->> 'submitted')::int from jsonb_array_elements(public.admin_assignments()) x where x ->> 'id' = 'm1-assignment')
+     <> (v ->> 'submitted')::int then
+    raise exception 'FAIL G1: admin test submission counted';
+  end if;
+  if (public.admin_reset_my_test_submission('m1-assignment') ->> 'removed')::int <> 1 then
+    raise exception 'FAIL G1b: admin could not start over';
+  end if;
 
   select x into v from jsonb_array_elements(public.admin_assignments()) x where x ->> 'id' = 'm1-assignment';
   if (v ->> 'submitted')::int < 1 or (v ->> 'extensions')::int < 1 then
