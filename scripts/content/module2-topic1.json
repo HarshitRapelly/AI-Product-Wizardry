@@ -1,0 +1,33 @@
+{
+  "comment": "Module 2 (Market Discovery & Opportunity Assessment), Topic 1 'Framing the Research': the first two slide-deck lessons (sub-topics 1 and 2 of the curriculum sheet). Input for scripts/build-slide-lessons.py. Titles and topic title from the curriculum sheet; slides and slide text come from the PDFs (verbatim). Each PDF must match its sha256. Sub-topic 3 (Primary vs. secondary research) and Topics 2-3 follow later.",
+  "module_id": 3,
+  "topic_number": 1,
+  "topic_title": "Framing the Research",
+  "migration": "supabase/migrations/20261218006100_module2_topic1_content.sql",
+  "lessons": [
+    {
+      "id": "m2-ansoff-matrix",
+      "position": 1,
+      "title": "Introduction to Ansoff's Matrix",
+      "summary": "How a product chooses where to grow: four growth moves on one grid, how to place any move on it, and why risk rises away from home.",
+      "reading_minutes": 6,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M2_T1_ST1_ Introduction to Ansoff's Matrix.pptx.pdf",
+      "pdf_sha256": "0c16b3490d483988a485d641fe7ae2428ce620febb4b9881163589d93d77caaf",
+      "source_document_path": "module-2/topic-1/m2-t1-st1-introduction-to-ansoffs-matrix.pdf",
+      "links": []
+    },
+    {
+      "id": "m2-market-research-process",
+      "position": 2,
+      "title": "The market research process",
+      "summary": "Ask before you build: the five steps that take a product team from a research question to a decision, and the biases to watch on the way.",
+      "reading_minutes": 5,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M2_T1_ST2_ Market Research Process for a Product.pptx.pdf",
+      "pdf_sha256": "41edaf9b2acb11a91287bbe67ef39af6cd389fdd626cdccb0889151c58d3998b",
+      "source_document_path": "module-2/topic-1/m2-t1-st2-market-research-process.pdf",
+      "links": []
+    }
+  ]
+}

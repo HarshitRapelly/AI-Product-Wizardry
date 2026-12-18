@@ -73,9 +73,9 @@ export const QuizSessionPage: React.FC<{ mode: 'online' | 'offline'; moduleId?: 
   const mine = session && session.quizId === quizId ? session : null;
   const [result, setResult] = useState<QuizAttemptSummary | null>(null);
   const [closedReason, setClosedReason] = useState<string | null>(null);
-  // Set when this attempt completed every quiz the assignment needs: the result screen then takes the student to the
-  // jury presentation on the Assignments page (once per assignment).
-  const [juryNext, setJuryNext] = useState<{ to: string; submitted: boolean } | null>(null);
+  // Set when this attempt completed the assignment's module (every lesson and quiz): the result screen then takes the
+  // student to the module's assignment (once per assignment).
+  const [juryNext, setJuryNext] = useState<{ to: string; submitted: boolean; moduleNumber: number } | null>(null);
 
   const lessons = state.status === 'ready' ? state.lessons : [];
   const quizLesson = lessons.find((m) => m.kind === 'quiz' && m.status.subtopic.quizId === quizId) ?? null;
@@ -180,7 +180,7 @@ export const QuizSessionPage: React.FC<{ mode: 'online' | 'offline'; moduleId?: 
     if (passedNow) void checkAllQuizzesDone();
   };
 
-  /** After a pass: are all the assignment's quizzes (Module 0 to its module) now passed? Then go to the jury. */
+  /** After a pass: is the assignment's module now complete (every lesson and quiz)? Then go to the assignment. */
   const checkAllQuizzesDone = async () => {
     if (!uid) return;
     const next = await allQuizzesDoneOnce(uid, mode);
@@ -269,7 +269,7 @@ export const QuizSessionPage: React.FC<{ mode: 'online' | 'offline'; moduleId?: 
         {(!mine || result) && (
           <div className="flex items-center"><TopBack to={hubPath(mode, moduleNo, quizLesson ? (available ? quizLesson.key : lessons.find((m) => m.state === 'available')?.key ?? null) : null)} /></div>
         )}
-        {result && juryNext && <AllQuizzesDone to={juryNext.to} submitted={juryNext.submitted} />}
+        {result && juryNext && <AllQuizzesDone to={juryNext.to} submitted={juryNext.submitted} moduleNumber={juryNext.moduleNumber} />}
         {body}
         {mine && !result && available && questions.status === 'ready' && fullscreenSupported() && !fullscreen && (
           <FullscreenPrompt
@@ -285,27 +285,27 @@ export const QuizSessionPage: React.FC<{ mode: 'online' | 'offline'; moduleId?: 
 
 // ---------------------------------------------------------------------------- pieces
 /** Every quiz is passed: count down and go to the jury presentation (Assignments page), unless the student stays. */
-const AllQuizzesDone: React.FC<{ to: string; submitted: boolean }> = ({ to, submitted }) => {
+const AllQuizzesDone: React.FC<{ to: string; submitted: boolean; moduleNumber: number }> = ({ to, submitted, moduleNumber }) => {
   const navigate = useNavigate();
   const [left, setLeft] = useState(6);
   const [stay, setStay] = useState(false);
   useEffect(() => {
     if (stay) return undefined;
-    if (left <= 0) { navigate(to); return undefined; }
+    if (left <= 0) { navigate(to, { state: { moduleDone: moduleNumber } }); return undefined; }
     const h = window.setTimeout(() => setLeft((n) => n - 1), 1000);
     return () => window.clearTimeout(h);
-  }, [left, stay, navigate, to]);
+  }, [left, stay, navigate, to, moduleNumber]);
   return (
     <div className="bg-surface text-text rounded-2xl border border-border shadow-elevated p-5 sm:p-6 space-y-3" role="status" data-testid="quiz-all-done">
-      <p className="text-base font-bold text-primary">🎉 All quizzes complete!</p>
+      <p className="text-base font-bold text-primary">🎉 Module {moduleNumber} complete!</p>
       <p className="text-sm text-secondary">
         {submitted
           ? 'Your assignment is already submitted, so you’re now on the waiting list for the jury presentation.'
-          : 'Next: submit your assignment. Once it’s in, you’ll be on the waiting list for the jury presentation.'}
+          : `Next: submit your Module ${moduleNumber} assignment, then carry on with the next module.`}
         {!stay && <> Taking you there in {left}s…</>}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Link to={to} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-slate-800" data-testid="quiz-all-done-go">
+        <Link to={to} state={{ moduleDone: moduleNumber }} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-slate-800" data-testid="quiz-all-done-go">
           {submitted ? 'Go to the jury presentation' : 'Go to the assignment'}<ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Link>
         {!stay && (

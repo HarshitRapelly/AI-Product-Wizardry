@@ -5,7 +5,7 @@
 -- ROLLS BACK. Nothing is persisted. Ends with "ALL ADMIN CHECKS PASSED".
 --   A  = admin            S1 = registered student      S2 = registered student (suspended later)
 --   U  = signed up, not registered
--- Module tests use Module 0 (module_id 1) only — the only module with content.
+-- Module tests use Module 0 (module_id 1); "no content" tests use Module 3 (module_id 4; Modules 1 and 2 have content).
 -- =============================================================================
 
 begin;
@@ -45,9 +45,10 @@ begin
   if (select string_agg(module_id::text, ',' order by module_id) from public.curriculum_module_releases where released) <> '1' then
     raise exception 'FAIL: only Module 0 released';
   end if;
-  -- Module 1 (module_id 2) has its Topic 1 lessons since 20261125001700; Module 2 has none.
-  if not private.module_has_content(1::smallint) or not private.module_has_content(2::smallint) or private.module_has_content(3::smallint) then
-    raise exception 'FAIL: content expectations (Modules 0 and 1 have content, Module 2 has none)';
+  -- Module 1 (module_id 2) has content since 20261125001700, Module 2 (module_id 3) since 20261218006100; Module 3 has none.
+  if not private.module_has_content(1::smallint) or not private.module_has_content(2::smallint) or not private.module_has_content(3::smallint)
+     or private.module_has_content(4::smallint) then
+    raise exception 'FAIL: content expectations (Modules 0, 1 and 2 have content, Module 3 has none)';
   end if;
 end $$;
 
@@ -146,12 +147,12 @@ begin
   v := public.admin_overview();
   if (v ->> 'registered')::int < 2 or v -> 'open_modules' <> '[1]'::jsonb then raise exception 'FAIL: overview %', v; end if;
 
-  -- modules without content cannot be opened (Modules 2–11 stay locked)
-  begin perform public.admin_set_module_release(3::smallint, 'open'); raise exception 'FAIL: opened a module without content';
+  -- modules without content cannot be opened (Modules 3–11 stay locked)
+  begin perform public.admin_set_module_release(4::smallint, 'open'); raise exception 'FAIL: opened a module without content';
   exception when invalid_parameter_value then null; end;
-  begin perform public.admin_set_module_release(3::smallint, 'scheduled', now() + interval '1 day'); raise exception 'FAIL: scheduled a module without content';
+  begin perform public.admin_set_module_release(4::smallint, 'scheduled', now() + interval '1 day'); raise exception 'FAIL: scheduled a module without content';
   exception when invalid_parameter_value then null; end;
-  begin perform public.admin_set_student_module_access('00000000-0000-4000-8000-00000000ad11', 3::smallint, 'open'); raise exception 'FAIL: opened Module 2 for a student';
+  begin perform public.admin_set_student_module_access('00000000-0000-4000-8000-00000000ad11', 4::smallint, 'open'); raise exception 'FAIL: opened Module 3 for a student';
   exception when invalid_parameter_value then null; end;
   -- Module 1 has content since 20261125001700: an admin can open, schedule and lock it again
   perform public.admin_set_module_release(2::smallint, 'open');

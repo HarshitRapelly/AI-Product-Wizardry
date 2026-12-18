@@ -15,12 +15,12 @@ import { SlideDeck } from './SlideDeck';
 import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
 import { MAX_QUIZ_EXITS, quizChancesLeft, useActiveQuizSession } from '../../lib/quizSession';
 import { passMarkCount, type QuizState } from '../../lib/curriculumTypes';
-import { moduleStateOf } from '../../lib/moduleStatus';
+import { modulePagePath, moduleStateOf } from '../../lib/moduleStatus';
 import { MODULE_TITLES } from '../../config/program';
 import { useAuth } from '../../context/AuthContext';
 import { adminCompleteMyLesson, adminUndoMyLesson } from '../../services/curriculumService';
-import { invalidateMyAssignments } from '../../lib/myAssignmentsStore';
-import { allQuizzesDoneOnce, forgetAllQuizzesDone } from '../../lib/allQuizzesDone';
+import { invalidateMyAssignments, useMyAssignmentsShared } from '../../lib/myAssignmentsStore';
+import { allQuizzesDoneOnce, assignmentPath, forgetAllQuizzesDone } from '../../lib/allQuizzesDone';
 
 /** Full-screen quiz route for a quiz lesson (moduleNumber: 0 = "Module 0"). */
 export const quizRouteFor = (mode: string, quizId: string, moduleNumber = 0) => `/${mode}/module/${moduleNumber}/quiz/${encodeURIComponent(quizId)}`;
@@ -161,8 +161,20 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
       setSelectedId((cur) => (cur === doneKey ? nextKey : cur));
     }, prefersReducedMotion() ? 300 : 1100);
   };
-  /** Admins: complete a quiz lesson without taking the quiz. When it was the last quiz the assignment needs,
-   *  go straight to the jury card (once, like after passing a quiz). */
+  /** A lesson was just completed: when that completed the assignment's module (every lesson done), go to the
+   *  module's assignment (once per assignment; the next module is open by then); otherwise open the next lesson. */
+  const afterLessonDone = async (doneKey: string) => {
+    const next = user?.id ? await allQuizzesDoneOnce(user.id, mode) : null;
+    if (!next) { moveOnAfterComplete(doneKey); return; }
+    if (moveTimer.current !== null) window.clearTimeout(moveTimer.current);
+    // keep the tick visible for a moment, like moving on to the next lesson
+    moveTimer.current = window.setTimeout(() => {
+      moveTimer.current = null;
+      navigate(next.to, { state: { moduleDone: next.moduleNumber } });
+    }, prefersReducedMotion() ? 300 : 1100);
+  };
+  /** Admins: complete a quiz lesson without taking the quiz. When that completed the module, go to its
+   *  assignment (once, like after passing a quiz). */
   const adminCompleteQuiz = async (lesson: Lesson) => {
     if (adminMark?.status === 'pending') return;
     setAdminMark({ key: lesson.key, status: 'pending' });
@@ -171,9 +183,7 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
     setAdminMark(null);
     invalidateMyAssignments();
     await reload({ quiet: true });
-    const next = user?.id ? await allQuizzesDoneOnce(user.id, mode) : null;
-    if (next) { navigate(next.to); return; }
-    moveOnAfterComplete(lesson.key);
+    await afterLessonDone(lesson.key);
   };
   /** Admins: undo "complete" on their own account (reading, or the quiz with its attempts) to test again. */
   const [adminUndo, setAdminUndo] = useState<{ key: string; status: 'pending' | 'error'; message?: string } | null>(null);
@@ -183,7 +193,7 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
     setAdminUndo({ key: lesson.key, status: 'pending' });
     const r = await adminUndoMyLesson(lesson.status.subtopic.id, part);
     if (!r.ok) { setAdminUndo({ key: lesson.key, status: 'error', message: r.error.message }); return; }
-    if (part === 'quiz' && user?.id) forgetAllQuizzesDone(user.id);
+    if (user?.id) forgetAllQuizzesDone(user.id); // the module is not complete any more: show the assignment step again
     setDeckSeen((d) => { const n = { ...d }; delete n[lesson.status.subtopic.id]; return n; });
     invalidateMyAssignments();
     await reload({ quiet: true });
@@ -496,7 +506,7 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
                       attempts={state.attempts.filter((a) => a.quizId === selected.status.subtopic.quizId)}
                       qstate={state.quizStates?.find((q) => q.quizId === selected.status.subtopic.quizId) ?? null}
                       ackState={ackState[selected.status.subtopic.id] ?? { status: 'idle' }}
-                      onFinish={() => void acknowledge(selected.status.subtopic)}
+                      onFinish={() => void acknowledge(selected.status.subtopic).then((ok) => { if (ok) { invalidateMyAssignments(); void afterLessonDone(selected.key); } })}
                       admin={isAdmin ? {
                         state: adminMark?.key === selected.key ? adminMark : null,
                         onComplete: () => void adminCompleteQuiz(selected),
@@ -545,7 +555,7 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
                             acknowledged={selected.status.acknowledged}
                             blockedReason={deckBlocked}
                             state={ackState[id] ?? { status: 'idle' }}
-                            onConfirm={() => void acknowledge(selected.status.subtopic).then((ok) => { if (ok) moveOnAfterComplete(selected.key); })}
+                            onConfirm={() => void acknowledge(selected.status.subtopic).then((ok) => { if (ok) { invalidateMyAssignments(); void afterLessonDone(selected.key); } })}
                             mode={mode}
                           />
                         );
@@ -606,6 +616,7 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
                         <p className="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-4 text-sm font-semibold text-emerald-800" data-testid="module-finished">
                           All Module {moduleNo} lessons are complete.
                         </p>
+                        <ModuleAssignmentCard mode={mode} moduleNo={moduleNo} accentText={accentText} />
                         <NextModuleCard mode={mode} moduleId={moduleId} accentText={accentText} />
                       </div>
                     )
@@ -620,8 +631,34 @@ export const CurriculumModuleHub: React.FC<Props> = ({ mode, moduleId, onProgres
   );
 };
 
-/** Modules that have their own page so far (display numbers); later modules link to the Modules list. */
-const LAST_ROUTED_MODULE = 1;
+/**
+ * Shown when every lesson of a module is complete and the module has an assignment: the next step before the
+ * next module (the student is taken there once automatically; this card stays as the way back).
+ */
+const ModuleAssignmentCard: React.FC<{ mode: 'online' | 'offline'; moduleNo: number; accentText: string }> = ({ mode, moduleNo, accentText }) => {
+  const { user } = useAuthAndCourse();
+  const items = useMyAssignmentsShared(user?.id ?? null, false);
+  const a = items?.find((x) => x.module_number === moduleNo && x.state !== 'locked');
+  if (!a) return null;
+  const submitted = a.state === 'submitted';
+  return (
+    <Link
+      to={assignmentPath(mode, submitted)}
+      data-testid="module-assignment"
+      data-state={a.state}
+      className="w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl border border-border hover:border-slate-300 hover:bg-slate-50 transition-colors text-left no-underline"
+    >
+      <span>
+        <span className="block text-[10px] font-bold uppercase tracking-wider text-text-muted">
+          {submitted ? `Module ${moduleNo} assignment · submitted` : `Next · Module ${moduleNo} assignment`}
+        </span>
+        <span className="block text-sm font-bold text-primary">{a.title}</span>
+        {!submitted && a.state === 'open' && <span className="block text-xs text-secondary mt-0.5">Submit it, then carry on with the next module.</span>}
+      </span>
+      <ArrowRight className={`w-5 h-5 ${accentText}`} aria-hidden="true" />
+    </Link>
+  );
+};
 
 /**
  * Shown when every lesson of a module is complete: one tap to the next module. If the next module is
@@ -632,7 +669,7 @@ const NextModuleCard: React.FC<{ mode: 'online' | 'offline'; moduleId: number; a
   const nextNo = moduleId; // display number of the next module (moduleId 1 = "Module 0")
   if (nextNo >= MODULE_TITLES.length) return null; // last module of the programme
   const open = moduleProgress.status === 'ready' && moduleStateOf(moduleProgress, moduleId + 1) !== 'locked';
-  const to = nextNo <= LAST_ROUTED_MODULE ? `/${mode}/module/${nextNo}` : `/${mode}/modules`;
+  const to = modulePagePath(mode, nextNo);
   return (
     <Link
       to={to}

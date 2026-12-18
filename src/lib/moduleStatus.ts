@@ -36,6 +36,12 @@ export const isModuleReleased = (moduleId: number) => openModules.has(moduleId);
 /** level_id → display number ("Module 0" … "Module 11"). */
 export const moduleNumberOf = (moduleId: number) => moduleId - 1;
 
+/** Modules that have their own page so far (display numbers 0 … 2); later modules link to the Modules list. */
+export const LAST_ROUTED_MODULE = 2;
+/** A module's page by display number (Module 0 = 0), or the Modules list for modules without a page yet. */
+export const modulePagePath = (mode: string, moduleNo: number) =>
+  moduleNo <= LAST_ROUTED_MODULE ? `/${mode}/module/${moduleNo}` : `/${mode}/modules`;
+
 export function rowsOf(p: ModuleProgressState): ModuleProgressRow[] {
   return p.status === 'ready' ? p.rows : [];
 }
