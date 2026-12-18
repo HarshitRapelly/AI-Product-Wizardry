@@ -1,0 +1,22 @@
+{
+  "comment": "Module 2 (Market Discovery & Opportunity Assessment), Topic 1 'Framing the Research', sub-topic 3 of 3 (slide deck 'Primary vs. secondary research'). Input for scripts/build-slide-lessons.py. Title from the curriculum sheet; slides and slide text come from the PDF (verbatim). The PDF must match its sha256. Position 3: sub-topics 1-2 are 20261218006100 (positions 1-2); Topic 2 starts at position 4 (20261218006500).",
+  "module_id": 3,
+  "topic_number": 1,
+  "topic_title": "Framing the Research",
+  "migration": "supabase/migrations/20261218006400_module2_topic1_primary_secondary.sql",
+  "other_topic_lessons": ["m2-ansoff-matrix", "m2-market-research-process"],
+  "lessons": [
+    {
+      "id": "m2-primary-secondary-research",
+      "position": 3,
+      "title": "Primary vs. secondary research",
+      "summary": "Read first, then ask: what secondary research gives you for free, what only primary research can answer, and a sensible order for using both.",
+      "reading_minutes": 5,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M2_T1_ST3_ Primary and Secondary Research for a Product.pptx.pdf",
+      "pdf_sha256": "079d6b804fadde5f21c919652f82d5664e97f3baa4e3729866c9274c38a7147b",
+      "source_document_path": "module-2/topic-1/m2-t1-st3-primary-secondary-research.pdf",
+      "links": []
+    }
+  ]
+}
