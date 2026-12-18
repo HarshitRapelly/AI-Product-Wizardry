@@ -11,6 +11,8 @@ import { CurriculumModuleHub } from './CurriculumModuleHub';
 export const MODULE0_ID = 1;
 /** module_id of "Module 1". */
 export const MODULE1_ID = 2;
+/** module_id of "Module 2". */
+export const MODULE2_ID = 3;
 
 /**
  * A module's page for both portals (Module 0, Module 1, …). Header labels come from the module list

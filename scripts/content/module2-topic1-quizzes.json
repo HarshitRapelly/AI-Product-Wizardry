@@ -1,0 +1,475 @@
+{
+  "comment": "Module 2, Topic 1 'Framing the Research' quizzes: 20 questions after each of the two slide-deck lessons. Questions, options, correct answers and explanations are verbatim from the programme team's question sheets 'Module 2_Topic 1_Question Answers - ST1.pdf' and '- ST2.pdf' (18 Dec 2026), extracted with pymupdf find_tables; the sheets' 'A) '..'D) ' option prefixes are dropped, line wraps joined. One repair: ST2 Q6 and Q7 explanations had lost their opening quote in the sheet (\"Why?' is\", \"How many?' is\"); restored. Same rules as the Module 1 quizzes: pass mark 80 % (16 of 20), 3 attempts until passed, options keep their A-D order, the question ORDER is shuffled once (fixed, reproducible from 'shuffle_seed'). Input for scripts/build-quiz-sql.py.",
+  "module_id": 3,
+  "module_label": "Module 2",
+  "topic_label": "Topic 1",
+  "content_migration": "20261218006100",
+  "lessons_comment": "m2-ansoff-matrix, m2-market-research-process",
+  "migration": "supabase/migrations/20261218006200_module2_topic1_quizzes.sql",
+  "pass_mark_percent": 80,
+  "max_attempts": 3,
+  "block": {
+    "heading": "Check your understanding: 20 questions",
+    "intro": "Read each scenario or question and choose the one best answer. You need 16 of 20 to pass; the next lesson opens when you pass.",
+    "review_intro": "Check your answers only after you have tried all 20 questions.",
+    "post_submission_note": "If you got 16 or more right, you passed and the next lesson is open. If you got fewer, go through the slides again before you retake the quiz."
+  },
+  "quizzes": [
+    {
+      "subtopic_id": "m2-ansoff-matrix",
+      "quiz_id": "m2-ansoff-matrix-quiz",
+      "source": "Module 2_Topic 1_Question Answers - ST1.pdf",
+      "shuffle_seed": 211,
+      "questions": [
+        {
+          "prompt": "Your team must place a growth idea on Ansoff's grid. Four colleagues each propose two questions to ask about the move. Which pair is correct?",
+          "options": [
+            "Is the company profitable today? Is the target market large enough to be worth it?",
+            "Is the idea new to the world? Is the idea cheaper than the main rival's version?",
+            "Is the product digital or physical? Is the launch planned for this financial year?",
+            "Is the product new to us? Are the customers or places new to us?"
+          ],
+          "answer": "D",
+          "explanation": "Ansoff's grid has two axes, product and market. Asking whether the product is new and whether the customers or places are new, both from the company's point of view, places any move in one of four boxes."
+        },
+        {
+          "prompt": "A payments app with 5 million active users offers cashback so that existing users pay their bills through it every month instead of a few times a year. The app itself does not change. Which box is this?",
+          "options": [
+            "Market development, because the cashback offer reaches brand-new people.",
+            "Market penetration: same product, same customers, more usage.",
+            "Product development, because cashback is a new offer added to the app.",
+            "Diversification, because the company is changing the business it is in."
+          ],
+          "answer": "B",
+          "explanation": "Nothing about the product or the customer base is new. UPI growing inside India and Amazon Prime's free shipping are both examples of deepening use among people already served."
+        },
+        {
+          "prompt": "A food-delivery app that works well in Hyderabad opens in Pune with the same app, the same features and the same model. Which box is this?",
+          "options": [
+            "Market penetration, because the app and its features are exactly the same.",
+            "Product development, because entering a new city counts as a new product.",
+            "Market development: same product, new places and customers.",
+            "Diversification, because Pune is a new market the company has never served."
+          ],
+          "answer": "C",
+          "explanation": "Netflix launching in 130+ countries at once (2016) and UPI linking with Singapore's PayNow (2023) are examples of the same move: the product stayed the same and the map changed."
+        },
+        {
+          "prompt": "A car maker with a loyal base of petrol-SUV buyers in India launches an electric SUV aimed at those same buyers. Which box is this?",
+          "options": [
+            "Product development: new product, same customers.",
+            "Market penetration, because the buyers being targeted are exactly the same.",
+            "Market development, because electric vehicles are a different market altogether.",
+            "Diversification, because an electric car is built on a whole new technology."
+          ],
+          "answer": "A",
+          "explanation": "Like the Tata Nexon EV for Indian car buyers the company already served, the offer is new while the audience is familiar. Only one thing changes."
+        },
+        {
+          "prompt": "An online store that serves shoppers launches a storage service for software developers, priced per GB per month. Which box is this?",
+          "options": [
+            "Product development, because cloud storage is a new product for the company.",
+            "Market development, because software developers are new customers for the store.",
+            "Diversification: new product and new customers.",
+            "Market penetration, because the company already operates its business online."
+          ],
+          "answer": "C",
+          "explanation": "Amazon S3 in 2006 changed both things at once: an online retailer serving shoppers began selling storage to developers. That is the biggest leap on the grid."
+        },
+        {
+          "prompt": "A colleague says, 'UPI is a penetration story, so linking it with Singapore's PayNow is penetration too.' What is the best response?",
+          "options": [
+            "Agree with the colleague: a company stays in the same box for all of its moves.",
+            "Reclassify it as diversification, since a different country is now involved in it.",
+            "Reclassify it as product development, since the PayNow link uses new technology.",
+            "Market development: classify the move, not the company; same product, new place."
+          ],
+          "answer": "D",
+          "explanation": "UPI sits in two different boxes: penetration inside India and market development with Singapore in 2023. Classification is a snapshot of one move, not a label on a company."
+        },
+        {
+          "prompt": "A phone-accessory seller with an online base of customers starts selling a smartwatch strap range. A rival has sold straps for years. A colleague says, 'It's not new, so this is just penetration.' What is the better call?",
+          "options": [
+            "Agree with the colleague: if rivals already sell straps, the product is not new.",
+            "Ask 'new to whom?': it is new to this company, so it is product development.",
+            "It is market development, because strap buyers form a new market for the seller.",
+            "It is diversification, because the company has never sold straps of any kind before."
+          ],
+          "answer": "B",
+          "explanation": "Always ask 'new to whom?' and answer for the company, not the world. Yes to a new product and no to new customers gives product development."
+        },
+        {
+          "prompt": "A cash-tight team compares four growth moves. Which statement about risk is correct?",
+          "options": [
+            "Penetration is lowest risk, diversification highest; the middle two change one thing.",
+            "Diversification is lowest risk, because there is no existing business it can hurt.",
+            "Market development is always highest risk, because it always means going overseas.",
+            "Penetration is the highest risk of all, because competitors are already established there."
+          ],
+          "answer": "A",
+          "explanation": "The further a move is from what you already know, the greater the risk. Known product and known customers is nearest home, the two middle moves each change one thing, and diversification changes both."
+        },
+        {
+          "prompt": "A consultant shows a chart labelled 'illustrative', with risk bars rising from penetration to diversification, and says, 'This proves diversification fails more often, so we should never do it.' What is the best response?",
+          "options": [
+            "Agree: the bar heights are real failure rates, so diversification should be avoided.",
+            "Ignore the idea of rising risk entirely, since an illustrative chart has no data behind it.",
+            "The bars only illustrate rising risk; test your own move with your own evidence.",
+            "Rank the four boxes purely by the height of their bars and pick the shortest one."
+          ],
+          "answer": "C",
+          "explanation": "An illustrative chart shows the shape of an idea, not measured failure rates. Risk rising as a move gets further from the core business is a principle that follows Ansoff, not a measured law, so judge each move on its own evidence."
+        },
+        {
+          "prompt": "An intern writes in a report, 'Amazon is a diversification company.' Amazon launched Prime in 2005 and S3 in 2006. How should the report be corrected?",
+          "options": [
+            "Leave the sentence as it is, because each company belongs in exactly one box.",
+            "Classify each move: Prime is penetration; S3 is diversification.",
+            "Label both Prime and S3 as market development, since both reached more people.",
+            "Label both Prime and S3 as product development, since both were new offerings."
+          ],
+          "answer": "B",
+          "explanation": "Companies do not stay in one box. Prime deepened shopping among existing customers, while S3 leapt to developers. Classification is a snapshot of one move, not a label on a company: two boxes, one company."
+        },
+        {
+          "prompt": "Match each move to its box: (1) UPI transactions growing inside India from 2 to 24,162 crore a year, (2) UPI linked with Singapore's PayNow, (3) the Tata Nexon EV for existing Tata buyers, (4) Amazon S3 for developers.",
+          "options": [
+            "(1) Market development, (2) Penetration, (3) Diversification, (4) Product development.",
+            "(1) Penetration, (2) Product development, (3) Market development, (4) Diversification.",
+            "(1) Product development, (2) Diversification, (3) Penetration, (4) Market development.",
+            "(1) Penetration, (2) Market development, (3) Product development, (4) Diversification."
+          ],
+          "answer": "D",
+          "explanation": "Each is placed by asking whether the product and the customers or places are new to the company: no and no, no and yes, yes and no, yes and yes."
+        },
+        {
+          "prompt": "Data shows your app's existing users open it only once a month. Your leadership asks where to look for growth first. What fits the idea of risk best?",
+          "options": [
+            "Start with penetration: more usage from people you already serve.",
+            "Enter several new countries first, to prove the product works in other markets.",
+            "Build an unrelated new product for new customers first, to find a bigger market.",
+            "Skip the analysis and choose diversification first, for the biggest possible upside."
+          ],
+          "answer": "A",
+          "explanation": "Penetration changes nothing about the product or customers, so it is the lowest-risk place to look first. It does not forbid the other boxes; it sets the order of risk."
+        },
+        {
+          "prompt": "An Indian mattress company launches a smartwatch for overseas consumers it has never served. A teammate calls it 'product development, because it's a new product.' What is the correct box?",
+          "options": [
+            "Diversification: both product and customers are new to the company.",
+            "Product development, because the new product is the main change being made here.",
+            "Market development, because the customers being targeted are based overseas.",
+            "Market penetration, because the company already sells products to consumers."
+          ],
+          "answer": "A",
+          "explanation": "Yes to a new product and yes to new customers or places gives diversification. Calling it product development ignores that the customers are also new."
+        },
+        {
+          "prompt": "A learning app built for college students is sold to schools, with no change to the product. Which box is this?",
+          "options": [
+            "Market penetration, because the app itself is completely unchanged.",
+            "Product development, because schools represent a new use for the app.",
+            "Market development: same product, new customers.",
+            "Diversification, because schools are an entirely new sector for the company."
+          ],
+          "answer": "C",
+          "explanation": "Market development covers new customers or places for the same product. Only the customer side changes."
+        },
+        {
+          "prompt": "A student wants to quote Ansoff's 1957 article, with page numbers copied from lecture slides that cite it from memory. What is the right approach?",
+          "options": [
+            "Quote the slides' page numbers as verified facts, since the slides are the course source.",
+            "Skip citing Ansoff altogether and cite only the 2001 study that used his matrix.",
+            "Cite it as 1957 without checking anything further, since the year at least is right.",
+            "Check the original article first, since the slides cited it from memory."
+          ],
+          "answer": "D",
+          "explanation": "A citation given from memory can be wrong in its details. Good practice is to check the primary source rather than repeat an unverified detail. For reference, the article is Ansoff, H. I. (1957), 'Strategies for Diversification', Harvard Business Review, 35(5), 113-124; any quoted page should be checked against it."
+        },
+        {
+          "prompt": "A student asks, 'Why study Ansoff's growth matrix alongside the product life cycle?' What is the best answer?",
+          "options": [
+            "The Ansoff matrix is only useful for products that have already entered their decline.",
+            "A 2001 study found a link between a company's strategy and its product life cycle.",
+            "The lifecycle stages were originally derived from Ansoff's product-market growth grid.",
+            "The matrix only applies to very large companies that already have mature products."
+          ],
+          "answer": "B",
+          "explanation": "Ginevičius and Auškalnytė (2001) built a method to evaluate a company's strategy with the Ansoff matrix and found a connection between the strategy a company applies and the life-cycle stage of its products, so growth choices and lifecycle stage are worth studying together."
+        },
+        {
+          "prompt": "A PM maps Netflix's history on the grid. Which pair is correct?",
+          "options": [
+            "2007 streaming: product development; 2016 global launch: market development.",
+            "2007 streaming: market development; 2016 global launch: product development.",
+            "Both 2007 and 2016 are diversification, because each move changed the business.",
+            "Both 2007 and 2016 are penetration, because they served the same subscriber base."
+          ],
+          "answer": "A",
+          "explanation": "In 2007 instant watching was a new product for the same subscribers. In 2016 the same service reached 130+ new countries. Netflix moved between boxes over time."
+        },
+        {
+          "prompt": "A company that already sells cloud services to developers launches a developer storage service. A colleague says, 'It's diversification, like Amazon S3.' What is the best response?",
+          "options": [
+            "Yes: any launch of a storage service counts as diversification for any company.",
+            "Yes: Amazon S3 settled the answer for every company that launches storage.",
+            "No: it is market development, because storage always reaches new kinds of customer.",
+            "No: its customers are not new, so at most it is product development."
+          ],
+          "answer": "D",
+          "explanation": "The box depends on the company. For Amazon in 2006, developers were new customers, so S3 was a leap. For a company already serving developers the customers are not new: a new storage service is product development, or penetration if it only extends a service they already sell."
+        },
+        {
+          "prompt": "Asked 'which box is your favourite app in, and which should it try next?', a student writes only 'Diversification, because it has the biggest upside.' What is missing?",
+          "options": [
+            "Nothing is missing: the biggest upside is the only criterion that ever needs to be given.",
+            "Current box, target box and the cost of the move, since risk rises away from home.",
+            "A complete list of rival apps that already compete in the same category today.",
+            "The total number of countries the app already operates in, with user counts."
+          ],
+          "answer": "B",
+          "explanation": "A good answer to 'which box, and what next?' names where the app is now, the next box, and what that move would cost, since risk rises the further a move is from home."
+        },
+        {
+          "prompt": "A streaming firm with 10 million home-country subscribers considers: (a) a family plan pushed to existing subscribers, (b) launching in a neighbouring country, (c) live sports for current subscribers, (d) selling cloud services to developers. Which analysis is right?",
+          "options": [
+            "(a) market development, (b) penetration, (c) diversification, (d) product development; (a) is riskiest.",
+            "(a) product development, (b) diversification, (c) penetration, (d) market development; all carry equal risk.",
+            "(a) penetration, (b) market development, (c) product development, (d) diversification; (d) is riskiest.",
+            "All four are diversification, because the firm is trying something new each time."
+          ],
+          "answer": "C",
+          "explanation": "Each move is placed by asking whether the product and the customers are new to the firm. Diversification changes both and is furthest from home. Always ask 'new to whom?' and classify the move, not the company."
+        }
+      ]
+    },
+    {
+      "subtopic_id": "m2-market-research-process",
+      "quiz_id": "m2-market-research-process-quiz",
+      "source": "Module 2_Topic 1_Question Answers - ST2.pdf",
+      "shuffle_seed": 212,
+      "questions": [
+        {
+          "prompt": "A team reads about Coca-Cola's 1985 New Coke case: nearly 200,000 blind taste tests, and the launch still went wrong. Their own plan is a small blind sip test for a new drink. What is the main lesson to apply?",
+          "options": [
+            "Run far more taste tests than Coca-Cola did, because its sample was clearly too small.",
+            "Avoid customer research, because customers cannot be trusted to tell the truth.",
+            "Good research can still fail; also ask how people feel about losing the original.",
+            "Trust blind taste tests above every other kind of evidence when launching a drink."
+          ],
+          "answer": "C",
+          "explanation": "The tests measured taste and missed people's emotional attachment to the original, and how they would feel about it being taken away. Good answers to the wrong question are still wrong."
+        },
+        {
+          "prompt": "A student team wants to decide whether to build a campus study-buddy app. Which order of the research process is correct?",
+          "options": [
+            "Define the problem, design the research, collect the data, analyse it, decide.",
+            "Collect the data, define the problem, analyse it, design the research, decide.",
+            "Design the research, collect the data, define the problem, decide, analyse it.",
+            "Decide, collect the data, design the research, define the problem, analyse it."
+          ],
+          "answer": "A",
+          "explanation": "The five steps run from a question to a decision: define, design, collect, analyse, decide. Starting with data before the problem is defined is a common mistake."
+        },
+        {
+          "prompt": "A team's first research question is 'Do students want a study app?' Everyone they ask says yes. Which rewrite is the sharpest?",
+          "options": [
+            "How many students on campus would download a study app if we built one?",
+            "Which features would students most like to see included in a study app?",
+            "Would students be willing to pay a monthly subscription fee for a study app?",
+            "What are students trying to get done the night before an exam?"
+          ],
+          "answer": "D",
+          "explanation": "A weak question gets a polite yes and teaches nothing. The sharper question names the job, which shapes the product. The other options still assume the app."
+        },
+        {
+          "prompt": "A product manager's research says 'our milkshake buyers are commuters aged 30 to 45', and the plan is more flavours. In the milkshake case, what did the research find that changes this?",
+          "options": [
+            "Buyers should be grouped by age band and income before any other analysis is done.",
+            "One shake did two jobs, and its rivals were bagels, bananas and boredom.",
+            "The real rivals were other milkshake brands, so a wider flavour range matters most.",
+            "Morning and afternoon buyers wanted exactly the same thing from the milkshake they bought."
+          ],
+          "answer": "B",
+          "explanation": "In Christensen's milkshake case, morning commuters wanted something to fight boredom and hunger on a long drive; afternoon parents wanted a treat to calm their children. The job, not the customer profile, is the unit of analysis, so start from the job."
+        },
+        {
+          "prompt": "Before interviewing anyone, a team wants to survey 1,000 students about study habits. What should they do first?",
+          "options": [
+            "Run the 1,000-student survey, because primary data always fits the question best.",
+            "Skip data collection altogether and start building a prototype straight away.",
+            "Ask friends in their own hostel what they think, since they are easy to reach.",
+            "Check secondary data first: existing reports, reviews and campus surveys."
+          ],
+          "answer": "D",
+          "explanation": "Look in the library before you knock on doors. Secondary data is not made for your question, but it is fast and cheap and can sharpen what you ask next."
+        },
+        {
+          "prompt": "The team has no idea why students panic before exams. Which method fits that question?",
+          "options": [
+            "A large survey of the whole campus with fixed multiple-choice answers.",
+            "Only secondary data from app stores, without talking to any students at all.",
+            "Exploratory research: open interviews and observation with a few students.",
+            "A ranking exercise in which students order reasons before any interviews happen."
+          ],
+          "answer": "C",
+          "explanation": "'Why?' is an exploratory question, answered with a few interviews. It finds what you did not know to ask. Counting comes after."
+        },
+        {
+          "prompt": "Interviews have surfaced five distinct student needs. The team now wants to know how common each need is. What fits?",
+          "options": [
+            "Descriptive research: a larger survey that counts how common each need is.",
+            "Five more open interviews with the same few students who were interviewed before.",
+            "Observation of a single student for a full week to see which needs come up.",
+            "Skip the counting and build for the needs of whoever complained the loudest."
+          ],
+          "answer": "A",
+          "explanation": "'How many?' is a descriptive question, answered by a survey of a larger sample. A sound sequence is to explore why first, then count how many."
+        },
+        {
+          "prompt": "A student says in an interview, 'I never know what will be on the test.' Which is the best need statement?",
+          "options": [
+            "An app that predicts which questions will appear on the exam.",
+            "Helps me know what to focus on before a test.",
+            "Students want a study app.",
+            "Students are disorganised and need more discipline."
+          ],
+          "answer": "B",
+          "explanation": "A need statement strips out the solution and keeps the want, in the customer's own terms. The voice-of-customer path is interviews, then need statements, then customers ranking how important each is."
+        },
+        {
+          "prompt": "A team surveys 40 friends from their own hostel and reports, 'Students want a chat feature.' What is the problem?",
+          "options": [
+            "Nothing is wrong at all, because every single respondent in the sample is a student.",
+            "The sample only needs to be larger, so survey more friends from the same hostel.",
+            "It reflects hostel friends only; widen the sample to students across campus.",
+            "Only the wording of the survey question needs improving before running it again."
+          ],
+          "answer": "C",
+          "explanation": "A sample is a window, so ask who is standing outside it. More of the same people does not fix who is missing."
+        },
+        {
+          "prompt": "A survey goes to 2,000 students and 120 reply, mostly very happy or very annoyed. What should the team conclude?",
+          "options": [
+            "The 120 replies are representative, since the extremes always show the truth.",
+            "Response rates never matter as long as the answers that come back are clear.",
+            "The students who stayed silent must all agree with the ones who replied.",
+            "The silent middle may be missing, so treat the results with caution."
+          ],
+          "answer": "D",
+          "explanation": "Who chose to reply matters. The keen and the annoyed answer, and the indifferent middle stays silent, so the results may be skewed."
+        },
+        {
+          "prompt": "In a survey, 80% of students say they would use the study app. After launch, few open it twice. What is the best explanation?",
+          "options": [
+            "People predict kindly; say and do differ, so watch actual behaviour.",
+            "Students lied on purpose in the survey to mislead the team about the app.",
+            "A survey is always worse than a guess, so the team should not have run one.",
+            "The sample was too large, which made the survey results unreliable overall."
+          ],
+          "answer": "A",
+          "explanation": "Say versus do is a known gap. Watching what people actually do is a harder test than asking what they would do."
+        },
+        {
+          "prompt": "Match each to its term: (1) 'Most interviewees describe the same last-night panic.' (2) 'The job is deciding what to study first, not finding notes.' (3) 'Build a prioritiser first and defer the chat feature.'",
+          "options": [
+            "(1) Insight, (2) Pattern, (3) Decision.",
+            "(1) Pattern, (2) Insight, (3) Decision.",
+            "(1) Decision, (2) Pattern, (3) Insight.",
+            "(1) Pattern, (2) Decision, (3) Insight."
+          ],
+          "answer": "B",
+          "explanation": "Analysis turns raw data into a pattern, then an insight, then a decision. Research earns its keep only when it changes a decision."
+        },
+        {
+          "prompt": "A manager says, 'Cooper and Kleinschmidt studied 203 new products and proved that market research guarantees success.' What is the best response?",
+          "options": [
+            "Agree: a study of 203 products is large enough to prove research guarantees success.",
+            "Reject it: the study found that market research made no difference at all.",
+            "It proves that product superiority never matters to commercial success.",
+            "Association, not proof: superiority came first, then early pre-development work."
+          ],
+          "answer": "D",
+          "explanation": "Cooper and Kleinschmidt (1987) compared past winners and losers among 203 new products, so the result shows association, not proof. They found product superiority was the number one success factor, and that project definition and early pre-development work, which includes market research, were the most critical steps in the process."
+        },
+        {
+          "prompt": "A team hands over a 60-page research report with no recommendation, then builds the chat feature it had planned all along. What step was missed?",
+          "options": [
+            "Collect a much larger sample before writing up any of the findings.",
+            "Add more pages of analysis so the report covers every possible angle.",
+            "Name the decision up front and end with a recommended action.",
+            "Run the same research again after launch to confirm the original plan."
+          ],
+          "answer": "C",
+          "explanation": "Research earns its keep only when it changes a decision. Ask what decision the research will inform, and end with a recommendation."
+        },
+        {
+          "prompt": "After launch, a manager says, 'Research is over; now we just sell.' What is the best response?",
+          "options": [
+            "Agree, because all of the uncertainty about the product disappears at launch.",
+            "Launch starts the next study: track usage, support messages and interviews.",
+            "Stop listening to customers now and trust the original pre-launch survey instead.",
+            "Wait a full year after launch before looking at any of the product's data."
+          ],
+          "answer": "B",
+          "explanation": "The process is a loop, not a line. Launch is the cheapest, most honest study you will ever run, so listen to usage numbers, support messages and follow-up interviews, then adjust."
+        },
+        {
+          "prompt": "A team opens a survey tool and starts writing questions before discussing anything else. What should they do first?",
+          "options": [
+            "Name the decision the research will inform, then choose the method.",
+            "Pick whichever research method is cheapest and fastest to run this week.",
+            "Copy a competitor's questionnaire so the team does not have to write one.",
+            "Fix the sample size first and decide the topic of the survey afterwards."
+          ],
+          "answer": "A",
+          "explanation": "Question first: name the decision before choosing a method. Without that, methods are chosen for convenience."
+        },
+        {
+          "prompt": "A student writes in a thesis, 'Coca-Cola ran exactly 200,000 taste tests (a measured fact).' What should they do?",
+          "options": [
+            "Keep it as written, since the figure comes from a peer-reviewed academic study.",
+            "Delete the case completely, since the New Coke launch never actually happened.",
+            "Treat 200,000 as an unsourced, widely told figure and check sources first.",
+            "Quote the number as precise and cite the lecture slides as the source."
+          ],
+          "answer": "C",
+          "explanation": "The New Coke story is widely retold in secondary sources, such as Hartley's Marketing Mistakes (1995), but the exact number of taste tests is rarely traced to a primary record. Treat it as an approximate, widely reported figure and check the original sources before citing it as fact."
+        },
+        {
+          "prompt": "To learn why students procrastinate, a team runs a 500-person survey with fixed answers. What went wrong?",
+          "options": [
+            "Nothing went wrong, because large surveys are the best way to find out why.",
+            "Method did not fit: 'why' needs interviews first; surveys count how many.",
+            "They should have skipped research and trusted their own study habits instead.",
+            "They should have relied only on secondary data and not asked students at all."
+          ],
+          "answer": "B",
+          "explanation": "Fit the method: why needs interviews, how many needs a survey. A fixed-answer survey can only count what you already thought to ask."
+        },
+        {
+          "prompt": "A mentor asks a team, 'What would you most hate to learn after you launch?' How should the team use that question?",
+          "options": [
+            "Make it the first research question and ask it now, while asking is cheap.",
+            "Wait until after launch and see whether the thing you dreaded actually happens.",
+            "Treat the question as a clear sign that the product should be cancelled now.",
+            "Skip it entirely, since research can never reduce the risks of a launch."
+          ],
+          "answer": "A",
+          "explanation": "Research does not remove risk; it decides which risks you take on purpose. The worst thing to learn is the first thing to test."
+        },
+        {
+          "prompt": "A team asked 30 hostel friends 'Do you want a study app?', got 28 yeses, built a full app with chat, launched, and stopped looking at data. Which fix list is best?",
+          "options": [
+            "Ask the same question to 300 hostel friends instead of 30, then launch the full app as planned.",
+            "Add more features before launch, trust the 28 yeses, and skip any further research after launch.",
+            "Skip interviews, run one survey of the same friends, and stop listening once the report is written.",
+            "Sharpen the question, check secondary data, interview then survey widely, watch use after launch."
+          ],
+          "answer": "D",
+          "explanation": "The case fails at definition (weak question), collection (narrow sample, say versus do) and the loop (no listening after launch). The fix goes through the whole process."
+        }
+      ]
+    }
+  ]
+}

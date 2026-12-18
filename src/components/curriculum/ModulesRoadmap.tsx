@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
-import { activeModuleLabel, lockReasonOf, moduleNumberOf, moduleStateOf, rowsOf } from '../../lib/moduleStatus';
+import { LAST_ROUTED_MODULE, activeModuleLabel, lockReasonOf, moduleNumberOf, moduleStateOf, rowsOf } from '../../lib/moduleStatus';
 import { MODULE_TITLES } from '../../config/program';
 import { Icon } from '../aiw/Icon';
 
@@ -36,7 +36,8 @@ export const ModulesRoadmap: React.FC<{ mode: 'online' | 'offline' }> = ({ mode 
           const reason = lockReasonOf(moduleProgress, id);
           const row = rows.find((r) => r.moduleId === id);
           const pct = row ? Math.round(row.completionFraction * 100) : 0;
-          const openable = st !== 'locked' && n <= 1;
+          // Open (or complete) modules that have their own page so far (Modules 0-2) link to it.
+          const openable = st !== 'locked' && n <= LAST_ROUTED_MODULE;
           const status = st === 'complete' ? 'Complete' : st === 'active' ? 'Open' : reason === 'not_released' ? 'Not released yet' : 'Locked';
           const body = (
             <>

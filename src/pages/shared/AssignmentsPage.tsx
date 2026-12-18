@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { useAuth } from '../../context/AuthContext';
 import { Icon } from '../../components/aiw/Icon';
@@ -9,6 +9,9 @@ import { JuryCard } from '../../components/assignments/JuryCard';
 import { resetMyTestSubmission } from '../../services/adminAssignmentService';
 import { invalidateMyAssignments } from '../../lib/myAssignmentsStore';
 import { AwaitingApproval, ReportSummaryCard } from '../../components/assignments/EvaluationReport';
+import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
+import { modulePagePath, moduleStateOf } from '../../lib/moduleStatus';
+import { MODULE_TITLES } from '../../config/program';
 import {
   assignmentFileUrl, daysLeft, fetchMyAssignments, fmtDeadline, type MyAssignment,
 } from '../../services/assignmentService';
@@ -21,6 +24,8 @@ import {
  * Assignments of modules that are not open for the student are listed with their deadline only.
  * Part B, the jury presentation (migration 20261216005500): after submitting, the student passes every quiz from
  * Module 0 to the assignment's module and is then put in a group of 3 automatically (JuryCard).
+ * Finishing a module brings the student here first (lib/allQuizzesDone, once per assignment); the next module is open by
+ * then (20261218006300) and the card at the bottom leads on to it.
  */
 
 interface AssignmentsPageProps {
@@ -200,6 +205,32 @@ const AssignmentView: React.FC<{ a: MyAssignment; uid: string; onChanged: () => 
   );
 };
 
+/**
+ * After the assignment: the next module, once the assignment's module is complete and the next one is open for the
+ * student (module progress from the server, re-read when the page opens).
+ */
+const NextModulePanel: React.FC<{ mode: 'online' | 'offline'; a: MyAssignment }> = ({ mode, a }) => {
+  const { moduleProgress, refreshProgress } = useAuthAndCourse();
+  useEffect(() => { void refreshProgress(); }, [refreshProgress]);
+  const n = a.module_number;
+  const nextNo = n + 1;
+  if (moduleProgress.status !== 'ready' || nextNo >= MODULE_TITLES.length) return null;
+  // module_id = display number + 1
+  if (moduleStateOf(moduleProgress, n + 1) !== 'complete' || moduleStateOf(moduleProgress, nextNo + 1) === 'locked') return null;
+  return (
+    <section className="panel" aria-labelledby="asg-next-title" data-testid="assignment-next-module">
+      <p className="eyebrow">Next module</p>
+      <h2 id="asg-next-title" style={{ margin: '4px 0 6px' }}>Module {nextNo}: {MODULE_TITLES[nextNo]}</h2>
+      <p className="muted" style={{ marginBottom: 12 }}>
+        {a.state === 'submitted' ? `Module ${nextNo} is open for you.` : `Module ${nextNo} is open for you. Submit this assignment first, then carry on.`}
+      </p>
+      <Link to={modulePagePath(mode, nextNo)} className="btn btn-dark" data-testid="assignment-next-module-go">
+        Go to Module {nextNo} <Icon name="right" size={17} />
+      </Link>
+    </section>
+  );
+};
+
 export const AssignmentsPage: React.FC<AssignmentsPageProps> = ({ mode }) => {
   const { userId, isAdmin } = useAuth();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -220,8 +251,9 @@ export const AssignmentsPage: React.FC<AssignmentsPageProps> = ({ mode }) => {
 
   useEffect(() => { void refresh(); return () => { req.current++; }; }, [refresh]);
 
-  // Arriving from "All quizzes complete" (…/assignments#jury): bring the jury card into view once it is on screen.
-  const { hash } = useLocation();
+  // Arriving from "Module complete" (…/assignments#jury once submitted): bring the jury card into view once it is on screen.
+  const { hash, state: navState } = useLocation();
+  const moduleDone = typeof (navState as { moduleDone?: unknown } | null)?.moduleDone === 'number' ? (navState as { moduleDone: number }).moduleDone : null;
   const ready = load.status === 'ready';
   useEffect(() => {
     if (!ready || hash !== '#jury') return;
@@ -273,8 +305,21 @@ export const AssignmentsPage: React.FC<AssignmentsPageProps> = ({ mode }) => {
             </section>
           )}
 
+          {moduleDone !== null && current?.module_number === moduleDone && (
+            <p className="note info" role="status" data-testid="assignment-module-done">
+              <Icon name="star" size={16} />
+              <span>
+                <b>Module {moduleDone} complete — well done!</b>{' '}
+                {current.state === 'submitted' ? 'Your assignment is already in.' : `Next: submit your Module ${moduleDone} assignment below.`}
+              </span>
+            </p>
+          )}
+
           {current && userId ? (
-            <AssignmentView key={current.id} a={current} uid={userId} onChanged={refresh} />
+            <>
+              <AssignmentView key={current.id} a={current} uid={userId} onChanged={refresh} />
+              <NextModulePanel mode={mode} a={current} />
+            </>
           ) : (
             <section className="panel" data-testid="assignments-empty">
               <div className="empty">

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { PortalLayout } from '../../layouts/PortalLayout';
 import { useAuthAndCourse } from '../../context/AuthAndCourseContext';
 import { useCurriculumModule } from '../../hooks/useCurriculumModule';
-import { moduleStateOf, activeModuleId, isModuleReleased, moduleNumberOf } from '../../lib/moduleStatus';
+import { moduleStateOf, activeModuleId, isModuleReleased, moduleNumberOf, modulePagePath } from '../../lib/moduleStatus';
 import { MODULE_TITLES, PROGRAM, batchStartDate } from '../../config/program';
 import { Icon, Spark } from '../../components/aiw/Icon';
 import { HatArt, Starfield } from '../../components/aiw/Art';
@@ -59,7 +59,7 @@ const JourneyBar: React.FC<{ mode: 'online' | 'offline' }> = ({ mode }) => {
         {states.map((st, n) => {
           const id = n + 1;
           const label = `Module ${n}: ${MODULE_TITLES[n]}${st === 'locked' ? (isModuleReleased(id) ? ' (locked)' : ' (not released yet)') : st === 'done' ? ' (complete)' : ' (open)'}`;
-          const to = n <= 1 ? `/${mode}/module/${n}` : `/${mode}/modules`;
+          const to = modulePagePath(mode, n);
           return (
             <Link key={n} to={to} className={`jm ${st}`} title={label} aria-label={label}>
               {st === 'done' ? <Icon name="check" size={11} /> : n}

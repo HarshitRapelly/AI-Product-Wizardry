@@ -13,7 +13,8 @@
 --   - "Value migration" has a 20-question quiz (80 %, 3 attempts); students read the questions, never the keys;
 --   - order: "Value migration" waits for lesson 9; its lesson is done only after its quiz is passed; the reading page
 --     waits for it; Topic 3 waits for the reading page; Topic 3 has no quiz;
---   - with all 12 lessons done Module 1 is complete — and Module 2 stays closed (not released, no content);
+--   - with all 12 lessons done Module 1 is complete — and Module 2 stays closed while it is not released (this suite
+--     un-releases it; since 20261218006100 Module 2 has content);
 --   - a student who has not finished Module 0 cannot read any of it.
 -- =============================================================================
 
@@ -102,10 +103,6 @@ begin
      or (select count(*) from private.quiz_answer_keys where quiz_id = 'm1-value-migration-quiz') <> 20
      or (select question_id from public.quiz_questions where quiz_id = 'm1-value-migration-quiz' and position = 1) = 1 then
     raise exception 'FAIL: "Value migration" quiz wrong';
-  end if;
-  -- Module 2 has no content (so it cannot be opened)
-  if exists (select 1 from public.course_subtopics where module_id = 3) then
-    raise exception 'FAIL: Module 2 has content';
   end if;
 end $$;
 

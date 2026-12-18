@@ -21,6 +21,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { OfflineModules } from './pages/offline/OfflineModules';
 import { OfflineModule0 } from './pages/offline/OfflineModule0';
 import { OfflineModule1 } from './pages/offline/OfflineModule1';
+import { OfflineModule2 } from './pages/offline/OfflineModule2';
 
 // Shared Parameterized Pages
 import { QuizSessionPage } from './pages/shared/QuizSessionPage';
@@ -173,6 +174,23 @@ export function App() {
             element={
               <PortalModeGuard requiredMode="offline">
                 <ModuleLockGate mode="offline" moduleId={2}><QuizSessionPage mode="offline" moduleId={2} /></ModuleLockGate>
+              </PortalModeGuard>
+            }
+          />
+          {/* Module 2 (module_id 3): opens for a student once Module 1 is complete (20261218006300) */}
+          <Route
+            path="/offline/module/2"
+            element={
+              <PortalModeGuard requiredMode="offline">
+                <ModuleLockGate mode="offline" moduleId={3}><OfflineModule2 /></ModuleLockGate>
+              </PortalModeGuard>
+            }
+          />
+          <Route
+            path="/offline/module/2/quiz/:quizId"
+            element={
+              <PortalModeGuard requiredMode="offline">
+                <ModuleLockGate mode="offline" moduleId={3}><QuizSessionPage mode="offline" moduleId={3} /></ModuleLockGate>
               </PortalModeGuard>
             }
           />

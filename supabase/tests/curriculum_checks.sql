@@ -162,9 +162,10 @@ begin
      is distinct from 'l0-program-introduction/1/1/4/- l0-program-outline/1/2/3/- l0-completion-requirements/1/3/3/- l0-faqs/1/4/4/- l0-plagiarism/2/5/5/l0-plagiarism-quiz l0-system-requirements/2/6/4/-' then
     raise exception 'FAIL: Level 0 subtopic structure wrong';
   end if;
-  -- Module 1 (module_id 2) has its Topic 1 slide lessons since 20261125001700 (checked in module1_content_checks.sql).
-  if exists (select 1 from public.course_subtopics where module_id > 2) then
-    raise exception 'FAIL: content exists for modules after Module 1';
+  -- Module 1 (module_id 2) has its Topic 1 slide lessons since 20261125001700 (checked in module1_content_checks.sql);
+  -- Module 2 (module_id 3) has lessons since 20261218006100 (checked in module2_topic1_checks.sql).
+  if exists (select 1 from public.course_subtopics where module_id > 3) then
+    raise exception 'FAIL: content exists for modules after Module 2';
   end if;
   if (select string_agg(distinct topic_number || ':' || topic_title, '|') from public.course_subtopics where module_id = 1)
      is distinct from '1:Welcome to the Program|2:Ground Rules & Setup' then
@@ -269,7 +270,8 @@ begin
 
   -- Existing quizzes keep their pass marks
   select string_agg(quiz_id || '=' || pass_mark, ',' order by quiz_id) into v from private.quiz_definitions where quiz_id <> 'l0-plagiarism-quiz'
-     and quiz_id not like 'm1-%-quiz';   -- Module 1 quizzes (20261130002000): module1_quiz_checks.sql
+     and quiz_id not like 'm1-%-quiz'    -- Module 1 quizzes (20261130002000): module1_quiz_checks.sql
+     and quiz_id not like 'm2-%-quiz';   -- Module 2 quizzes (20261218006200): module2_topic1_checks.sql
   if v is distinct from 'foundations-practice-quiz=80,l0-topic-1-quiz=66,l0-topic-2-quiz=66,l0-topic-3-quiz=66,l0-topic-4-quiz=66,topic-1-quiz=66,topic-2-quiz=66,topic-3-quiz=66,topic-4-quiz=66' then
     raise exception 'FAIL: existing quiz pass marks changed: %', v;
   end if;
@@ -439,9 +441,12 @@ begin
   if p.total_items <> 6 or p.completed_items <> 0 or p.completion_fraction <> 0 or p.is_complete or not p.is_unlocked then
     raise exception 'FAIL: fresh Level 0 progress wrong: %', row_to_json(p);
   end if;
-  -- Module 1 (module_id 2) has lessons but stays locked until Module 0 is complete
+  -- Module 1 (module_id 2) has lessons but stays locked until Module 0 is complete; Module 2 (module_id 3, lessons since
+  -- 20261218006100, not released in this suite) is locked with nothing done; later modules have no content
   if (select count(*) from public.my_module_progress()) <> 12
-     or exists (select 1 from public.my_module_progress() where module_id >= 3 and (is_unlocked or is_complete or total_items <> 0 or completion_fraction <> 0))
+     or exists (select 1 from public.my_module_progress() where module_id >= 4 and (is_unlocked or is_complete or total_items <> 0 or completion_fraction <> 0))
+     or exists (select 1 from public.my_module_progress() where module_id = 3
+                   and (is_unlocked or is_complete or completed_items <> 0 or completion_fraction <> 0))
      or exists (select 1 from public.my_module_progress() where module_id = 2
                    and (is_unlocked or is_complete or total_items <> current_setting('aiw.m1_lessons')::int or total_items = 0 or completion_fraction <> 0)) then
     raise exception 'FAIL: levels without content must be locked, incomplete and 0';
