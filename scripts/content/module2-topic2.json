@@ -1,0 +1,21 @@
+{
+  "comment": "Module 2 (Market Discovery & Opportunity Assessment), Topic 2 'Market Analysis', sub-topic 1 (slide deck 'Market sizing'). Input for scripts/build-slide-lessons.py. Titles and topic title from the curriculum sheet; slides and slide text come from the PDF (verbatim). The PDF must match its sha256. Position 4: Topic 1 holds positions 1-3. Later Topic 2 sub-topics and Topic 3 follow later.",
+  "module_id": 3,
+  "topic_number": 2,
+  "topic_title": "Market Analysis",
+  "migration": "supabase/migrations/20261218006500_module2_topic2_market_sizing.sql",
+  "lessons": [
+    {
+      "id": "m2-market-sizing",
+      "position": 4,
+      "title": "Market sizing",
+      "summary": "How big is the prize? TAM, SAM and SOM, sizing a market top-down and bottom-up, and what arriving late does to your share.",
+      "reading_minutes": 6,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M2_T2_ST1_ Market Sizing for a Product.pptx.pdf",
+      "pdf_sha256": "3202f27bdcd448aa45c2e07724f9cbcd88ef1a401160042402ebd1a92903cb75",
+      "source_document_path": "module-2/topic-2/m2-t2-st1-market-sizing.pdf",
+      "links": []
+    }
+  ]
+}

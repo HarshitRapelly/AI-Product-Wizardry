@@ -35,10 +35,10 @@ with expected(subtopic_id, slide_no, sha256) as (
     ('m2-market-research-process', 12, '9874430da00a7c8c73a51dabc3aa6c174ee8e512fb5e16d907e350291be41579')
 )
 select
-  -- Module 2 lessons in order (only these two so far)
-  (select string_agg(id || '/' || topic_number || '/' || position, ' ' order by position) from public.course_subtopics where module_id = 3)
+  -- Module 2 lessons 1-2 in order (later lessons: 20261218006400 onwards)
+  (select string_agg(id || '/' || topic_number || '/' || position, ' ' order by position) from public.course_subtopics where module_id = 3 and position <= 2)
     = 'm2-ansoff-matrix/1/1 m2-market-research-process/1/2'                                           as module2_order_ok,
-  (select string_agg(title || '|' || topic_title, ' ; ' order by position) from public.course_subtopics where module_id = 3)
+  (select string_agg(title || '|' || topic_title, ' ; ' order by position) from public.course_subtopics where module_id = 3 and position <= 2)
     = 'Introduction to Ansoff''s Matrix|Framing the Research ; The market research process|Framing the Research' as titles_ok,
   -- slides: 15 + 12 images, byte for byte, and each slides block matches its images
   (select count(*) from public.course_slide_images i join expected e using (subtopic_id, slide_no)

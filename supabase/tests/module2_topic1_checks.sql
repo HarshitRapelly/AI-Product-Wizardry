@@ -1,18 +1,21 @@
 -- =============================================================================
--- 20261218006100 … 20261218006300 checks — Module 2, Topic 1 "Framing the Research":
---   "Introduction to Ansoff's Matrix" + quiz, "The market research process" + quiz; Module 2 released
+-- 20261218006100 … 20261218006600 checks — Module 2 so far:
+--   Topic 1 "Framing the Research": "Introduction to Ansoff's Matrix", "The market research process",
+--   "Primary vs. secondary research"; Topic 2 "Market Analysis": "Market sizing" — each + quiz; Module 2 released
 -- =============================================================================
 -- Creates throw-away users and rows inside a transaction, impersonates them like the
 -- Data API, then ROLLS BACK. Nothing is persisted. Finishing with the notice
--- "ALL MODULE 2 TOPIC 1 CHECKS PASSED" means every check passed.
+-- "ALL MODULE 2 CHECKS PASSED" means every check passed.
 -- (Registering test students uses Student IDs; on staging run student_id_counter_restore_staging_only.sql after.)
 --
 -- Rules checked:
---   - Module 2 = 2 lessons so far (Topic 1, positions 1-2), 15 + 12 intact slides, verbatim slide text;
+--   - Module 2 = 4 lessons so far (Topic 1 positions 1-3, Topic 2 position 4), 15 + 12 + 13 + 16 intact slides,
+--     verbatim slide text;
 --   - each lesson has a 20-question quiz (Module 2, 80 %, 3 attempts, question order shuffled); students read the
 --     questions, never the keys;
 --   - Module 2 released (as 20261218006300 leaves it): a student who has completed Module 1 can read and do it —
---     reading → quiz passed → lesson, lesson 2 waits for lesson 1; a student who has NOT completed Module 1 cannot
+--     reading → quiz passed → lesson, each lesson waits for the one before (Topic 2 after Topic 1); a student who
+--     has NOT completed Module 1 cannot
 --     read or write any of it;
 --   - Module 3 stays closed.
 -- =============================================================================
@@ -66,24 +69,25 @@ end $$;
 do $$
 begin
   if (select string_agg(id || '/' || topic_number || '/' || position, ' ' order by position) from public.course_subtopics where module_id = 3)
-     is distinct from 'm2-ansoff-matrix/1/1 m2-market-research-process/1/2' then
+     is distinct from 'm2-ansoff-matrix/1/1 m2-market-research-process/1/2 m2-primary-secondary-research/1/3 m2-market-sizing/2/4' then
     raise exception 'FAIL: Module 2 lesson order wrong';
   end if;
   if (select string_agg(title || '@' || topic_title, '|' order by position) from public.course_subtopics where module_id = 3)
-     is distinct from 'Introduction to Ansoff''s Matrix@Framing the Research|The market research process@Framing the Research' then
+     is distinct from 'Introduction to Ansoff''s Matrix@Framing the Research|The market research process@Framing the Research|'
+                      'Primary vs. secondary research@Framing the Research|Market sizing@Market Analysis' then
     raise exception 'FAIL: titles wrong';
   end if;
   if (select count(*) from public.course_subtopics where module_id = 2) <> 12 then
     raise exception 'FAIL: Module 1 changed';
   end if;
-  -- slides: 15 + 12, block matches images, images intact WebP
+  -- slides: 15 + 12 + 13 + 16, block matches images, images intact WebP
   if (select string_agg(s.id || ':' || (select count(*) from public.course_slide_images i where i.subtopic_id = s.id), ' ' order by s.position)
         from public.course_subtopics s where s.module_id = 3)
-     is distinct from 'm2-ansoff-matrix:15 m2-market-research-process:12'
+     is distinct from 'm2-ansoff-matrix:15 m2-market-research-process:12 m2-primary-secondary-research:13 m2-market-sizing:16'
      or exists (select 1 from public.course_subtopics s where s.module_id = 3
                  and (s.body -> 0 ->> 'type' <> 'slides'
                       or jsonb_array_length(s.body -> 0 -> 'slides') <> (select count(*) from public.course_slide_images i where i.subtopic_id = s.id)))
-     or exists (select 1 from public.course_slide_images i where i.subtopic_id in ('m2-ansoff-matrix', 'm2-market-research-process')
+     or exists (select 1 from public.course_slide_images i where i.subtopic_id like 'm2-%'
                  and (i.mime <> 'image/webp' or encode(sha256(decode(i.data, 'base64')), 'hex') <> i.sha256)) then
     raise exception 'FAIL: Module 2 slides wrong';
   end if;
@@ -91,20 +95,25 @@ begin
   if not exists (select 1 from public.course_subtopics s, jsonb_array_elements(s.body -> 0 -> 'slides') sl
                   where s.id = 'm2-ansoff-matrix' and sl ->> 'text' like '%Two questions, four strategies.%')
      or not exists (select 1 from public.course_subtopics s, jsonb_array_elements(s.body -> 0 -> 'slides') sl
-                  where s.id = 'm2-market-research-process' and sl ->> 'text' like '%Five steps from a question to a decision%') then
+                  where s.id = 'm2-market-research-process' and sl ->> 'text' like '%Five steps from a question to a decision%')
+     or not exists (select 1 from public.course_subtopics s, jsonb_array_elements(s.body -> 0 -> 'slides') sl
+                  where s.id = 'm2-primary-secondary-research' and sl ->> 'text' like '%Two families of research, many tools%')
+     or not exists (select 1 from public.course_subtopics s, jsonb_array_elements(s.body -> 0 -> 'slides') sl
+                  where s.id = 'm2-market-sizing' and sl ->> 'text' like '%Three rings and one formula%') then
     raise exception 'FAIL: slide text not verbatim';
   end if;
   -- quizzes: one per lesson, Module 2, 20 questions with keys, 80 %, 3 attempts, order shuffled, quiz block last
   if (select string_agg(id || '=' || coalesce(quiz_id, '-'), ' ' order by position) from public.course_subtopics where module_id = 3)
-       is distinct from 'm2-ansoff-matrix=m2-ansoff-matrix-quiz m2-market-research-process=m2-market-research-process-quiz'
+       is distinct from 'm2-ansoff-matrix=m2-ansoff-matrix-quiz m2-market-research-process=m2-market-research-process-quiz '
+                        'm2-primary-secondary-research=m2-primary-secondary-research-quiz m2-market-sizing=m2-market-sizing-quiz'
      or (select count(*) from private.quiz_definitions
-          where quiz_id in ('m2-ansoff-matrix-quiz', 'm2-market-research-process-quiz') and module_id = 3 and pass_mark = 80 and max_attempts = 3) <> 2
-     or (select count(*) from public.quiz_questions where quiz_id in ('m2-ansoff-matrix-quiz', 'm2-market-research-process-quiz')) <> 40
-     or (select count(*) from private.quiz_answer_keys where quiz_id in ('m2-ansoff-matrix-quiz', 'm2-market-research-process-quiz')) <> 40
-     or exists (select 1 from public.quiz_questions q where q.quiz_id in ('m2-ansoff-matrix-quiz', 'm2-market-research-process-quiz')
+          where quiz_id like 'm2-%-quiz' and module_id = 3 and pass_mark = 80 and max_attempts = 3) <> 4
+     or (select count(*) from private.quiz_definitions where quiz_id like 'm2-%-quiz') <> 4
+     or (select count(*) from public.quiz_questions where quiz_id like 'm2-%-quiz') <> 80
+     or (select count(*) from private.quiz_answer_keys where quiz_id like 'm2-%-quiz') <> 80
+     or exists (select 1 from public.quiz_questions q where q.quiz_id like 'm2-%-quiz'
                  and jsonb_array_length(q.options) <> 4)
-     or (select question_id from public.quiz_questions where quiz_id = 'm2-ansoff-matrix-quiz' and position = 1) = 1
-     or (select question_id from public.quiz_questions where quiz_id = 'm2-market-research-process-quiz' and position = 1) = 1
+     or exists (select 1 from public.quiz_questions where quiz_id like 'm2-%-quiz' and position = 1 and question_id = 1)
      or exists (select 1 from public.course_subtopics s where s.module_id = 3
                  and s.body -> (jsonb_array_length(s.body) - 1) ->> 'type' <> 'quiz') then
     raise exception 'FAIL: Module 2 quizzes wrong';
@@ -113,7 +122,16 @@ begin
   if not exists (select 1 from public.quiz_questions q join private.quiz_answer_keys k using (quiz_id, question_id)
                   where q.quiz_id = 'm2-market-research-process-quiz'
                     and q.prompt like 'A survey goes to 2,000 students and 120 reply%'
-                    and q.options ->> k.correct_option like 'The silent middle may be missing%') then
+                    and q.options ->> k.correct_option like 'The silent middle may be missing%')
+     or not exists (select 1 from public.quiz_questions q join private.quiz_answer_keys k using (quiz_id, question_id)
+                  where q.quiz_id = 'm2-primary-secondary-research-quiz'
+                    and q.prompt like 'A teammate says, ''Our own usage logs are primary data%'
+                    and q.options ->> k.correct_option like 'Secondary, inside data:%')
+     or not exists (select 1 from public.quiz_questions q join private.quiz_answer_keys k using (quiz_id, question_id)
+                  where q.quiz_id = 'm2-market-sizing-quiz'
+                    and q.prompt like 'A team estimates 2 lakh buyers%'
+                    and q.options ->> k.correct_option = '₹24 crore'
+                    and k.explanation like 'n = 200,000, q = 10, p = ₹120%') then
     raise exception 'FAIL: quiz question / key not as in the sheet';
   end if;
 end $$;
@@ -125,7 +143,7 @@ select set_config('aiw.m2_wrong', (select jsonb_object_agg(question_id::text, (c
   from private.quiz_answer_keys where quiz_id = 'm2-ansoff-matrix-quiz'), true);
 
 -- ===========================================================================
--- B. A (Module 1 complete): Module 2 is open; lesson 1 → its quiz → lesson 2 → its quiz
+-- B. A (Module 1 complete): Module 2 is open; lesson 1 → its quiz → lesson 2 → … → lesson 4 (Topic 2) → its quiz
 -- ===========================================================================
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000062a1","role":"authenticated"}', true);
@@ -137,9 +155,9 @@ begin
      or not (select is_unlocked from public.my_module_progress() where module_id = 3) then
     raise exception 'FAIL: Module 2 not open for A after completing Module 1';
   end if;
-  if (select count(*) from public.course_subtopics where module_id = 3) <> 2
-     or (select count(*) from public.course_slide_images where subtopic_id in ('m2-ansoff-matrix', 'm2-market-research-process')) <> 27
-     or (select count(*) from public.quiz_questions where quiz_id in ('m2-ansoff-matrix-quiz', 'm2-market-research-process-quiz')) <> 40 then
+  if (select count(*) from public.course_subtopics where module_id = 3) <> 4
+     or (select count(*) from public.course_slide_images where subtopic_id like 'm2-%') <> 56
+     or (select count(*) from public.quiz_questions where quiz_id like 'm2-%-quiz') <> 80 then
     raise exception 'FAIL: A cannot read Module 2';
   end if;
   begin
@@ -182,8 +200,28 @@ begin
   if not a.passed or a.score <> 20 then raise exception 'FAIL: lesson 2 quiz: %', row_to_json(a); end if;
   insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (3, 'm2-market-research-process', 'reading', true);
 
+  -- Topic 2 (lesson 4) waits for lesson 3
+  begin
+    insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (3, 'm2-market-sizing-reading', 'reading', true);
+    raise exception 'FAIL: Topic 2 lesson before Topic 1 lesson 3';
+  exception when insufficient_privilege then null; end;
+  -- lesson 3 and its quiz
+  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (3, 'm2-primary-secondary-research-reading', 'reading', true);
+  begin
+    insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (3, 'm2-primary-secondary-research', 'reading', true);
+    raise exception 'FAIL: lesson 3 completed without passing its quiz';
+  exception when insufficient_privilege then null; end;
+  a := public.submit_quiz_attempt('m2-primary-secondary-research-quiz', current_setting('aiw.m2_keys')::jsonb -> 'm2-primary-secondary-research-quiz', gen_random_uuid());
+  if not a.passed or a.score <> 20 or a.pass_mark <> 80 or a.module_id <> 3 then raise exception 'FAIL: lesson 3 quiz: %', row_to_json(a); end if;
+  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (3, 'm2-primary-secondary-research', 'reading', true);
+  -- lesson 4 (Topic 2) and its quiz
+  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (3, 'm2-market-sizing-reading', 'reading', true);
+  a := public.submit_quiz_attempt('m2-market-sizing-quiz', current_setting('aiw.m2_keys')::jsonb -> 'm2-market-sizing-quiz', gen_random_uuid());
+  if not a.passed or a.score <> 20 or a.pass_mark <> 80 or a.module_id <> 3 then raise exception 'FAIL: lesson 4 quiz: %', row_to_json(a); end if;
+  insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (3, 'm2-market-sizing', 'reading', true);
+
   select * into p from public.my_module_progress() where module_id = 3;
-  if p.completed_items <> 2 or p.total_items <> 2 then
+  if p.completed_items <> 4 or p.total_items <> 4 then
     raise exception 'FAIL: Module 2 progress: %', row_to_json(p);
   end if;
   -- Module 3 stays closed
@@ -204,15 +242,15 @@ begin
     raise exception 'FAIL: Module 2 unlocked for B before completing Module 1';
   end if;
   if exists (select 1 from public.course_subtopics where module_id = 3)
-     or exists (select 1 from public.course_slide_images where subtopic_id in ('m2-ansoff-matrix', 'm2-market-research-process'))
-     or exists (select 1 from public.quiz_questions where quiz_id in ('m2-ansoff-matrix-quiz', 'm2-market-research-process-quiz')) then
+     or exists (select 1 from public.course_slide_images where subtopic_id like 'm2-%')
+     or exists (select 1 from public.quiz_questions where quiz_id like 'm2-%-quiz') then
     raise exception 'FAIL: B reads Module 2 before completing Module 1';
   end if;
   begin
     insert into public.lesson_progress (module_id, lesson_id, item_type, is_completed) values (3, 'm2-ansoff-matrix-reading', 'reading', true);
     raise exception 'FAIL: B wrote Module 2 progress';
   exception when insufficient_privilege then null; end;
-  raise notice 'ALL MODULE 2 TOPIC 1 CHECKS PASSED';
+  raise notice 'ALL MODULE 2 CHECKS PASSED';
 end $$;
 reset role;
 
