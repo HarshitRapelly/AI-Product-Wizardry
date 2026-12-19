@@ -17,6 +17,7 @@ import { BrandHat } from '../components/brand/BrandLogo';
 import { useSidebarCollapsed } from '../lib/sidebarState';
 import { useAssignmentsInMenu } from '../hooks/useAssignmentsInMenu';
 import { JuryPrompt } from '../components/assignments/JuryPrompt';
+import { AttendanceButton } from '../components/portal/AttendanceButton';
 
 interface PortalLayoutProps {
   children: React.ReactNode;
@@ -149,8 +150,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
     ...(showAssignments ? [{ name: 'Assignments', path: `${prefix}/assignments`, icon: 'clip' as IconName }] : []),
     { name: 'Calendar', path: `${prefix}/calendar`, icon: 'cal' },
     { name: 'Grades', path: `${prefix}/grades`, icon: 'chart' },
-    // Attendance: in-person classes only (offline portal), synced from the team's sheet (20261219006800).
-    ...(activeMode === 'offline' ? [{ name: 'Attendance', path: `${prefix}/attendance`, icon: 'check' as IconName }] : []),
     { name: 'Live sessions', path: `${prefix}/live-sessions`, icon: 'video', badge: sessions.confirmedUpcoming },
     { name: 'Cohort', path: `${prefix}/cohort`, icon: 'users' },
   ];
@@ -254,6 +253,8 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
               <Icon name="search" size={18} /><span className="stxt">Search modules, lessons, pages</span><kbd>Ctrl K</kbd>
             </button>
             <span style={{ flex: 1 }} />
+            {/* Attendance (in-person classes, offline portal only): % in the header, details in a pop-up (20261219006800). */}
+            {activeMode === 'offline' && <AttendanceButton />}
             <div ref={calWrap} style={{ position: 'relative' }}>
               <button type="button" className={`pill calpill${calOpen ? ' on' : ''}`} onClick={() => setCalOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={calOpen}>
                 <Icon name="cal" size={16} /> <span className="hide-sm">Calendar</span> <Icon name="chev" size={14} />
