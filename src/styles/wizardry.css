@@ -1666,3 +1666,8 @@
 .aiw .asg-jury-when{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;margin:8px 0 0;font-size:14px;overflow-wrap:anywhere}
 .aiw .asg-jury-when dt{color:var(--muted)}
 .aiw .asg-jury-when dd{margin:0}
+/* Attendance % in the portal header (offline portal); details open in a pop-up. */
+.aiw .top .attpill{margin-right:8px}
+.aiw .top .attpill .attpct{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px}
+.aiw .top .attpill .attpct.ok{background:#ECFDF5;color:#065F46}
+.aiw .top .attpill .attpct.low{background:#FFFBEB;color:#92400E}

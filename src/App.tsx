@@ -28,7 +28,6 @@ import { QuizSessionPage } from './pages/shared/QuizSessionPage';
 import { ModuleLockGate } from './components/curriculum/ModuleLockGate';
 import { ProfilePage } from './pages/shared/ProfilePage';
 import { GradesPage } from './pages/shared/GradesPage';
-import { AttendancePage } from './pages/shared/AttendancePage';
 import { AssignmentsPage } from './pages/shared/AssignmentsPage';
 import { DashboardPage } from './pages/shared/DashboardPage';
 import { CalendarPage } from './pages/shared/CalendarPage';
@@ -239,14 +238,8 @@ export function App() {
               </PortalModeGuard>
             }
           />
-          <Route
-            path="/offline/attendance"
-            element={
-              <PortalModeGuard requiredMode="offline">
-                <AttendancePage mode="offline" />
-              </PortalModeGuard>
-            }
-          />
+          {/* Attendance now opens as a pop-up from the portal header; old links go to the dashboard. */}
+          <Route path="/offline/attendance" element={<Navigate to="/offline/dashboard" replace />} />
           <Route
             path="/offline/cohort"
             element={
