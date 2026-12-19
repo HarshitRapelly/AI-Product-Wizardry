@@ -149,6 +149,8 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, mode, titl
     ...(showAssignments ? [{ name: 'Assignments', path: `${prefix}/assignments`, icon: 'clip' as IconName }] : []),
     { name: 'Calendar', path: `${prefix}/calendar`, icon: 'cal' },
     { name: 'Grades', path: `${prefix}/grades`, icon: 'chart' },
+    // Attendance: in-person classes only (offline portal), synced from the team's sheet (20261219006800).
+    ...(activeMode === 'offline' ? [{ name: 'Attendance', path: `${prefix}/attendance`, icon: 'check' as IconName }] : []),
     { name: 'Live sessions', path: `${prefix}/live-sessions`, icon: 'video', badge: sessions.confirmedUpcoming },
     { name: 'Cohort', path: `${prefix}/cohort`, icon: 'users' },
   ];
