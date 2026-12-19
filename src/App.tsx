@@ -28,6 +28,7 @@ import { QuizSessionPage } from './pages/shared/QuizSessionPage';
 import { ModuleLockGate } from './components/curriculum/ModuleLockGate';
 import { ProfilePage } from './pages/shared/ProfilePage';
 import { GradesPage } from './pages/shared/GradesPage';
+import { AttendancePage } from './pages/shared/AttendancePage';
 import { AssignmentsPage } from './pages/shared/AssignmentsPage';
 import { DashboardPage } from './pages/shared/DashboardPage';
 import { CalendarPage } from './pages/shared/CalendarPage';
@@ -59,6 +60,7 @@ const AdminModuleLessonsPage = React.lazy(() => import('./pages/admin/AdminModul
 const AdminCalendarPage = React.lazy(() => import('./pages/admin/AdminCalendarPage'));
 const AdminAnnouncementsPage = React.lazy(() => import('./pages/admin/AdminAnnouncementsPage'));
 const AdminNewsPage = React.lazy(() => import('./pages/admin/AdminNewsPage'));
+const AdminAttendancePage = React.lazy(() => import('./pages/admin/AdminAttendancePage'));
 const AdminStudentLessonsPage = React.lazy(() => import('./pages/admin/AdminStudentLessonsPage'));
 const AdminCohortPage = React.lazy(() => import('./pages/admin/AdminCohortPage'));
 const AdminQuizzesPage = React.lazy(() => import('./pages/admin/AdminQuizzesPage'));
@@ -238,6 +240,14 @@ export function App() {
             }
           />
           <Route
+            path="/offline/attendance"
+            element={
+              <PortalModeGuard requiredMode="offline">
+                <AttendancePage mode="offline" />
+              </PortalModeGuard>
+            }
+          />
+          <Route
             path="/offline/cohort"
             element={
               <PortalModeGuard requiredMode="offline">
@@ -284,6 +294,7 @@ export function App() {
           <Route path="/admin/calendar" element={<AdminRoute page={AdminCalendarPage} />} />
           <Route path="/admin/announcements" element={<AdminRoute page={AdminAnnouncementsPage} />} />
           <Route path="/admin/news" element={<AdminRoute page={AdminNewsPage} />} />
+          <Route path="/admin/attendance" element={<AdminRoute page={AdminAttendancePage} />} />
           <Route path="/admin/cohort" element={<AdminRoute page={AdminCohortPage} />} />
           <Route path="/admin/quizzes" element={<AdminRoute page={AdminQuizzesPage} />} />
           <Route path="/admin/assignments" element={<AdminRoute page={AdminAssignmentsPage} />} />

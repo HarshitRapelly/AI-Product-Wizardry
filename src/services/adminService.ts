@@ -347,6 +347,20 @@ export const adminNewsSources = () => rpc<AdminNewsSource[]>('admin_news_sources
 /** Hides a headline for good; returns how many articles took its place (0 or 1). Audit-logged. */
 export const hideNewsItem = (itemId: number) => rpc<number>('admin_hide_news_item', { p_item_id: itemId });
 
+// ---- Attendance (20261219006800), synced from the team's Google Sheet ---------------------------
+export interface AttendanceSyncReport {
+  classes_used: string[]; classes_skipped_future: string[]; classes_skipped_not_taken: string[]; classes_bad_date: string[];
+  students_matched: number; rolls_not_found: string[]; rolls_ambiguous: string[]; rolls_duplicated_in_sheet: string[];
+  offline_students_not_in_sheet: number; marks_saved: number; marks_new_or_changed: number;
+}
+export interface AdminAttendance {
+  classes: { date: string; code: string }[];
+  /** marks: class date (YYYY-MM-DD) → true (present) / false (absent); a class missing here was not marked. */
+  students: { user_id: string; full_name: string | null; student_code: string | null; roll: string | null; suspended: boolean; marks: Record<string, boolean> }[];
+  syncs: { at: string; trigger: 'button' | 'nightly' | 'test'; classes_used: number; marks_saved: number; marks_changed: number; report: AttendanceSyncReport }[];
+}
+export const adminAttendance = () => rpc<AdminAttendance>('admin_attendance');
+
 // ---- Registration approvals (20261130002300) -------------------------------------------------
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
 export interface RegistrationApplication {
