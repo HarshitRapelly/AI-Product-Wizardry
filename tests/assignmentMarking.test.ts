@@ -79,7 +79,7 @@ test('the prompt has the task, marking scheme, guidance, sample and the fenced a
   assert.match(p.user, /Made-up guidance for the test/);
   assert.match(p.user, /Sample answer \(medium\) - expected mark: 2-3/);
   assert.match(p.user, /<student_answer>\nProduct Name: PlantPal\n\nProduct detail: An invented app/);
-  assert.match(p.user, /Row 1\n  Stages of product development life cycle: Idea\n  What’s happening\?: Owners forget watering and lose plants\.\n    PlantPal is proposed/);
+  assert.match(p.user, /Row 1\n  Stages of product life cycle: Idea\n  What’s happening\?: Owners forget watering and lose plants\.\n    PlantPal is proposed/);
   assert.match(p.user, /<\/student_answer>$/);
   assert.match(p.user, /- Two credible sources for an existing product: For an existing product/, 'check results are given as facts');
   assert.doesNotMatch(p.user, /Suggested file name/, 'the file-name tip is not sent');

@@ -51,7 +51,10 @@
         "columns": [
           {
             "key": "stage",
-            "label": "Stages of product development life cycle"
+            "label": "Stages of product life cycle",
+            "aliases": [
+              "Stages of product development life cycle"
+            ]
           },
           {
             "key": "happening",
@@ -129,7 +132,7 @@
         "kind": "table_headings",
         "title": "Template table with its four columns",
         "settings": {},
-        "message": "We couldn't find the template table with its four column headings (Stages of product development life cycle · What’s happening? · Engineer thinks · Product manager thinks)."
+        "message": "We couldn't find the template table with its four column headings (Stages of product life cycle · What’s happening? · Engineer thinks · Product manager thinks)."
       },
       {
         "id": "stage_rows",
