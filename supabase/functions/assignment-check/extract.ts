@@ -12,7 +12,8 @@ import { toGrid, type Block, type GridCell } from './docx.ts';
 /** What the assignment's template looks like (private.assignments.template). */
 export interface TemplateSpec {
   fields: { key: string; label: string }[];
-  table: { columns: { key: string; label: string }[] } | null;
+  /** aliases = earlier wordings of a heading that still count (e.g. from an older Word template). */
+  table: { columns: { key: string; label: string; aliases?: string[] }[] } | null;
   /** label = what the template shows; match = the words that start the heading in an answer (default: label). */
   references: { label: string; match?: string } | null;
 }
@@ -86,6 +87,9 @@ function headingMatches(cell: string, labelWords: string[]): boolean {
   return startsWithWords(w, labelWords) || (startsWithWords(labelWords, w) && w.length >= Math.min(2, labelWords.length));
 }
 
+/** The cell matches the heading or one of its earlier wordings. */
+const headingMatchesAny = (cell: string, alternatives: string[][]): boolean => alternatives.some((lw) => headingMatches(cell, lw));
+
 const ENTRY_MARK_RE = /^\s*(?:[-–•●▪◦*·]|\(?\d{1,2}[.)\]]|\[\d{1,2}\])\s*/;
 
 /** Other headings students use for the references section (only short heading lines count). */
@@ -107,7 +111,7 @@ function isReferencesHeading(text: string, matchWords: string[]): boolean {
 interface HeaderHit { block: number; row: number; colIdx: (number | null)[]; score: number; width: number }
 
 /** The table row holding the most template headings (each heading in its own cell). */
-function findHeader(blocks: Block[], labels: string[][]): HeaderHit | null {
+function findHeader(blocks: Block[], labels: string[][][]): HeaderHit | null {
   let best: HeaderHit | null = null;
   for (let bi = 0; bi < blocks.length; bi++) {
     const b = blocks[bi];
@@ -118,7 +122,7 @@ function findHeader(blocks: Block[], labels: string[][]): HeaderHit | null {
       const used = new Set<number>();
       const colIdx: (number | null)[] = [];
       for (const lw of labels) {
-        const j = grid[r].findIndex((c, i) => !used.has(i) && headingMatches(c.text, lw));
+        const j = grid[r].findIndex((c, i) => !used.has(i) && headingMatchesAny(c.text, lw));
         if (j >= 0) used.add(j);
         colIdx.push(j >= 0 ? j : null);
       }
@@ -132,7 +136,7 @@ function findHeader(blocks: Block[], labels: string[][]): HeaderHit | null {
 export function extractAnswer(doc: DocxContent, spec: TemplateSpec): ExtractedAnswer {
   const { blocks } = doc;
   const columnsSpec = spec.table?.columns ?? [];
-  const labels = columnsSpec.map((c) => wordsOf(c.label));
+  const labels = columnsSpec.map((c) => [c.label, ...(c.aliases ?? [])].map(wordsOf).filter((w) => w.length > 0));
   const links = [...new Set(blocks.flatMap((b) => b.links))];
 
   // 1. The answer table: the heading row, then every row below it; a following table of the same width (the table
@@ -152,7 +156,7 @@ export function extractAnswer(doc: DocxContent, spec: TemplateSpec): ExtractedAn
       const grid = toGrid(b.rows);
       if ((grid[0]?.length ?? 0) !== hit.width) break;
       const first = grid[0] ?? [];
-      const repeatsHeading = labels.every((lw, k) => hit.colIdx[k] === null || headingMatches(first[hit.colIdx[k]!]?.text ?? '', lw));
+      const repeatsHeading = labels.every((lw, k) => hit.colIdx[k] === null || headingMatchesAny(first[hit.colIdx[k]!]?.text ?? '', lw));
       bodies.push(repeatsHeading ? grid.slice(1) : grid);
       tableEnd = i;
     }

@@ -52,7 +52,7 @@ test('1. a correctly completed template: fields, every row and column, multi-lin
     ['Launch', 'The app is released in the stores.', 'Engineer thinks: Monitor crashes and notification delivery.',
       'PM thinks: Track sign-ups and weekly active owners.'],
   ]);
-  assert.match(x.text, /Row 1\nStages of product development life cycle: Idea\nWhat’s happening\?: Owners forget/);
+  assert.match(x.text, /Row 1\nStages of product life cycle: Idea\nWhat’s happening\?: Owners forget/);
 });
 
 test('a document saved by Microsoft Word reads the same way', async () => {
@@ -253,4 +253,19 @@ test('runChecks never blocks; the refusal messages say Word only', () => {
   const empty = runChecks({ words: 1, chars: 1, imageCount: 0, text: '', fields: {}, table: { headingsFound: [], found: false, columns: {}, rows: null },
     references: { found: false, text: '', entries: [] }, links: [] }, checks, { fileName: 'x', productType: 'existing', fileRules: cfg.file_rules, columnLabels: {} });
   assert.equal(empty.some((c) => c.status === 'fail'), false);
+});
+
+test('the table is found under the new heading "Stages of product life cycle" and the old "…product development life cycle"', () => {
+  const p = (text: string) => ({ kind: 'p' as const, text, list: false, heading: false, links: [] as string[] });
+  for (const first of ['Stages of product life cycle', 'Stages of product development life cycle']) {
+    const table = htmlToBlocks(`<table><tr><td>${first}</td><td>What’s happening?</td><td>Engineer thinks</td><td>Product manager thinks</td></tr>`
+      + '<tr><td>Idea</td><td>a</td><td>b</td><td>c</td></tr></table>')[0];
+    const x = extractAnswer({ blocks: [p('Product Name: X'), table], rawText: 'x y', imageCount: 0 }, template);
+    assert.equal(x.table.found, true, first);
+    assert.deepEqual(x.table.rows, [['Idea', 'a', 'b', 'c']], first);
+  }
+  // A different first heading is still not accepted.
+  const other = htmlToBlocks('<table><tr><td>Phases</td><td>What’s happening?</td><td>Engineer thinks</td><td>Product manager thinks</td></tr>'
+    + '<tr><td>Idea</td><td>a</td><td>b</td><td>c</td></tr></table>')[0];
+  assert.equal(extractAnswer({ blocks: [p('Product Name: X'), other], rawText: 'x y', imageCount: 0 }, template).table.found, false);
 });

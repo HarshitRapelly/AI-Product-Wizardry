@@ -436,7 +436,7 @@ begin
   end if;
   v := public.admin_assignment_marking_guide('m1-assignment');
   if jsonb_array_length(v -> 'samples') <> current_setting('test.samples')::int
-     or v -> 'columns' <> '["Stages of product development life cycle", "What’s happening?", "Engineer thinks", "Product manager thinks"]'::jsonb then
+     or v -> 'columns' <> '["Stages of product life cycle", "What’s happening?", "Engineer thinks", "Product manager thinks"]'::jsonb then
     raise exception 'FAIL G5: marking guide %', v -> 'columns';
   end if;
 
