@@ -1,0 +1,22 @@
+{
+  "comment": "Module 2 (Market Discovery & Opportunity Assessment), Topic 2 'Market Analysis', sub-topic 2 (slide deck 'Segmentation and targeting'). Input for scripts/build-slide-lessons.py. Title from the programme team; slides and slide text come from the PDF (verbatim). The PDF must match its sha256. Position 5: Topic 1 holds positions 1-3 and Topic 2 sub-topic 1 'Market sizing' is position 4 (20261218006500).",
+  "module_id": 3,
+  "topic_number": 2,
+  "topic_title": "Market Analysis",
+  "migration": "supabase/migrations/20261224007000_module2_topic2_segmentation.sql",
+  "other_topic_lessons": ["m2-market-sizing"],
+  "lessons": [
+    {
+      "id": "m2-segmentation-targeting",
+      "position": 5,
+      "title": "Segmentation and targeting",
+      "summary": "Everyone is not your customer: cutting a market by the benefit people seek, testing each segment, comparing them with personas and journeys, and choosing whom to serve first.",
+      "reading_minutes": 7,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M2_T2_ST2_ Segmentation and Targeting for a Product.pptx.pdf",
+      "pdf_sha256": "ace8e2672c0d40d3975058d29377e26206d75b43c8df2086ab539e757e77cad0",
+      "source_document_path": "module-2/topic-2/m2-t2-st2-segmentation-targeting.pdf",
+      "links": []
+    }
+  ]
+}
