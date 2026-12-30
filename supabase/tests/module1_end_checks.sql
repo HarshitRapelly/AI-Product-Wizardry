@@ -65,12 +65,12 @@ begin
      is distinct from 'Value migration@How Products Get Built|Reading material@How Products Get Built|AI in the PM workflow@AI in the PM Workflow' then
     raise exception 'FAIL: titles wrong';
   end if;
-  -- slides: 17 each, block matches images, images intact WebP
+  -- slides: 43 and 37 (updated 20261230007300 / 7400), block matches images, images intact WebP
   if (select string_agg(s.id || ':' || (select count(*) from public.course_slide_images i where i.subtopic_id = s.id), ' ' order by s.position)
         from public.course_subtopics s where s.id in ('m1-value-migration', 'm1-ai-in-pm-workflow'))
-     is distinct from 'm1-value-migration:17 m1-ai-in-pm-workflow:17'
+     is distinct from 'm1-value-migration:43 m1-ai-in-pm-workflow:37'
      or exists (select 1 from public.course_subtopics s where s.id in ('m1-value-migration', 'm1-ai-in-pm-workflow')
-                 and (s.body -> 0 ->> 'type' <> 'slides' or jsonb_array_length(s.body -> 0 -> 'slides') <> 17))
+                 and (s.body -> 0 ->> 'type' <> 'slides' or jsonb_array_length(s.body -> 0 -> 'slides') <> case s.id when 'm1-value-migration' then 43 else 37 end))
      or exists (select 1 from public.course_slide_images i where i.subtopic_id in ('m1-value-migration', 'm1-ai-in-pm-workflow')
                  and (i.mime <> 'image/webp' or encode(sha256(decode(i.data, 'base64')), 'hex') <> i.sha256)) then
     raise exception 'FAIL: slides of the new lessons wrong';
@@ -123,7 +123,7 @@ declare l record; a public.quiz_attempts%rowtype; p record;
 begin
   -- A reads the new lessons, slides and quiz questions — never the answer keys
   if (select count(*) from public.course_subtopics where module_id = 2) <> 12
-     or (select count(*) from public.course_slide_images where subtopic_id in ('m1-value-migration', 'm1-ai-in-pm-workflow')) <> 34
+     or (select count(*) from public.course_slide_images where subtopic_id in ('m1-value-migration', 'm1-ai-in-pm-workflow')) <> 80
      or (select count(*) from public.quiz_questions where quiz_id = 'm1-value-migration-quiz') <> 20 then
     raise exception 'FAIL: A cannot read the new Module 1 lessons';
   end if;

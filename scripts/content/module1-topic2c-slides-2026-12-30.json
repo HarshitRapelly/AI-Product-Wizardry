@@ -1,0 +1,28 @@
+{
+  "comment": "Slide update 30 Dec 2026 (new PDFs from the course team). Same lesson ids, titles, positions, summaries, reading minutes, acknowledgments and links as before; only the slides (PDF) change. The migration keeps each lesson's quiz block and quiz_id, and touches no student data.",
+  "module_id": 2,
+  "topic_number": 2,
+  "topic_title": "How Products Get Built",
+  "migration": "supabase/migrations/20261230007320_module1_topic2_slides_update_c.sql",
+  "other_topic_lessons": [
+    "m1-npd-lifecycle",
+    "m1-value-vs-price",
+    "m1-marketing-and-product-strategy",
+    "m1-product-lifecycle-stages",
+    "m1-topic2-reading-material"
+  ],
+  "lessons": [
+    {
+      "id": "m1-value-migration",
+      "position": 10,
+      "title": "Value migration",
+      "summary": "Where the value goes as a product ages, and how to be standing where it lands.",
+      "reading_minutes": 6,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T2_ST5_ Value Migration Across a Product's Life.pptx (1).pdf",
+      "pdf_sha256": "635f0302dd6cf99f013407886c26cfa949d9a62fa32e0b17ec2bd3b6141402cd",
+      "source_document_path": "module-1/topic-2/m1-t2-st5-value-migration.pdf",
+      "links": []
+    }
+  ]
+}

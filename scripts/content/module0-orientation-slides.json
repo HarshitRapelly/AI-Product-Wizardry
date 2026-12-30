@@ -1,0 +1,14 @@
+{
+  "comment": "Module 0: the Orientation slide deck (new PDF from the course team, 30 Dec 2026) at the top of the lesson 'Program introduction'; the lesson's existing text stays below, unchanged. Page 2 (an empty video placeholder: black frame with a red X) is left out, as decided on 30 Dec 2026. Input for scripts/build-module0-orientation-slides.py.",
+  "lesson_id": "l0-program-introduction",
+  "lesson_title": "Program introduction",
+  "position": 1,
+  "deck_title": "AI Product Wizardry Orientation",
+  "pdf": "AI Product Wizardry Orientation.pptx (1).pdf",
+  "pdf_sha256": "8ca29188581d0d64336f4e687029e2a0208729d0fd37c075225d714429592dd5",
+  "pdf_pages": 25,
+  "skip_pages": [2],
+  "text_md5": "ffff5a71e383ca55bea993d235c80002",
+  "migration": "supabase/migrations/20261230007500_module0_orientation_slides.sql",
+  "rollback": "supabase/rollback/20261230007500_module0_orientation_slides.down.sql"
+}

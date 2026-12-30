@@ -1,0 +1,85 @@
+-- READ-ONLY verification for supabase/migrations/20261230007300_module1_topic2_slides_update_a.sql (run with --read-only).
+-- One row per lesson. After the migration every boolean column is true, matching_slides = expected_slides
+-- and unexpected_slides = 0. progress_rows (all students, these lessons, count only) must equal the count
+-- taken before the migration: the migration does not touch student progress.
+with img(subtopic_id, slide_no, sha256) as (values
+  ('m1-npd-lifecycle', 1, '2bdd642d7e9ade9dc23a46fc34bb17c7b014ad74177648c0320b74b2309dbcc0'),
+  ('m1-npd-lifecycle', 2, 'efb33a584ba60fbcbd615510d61dd174e5a5e682eeb42e05914b9d1810480474'),
+  ('m1-npd-lifecycle', 3, 'd3487518c38343121e07a2ebbcefe24281d84b579a3ffdd4f8e8c451e20a3649'),
+  ('m1-npd-lifecycle', 4, '8a07963e9899a4be046eae981e7e9cb1071af465683755a245ad7ade32f7a3b9'),
+  ('m1-npd-lifecycle', 5, '387d027fe34b7f5baf8b003b1fa6184a456b6608279426ab34056a352b0cd0c5'),
+  ('m1-npd-lifecycle', 6, 'cdf2602309937f109bc5ae5b8f65b7b606c4622af5326e6bcca652399994f58e'),
+  ('m1-npd-lifecycle', 7, '0d5cc9470d86ffdbc8634f5ea7a641b60ea81a562b49c640a0cdbc9be36eed19'),
+  ('m1-npd-lifecycle', 8, 'd94da80163980329bbef3712aed07f2f74b2ee365f503e97ed62b69f9b838d8e'),
+  ('m1-npd-lifecycle', 9, '7c4d38dad5438d58b14f9d5356db6841a3cf0d81b78dd6b1c87420b163a8519d'),
+  ('m1-npd-lifecycle', 10, '34d785fd59b75b3a48cea7d2f4873e7767f864c16ed4c2d0c0eb70711a63787b'),
+  ('m1-npd-lifecycle', 11, 'e1916e26114cfd099291403d24b9d2534619f4187c9d686f2e6a290faba648df'),
+  ('m1-npd-lifecycle', 12, '19389eeb7e241adbb5c090c7cfed764f63c9c6d21fb663c6c2ab2cf944cc6bc6'),
+  ('m1-npd-lifecycle', 13, '8f28c06fa3d1c866f6e440af689b08dd9a2990a5a6a21bb489efd85f154aa6e9'),
+  ('m1-npd-lifecycle', 14, 'e3427d46f315e3f11fe3127a11ac250a22e7790f38bc2eea9712298795cb8120'),
+  ('m1-npd-lifecycle', 15, '300c02c1ab10ce1a33a7e991ffef6d0b3d7e15db07632054be339d36c94e3e3c'),
+  ('m1-npd-lifecycle', 16, 'df2d3d2519fdee0807901d3f60c3c65463abff8a02234234de7c4039a9203ea9'),
+  ('m1-npd-lifecycle', 17, 'c2876fe6523fa15acca256425db69b83624f96b177d997976047b2e627f504ec'),
+  ('m1-npd-lifecycle', 18, '37007861543c152fba271d117a0a8f118d4353a3d993cd774df5655979b65a52'),
+  ('m1-npd-lifecycle', 19, '0795b95e4f22a1a957b51c96edf9442da9b03a1f3e7b59c78c06d1b8a1f4a1f1'),
+  ('m1-npd-lifecycle', 20, '59a76b03348d565b2bf558a56b2f84ea0e1e919c2d84caa3b91c20d66a95a541'),
+  ('m1-npd-lifecycle', 21, 'e67d83664c23fccc7506357044b3313d5237717b61f5a4fe7bffe0db85a70920'),
+  ('m1-npd-lifecycle', 22, 'bcd1491a0cb39398dc1ad0702e649588720be9662c0892a0c918ee473b7b704d'),
+  ('m1-npd-lifecycle', 23, 'c4556c8c83c978ec8c5a46398ff00052d2b2a86520fb47f0e631e6bf56ed8d92'),
+  ('m1-npd-lifecycle', 24, '78486488e4408423ff1ace8f2908d2008bcc5963fdc24f06b8fe55a400415cd2'),
+  ('m1-npd-lifecycle', 25, '2425b106e535b475a5ae7e37e4ade62f045eb896b73f4579fb1345d47d9f5309'),
+  ('m1-npd-lifecycle', 26, '642fc9eadb12a6a8e42ce629abfc7fc181bd44564aaec2e52a2e195b35fa1203'),
+  ('m1-npd-lifecycle', 27, 'acde8e377b1a0e330a551b012f2661c458b9d3b402383a0719ab5329fbc71787'),
+  ('m1-npd-lifecycle', 28, '0fc6eff5429dd47b473dbea8d32e876c214f03b8c5e58878b4962e87e5eda736'),
+  ('m1-npd-lifecycle', 29, '6c3ac60866a6e0f9ac197b9b3270102e03f652baae532d6fd469f8d23cc1186c'),
+  ('m1-npd-lifecycle', 30, 'd0253db8617998e2ffbfb565a43887eb78feba4d13e725247733a2870d8441c5'),
+  ('m1-npd-lifecycle', 31, 'a09ba496c960032980905e5c4f0f68d188fb6cd4b0884e8be3a8e2a2f0f51c8a'),
+  ('m1-npd-lifecycle', 32, '688f760d8f824554c61909deaea25f879489855d7d2eb57b600a0112d12cdece'),
+  ('m1-npd-lifecycle', 33, 'c7a230d8f912c0ce61680129749798c73407aef5cc4cc9f1824e50c2c2261d3a'),
+  ('m1-value-vs-price', 1, '2bdd642d7e9ade9dc23a46fc34bb17c7b014ad74177648c0320b74b2309dbcc0'),
+  ('m1-value-vs-price', 2, 'c9f7136fa3623429c81d3c31000e1f7a389ebd08b4ae40e21ef62c9cf3331855'),
+  ('m1-value-vs-price', 3, '17798a25b21a3f6905d4ffadb669543c495145911c48f6e0bea8aefd1580c666'),
+  ('m1-value-vs-price', 4, '0744769f438e3aa2a7c54f1eaa4a9213466c401e304337a450dbcc7f92cf34bf'),
+  ('m1-value-vs-price', 5, '7d4e06b446957b21aa9549312e64ddff474f3ecdb190d6b9927ea83af6a7a8a6'),
+  ('m1-value-vs-price', 6, '4ac066f42cdd38a1ec00b91e59a13e6844e3aefc3220ecd920d436aa11151e54'),
+  ('m1-value-vs-price', 7, '2f9a3fba56870b758dffc1be8e2d8dd75f14ed344736657a8737bf6ac8de09b8'),
+  ('m1-value-vs-price', 8, '96086c2f7dd18ac4dc412a6421f9cb0c163fb0418f0d7f272fa1ce5c6e4468d0'),
+  ('m1-value-vs-price', 9, 'f6c90a4a91d7abc4389ef22276f7a354d6af6d2dc37f390b93bb9ea97dced389'),
+  ('m1-value-vs-price', 10, '6d1a20122a6088a4d50b2d838ba4b7a81decc3c4d908078f97796bc1c5583a77'),
+  ('m1-value-vs-price', 11, '844cf0fdf6a838c8f2e3b8503fa6ef8242b783b30af6eba1646d6e475b80d8b3'),
+  ('m1-value-vs-price', 12, '0cd454634fcec246fef4ba231e244867422c613f3576c613ed07848931d286d7'),
+  ('m1-value-vs-price', 13, '3d8906d1b2b52e5e95f764ff30d808fb7ec74b65ce30fe0657a915bbaff67b88'),
+  ('m1-value-vs-price', 14, 'bb442fe2000d617880b233bea8708a2a525e80b315983ca27eb02a2842b159a6'),
+  ('m1-value-vs-price', 15, '8e0147013ad45dd83161fdc20fb44ff62f722488259b6963895847cfb6ae4035'),
+  ('m1-value-vs-price', 16, 'e4b9bd0b9f456bdf9143d94698c72492f5f740766149692a5d76b7c8afc5426c'),
+  ('m1-value-vs-price', 17, 'd9772b078ca54b002041bce58a6ec5c04ee87d62e72d7b2e732cc27cd485fab4'),
+  ('m1-value-vs-price', 18, 'b9327005f8a21070d98291cec08c20abeb10df4f32b4a82d70a8f7fc6d238959'),
+  ('m1-value-vs-price', 19, '4d69835769bef442076ac7f09f494ce677bb1453f64f122d318ff1fbe77e2409'),
+  ('m1-value-vs-price', 20, '659ff1551b19f04c51fe9b559343a12342aa8a28a8aa05947f9ada483ba3ff3f'),
+  ('m1-value-vs-price', 21, '602174ac5075602c96f07b70f9cc216dbb5461b744736d583cdd51715e4058fc'),
+  ('m1-value-vs-price', 22, '217963de36ea701e0193272fc2b9b5f91fe946c5a0dd1e6428c05dbde2863595'),
+  ('m1-value-vs-price', 23, 'aaf3219728959ce2250b373e197176c3a076bd02561ae1358601e396542a8db9'),
+  ('m1-value-vs-price', 24, '33c854af3f4be208164ffde2c5a0d7606b78543b5fdc4a1b401196bb482be9b1'),
+  ('m1-value-vs-price', 25, 'd05ade0c936f99a0f93f82d48fbe88f22124b77a8daec6f52116aa7795bbc630'),
+  ('m1-value-vs-price', 26, '78a88fa660a3ac1ecf6ead6f1d27a28746410d1650629f71bb85b0f6dbdc0759'),
+  ('m1-value-vs-price', 27, '1a938e502fa03ee7b93f0a5a99f0f24a1b7b8cbc5b6b9725344a7c32b09e9220')
+), expected(id, pos, title, slides, pdf_sha256) as (values
+  ('m1-npd-lifecycle', 6, 'The NPD Lifecycle', 33, 'db5838ccc96135c608fd1d55e420c1e145f470c407714522b87190179ca578e7'),
+  ('m1-value-vs-price', 7, 'Value vs Price of a product', 27, 'c637b330980417d593db8b2a8c3b756639383bcd000fc1a198314e185bfab48d')
+)
+select e.id,
+       s.position = e.pos and s.title = e.title and s.module_id = 2 and s.topic_number = 2 as same_place_and_title,
+       coalesce(s.body -> 0 ->> 'type' = 'slides' and jsonb_array_length(s.body -> 0 -> 'slides') = e.slides, false) as new_slides_block,
+       s.source_document_sha256 = e.pdf_sha256 as new_pdf,
+       s.quiz_id,
+       (s.quiz_id is null and not exists (select 1 from jsonb_array_elements(s.body) b where b ->> 'type' = 'quiz'))
+         or (s.body -> -1 ->> 'type' = 'quiz' and s.body -> -1 ->> 'quiz_id' = s.quiz_id
+             and (select count(*) from public.quiz_questions qq where qq.quiz_id = s.quiz_id) > 0) as quiz_intact,
+       e.slides as expected_slides,
+       (select count(*) from public.course_slide_images i join img m using (subtopic_id, slide_no)
+         where i.subtopic_id = e.id and i.sha256 = m.sha256 and encode(sha256(decode(i.data, 'base64')), 'hex') = m.sha256) as matching_slides,
+       (select count(*) from public.course_slide_images i where i.subtopic_id = e.id
+           and (i.subtopic_id, i.slide_no) not in (select subtopic_id, slide_no from img)) as unexpected_slides,
+       (select count(*) from public.lesson_progress p where p.lesson_id in (e.id, e.id || '-reading')) as progress_rows
+  from expected e left join public.course_subtopics s on s.id = e.id
+ order by e.pos;

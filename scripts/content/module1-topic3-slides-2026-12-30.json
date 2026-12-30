@@ -1,0 +1,21 @@
+{
+  "comment": "Slide update 30 Dec 2026 (new PDFs from the course team). Same lesson ids, titles, positions, summaries, reading minutes, acknowledgments and links as before; only the slides (PDF) change. The migration keeps each lesson's quiz block and quiz_id, and touches no student data.",
+  "module_id": 2,
+  "topic_number": 3,
+  "topic_title": "AI in the PM Workflow",
+  "migration": "supabase/migrations/20261230007400_module1_topic3_slides_update.sql",
+  "lessons": [
+    {
+      "id": "m1-ai-in-pm-workflow",
+      "position": 12,
+      "title": "AI in the PM workflow",
+      "summary": "How AI shows up in every stage of building a product, where it helps, where it fails, and what is left for the PM.",
+      "reading_minutes": 6,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T3_ST1_ AI in PM Workflow.pptx (1).pdf",
+      "pdf_sha256": "37aa45be8814b8f1996871f6b1474a575f9a9b6ddc8d1ef15bd9b4a68863aea8",
+      "source_document_path": "module-1/topic-3/m1-t3-st1-ai-in-pm-workflow.pdf",
+      "links": []
+    }
+  ]
+}
