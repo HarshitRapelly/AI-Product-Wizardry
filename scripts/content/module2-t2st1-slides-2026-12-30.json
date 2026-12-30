@@ -1,0 +1,24 @@
+{
+  "comment": "Slide update 30 Dec 2026 (new PDFs from the course team). Same lesson id, title, position, summary, reading minutes, acknowledgment and links as before; only the slides (PDF) change. The migration keeps the lesson's quiz block and quiz_id, and touches no student data.",
+  "module_id": 3,
+  "topic_number": 2,
+  "topic_title": "Market Analysis",
+  "migration": "supabase/migrations/20261230007730_module2_t2st1_slides_update.sql",
+  "other_topic_lessons": [
+    "m2-segmentation-targeting"
+  ],
+  "lessons": [
+    {
+      "id": "m2-market-sizing",
+      "position": 4,
+      "title": "Market sizing",
+      "summary": "How big is the prize? TAM, SAM and SOM, sizing a market top-down and bottom-up, and what arriving late does to your share.",
+      "reading_minutes": 6,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M2_T2_ST1_ Market Sizing for a Product.pptx (1).pdf",
+      "pdf_sha256": "11783fb3eb4f53cd4bd9ece856596a351c96a2ffe57b35993c93bb3ab2cd28e5",
+      "source_document_path": "module-2/topic-2/m2-t2-st1-market-sizing.pdf",
+      "links": []
+    }
+  ]
+}
