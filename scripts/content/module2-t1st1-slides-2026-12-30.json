@@ -1,0 +1,25 @@
+{
+  "comment": "Slide update 30 Dec 2026 (new PDFs from the course team). Same lesson id, title, position, summary, reading minutes, acknowledgment and links as before; only the slides (PDF) change. The migration keeps the lesson's quiz block and quiz_id, and touches no student data.",
+  "module_id": 3,
+  "topic_number": 1,
+  "topic_title": "Framing the Research",
+  "migration": "supabase/migrations/20261230007700_module2_t1st1_slides_update.sql",
+  "other_topic_lessons": [
+    "m2-market-research-process",
+    "m2-primary-secondary-research"
+  ],
+  "lessons": [
+    {
+      "id": "m2-ansoff-matrix",
+      "position": 1,
+      "title": "Introduction to Ansoff's Matrix",
+      "summary": "How a product chooses where to grow: four growth moves on one grid, how to place any move on it, and why risk rises away from home.",
+      "reading_minutes": 6,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M2_T1_ST1_ Introduction to Ansoff's Matrix.pptx (1).pdf",
+      "pdf_sha256": "2f33784feaf5570693415c61de77eaeb1b4181600ea6e6f58cd3c141fd1495f2",
+      "source_document_path": "module-2/topic-1/m2-t1-st1-introduction-to-ansoffs-matrix.pdf",
+      "links": []
+    }
+  ]
+}

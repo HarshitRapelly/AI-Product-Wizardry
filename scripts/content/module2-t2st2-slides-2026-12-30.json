@@ -1,0 +1,24 @@
+{
+  "comment": "Slide update 30 Dec 2026 (new PDFs from the course team). Same lesson id, title, position, summary, reading minutes, acknowledgment and links as before; only the slides (PDF) change. The migration keeps the lesson's quiz block and quiz_id, and touches no student data.",
+  "module_id": 3,
+  "topic_number": 2,
+  "topic_title": "Market Analysis",
+  "migration": "supabase/migrations/20261230007740_module2_t2st2_slides_update.sql",
+  "other_topic_lessons": [
+    "m2-market-sizing"
+  ],
+  "lessons": [
+    {
+      "id": "m2-segmentation-targeting",
+      "position": 5,
+      "title": "Segmentation and targeting",
+      "summary": "Everyone is not your customer: cutting a market by the benefit people seek, testing each segment, comparing them with personas and journeys, and choosing whom to serve first.",
+      "reading_minutes": 7,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M2_T2_ST2_ Segmentation and Targeting for a Product.pptx.pdf",
+      "pdf_sha256": "7bd602a6e190179426db40ff2932fddbadadc8811b828b813cc1f7c0f7a5c052",
+      "source_document_path": "module-2/topic-2/m2-t2-st2-segmentation-targeting.pdf",
+      "links": []
+    }
+  ]
+}

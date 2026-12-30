@@ -1,0 +1,25 @@
+{
+  "comment": "Slide update 30 Dec 2026 (new PDFs from the course team). Same lesson id, title, position, summary, reading minutes, acknowledgment and links as before; only the slides (PDF) change. The migration keeps the lesson's quiz block and quiz_id, and touches no student data.",
+  "module_id": 3,
+  "topic_number": 1,
+  "topic_title": "Framing the Research",
+  "migration": "supabase/migrations/20261230007720_module2_t1st3_slides_update.sql",
+  "other_topic_lessons": [
+    "m2-ansoff-matrix",
+    "m2-market-research-process"
+  ],
+  "lessons": [
+    {
+      "id": "m2-primary-secondary-research",
+      "position": 3,
+      "title": "Primary vs. secondary research",
+      "summary": "Read first, then ask: what secondary research gives you for free, what only primary research can answer, and a sensible order for using both.",
+      "reading_minutes": 5,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M2_T1_ST3_ Primary and Secondary Research for a Product.pptx (1).pdf",
+      "pdf_sha256": "a0b75174a95295a128f25a2538a1a9b7dc34162163e456d12a8da4f04aa79f19",
+      "source_document_path": "module-2/topic-1/m2-t1-st3-primary-secondary-research.pdf",
+      "links": []
+    }
+  ]
+}
