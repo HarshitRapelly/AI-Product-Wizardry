@@ -8,7 +8,7 @@
 --
 -- Rules checked:
 --   - the reading page is Topic 1's 5th lesson: two https links, no slides, no quiz;
---   - Topic 2 "How Products Get Built" lessons 1-4 = four slide lessons (positions 6-9) with 21, 12, 11 and 15 intact slides
+--   - Topic 2 "How Products Get Built" lessons 1-4 = four slide lessons (positions 6-9) with 33, 27, 25 and 25 intact slides (slides updated 20261230007300)
 --     (lesson 5, the Topic 2 reading page and Topic 3 are checked by module1_end_checks.sql);
 --   - a student who finished Topic 1 must complete the reading page before Topic 2, then Topic 2 in order;
 --     with all of them done, Module 1 counts as complete;
@@ -79,7 +79,7 @@ begin
   -- Topic 2 slides: counts per lesson, block matches images, images intact
   if (select string_agg(n::text, ',' order by p) from (select s.position p, count(i.*) n from public.course_subtopics s
         left join public.course_slide_images i on i.subtopic_id = s.id where s.module_id = 2 and s.topic_number = 2 and s.position between 6 and 9 group by s.position) x)
-     is distinct from '21,12,11,15' then
+     is distinct from '33,27,25,25' then
     raise exception 'FAIL: Topic 2 slide counts wrong';
   end if;
   if exists (select 1 from public.course_subtopics s
@@ -118,7 +118,7 @@ declare l record; a public.quiz_attempts%rowtype; p record;
 begin
   if (select count(*) from public.course_subtopics where module_id = 2) <> current_setting('aiw.m1_lessons')::int
      or not exists (select 1 from public.course_subtopics where id = 'm1-topic1-reading-material')
-     or (select count(*) from public.course_slide_images where subtopic_id in ('m1-npd-lifecycle', 'm1-value-vs-price', 'm1-marketing-and-product-strategy', 'm1-product-lifecycle-stages')) <> 59 then
+     or (select count(*) from public.course_slide_images where subtopic_id in ('m1-npd-lifecycle', 'm1-value-vs-price', 'm1-marketing-and-product-strategy', 'm1-product-lifecycle-stages')) <> 110 then
     raise exception 'FAIL: A cannot read the reading page and Topic 2 slides';
   end if;
   -- Topic 1 (lessons with quizzes: reading → quiz passed → lesson)
@@ -168,7 +168,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 do $$
 begin
   if exists (select 1 from public.course_subtopics where module_id = 2)
-     or exists (select 1 from public.course_slide_images) then
+     or exists (select 1 from public.course_slide_images where subtopic_id not like 'l0-%') then
     raise exception 'FAIL: B reads Module 1 before completing Module 0';
   end if;
   begin

@@ -6,12 +6,13 @@
 -- "ALL MODULE 1 CONTENT CHECKS PASSED" means every check passed.
 --
 -- module_id 1 = "Module 0", 2 = "Module 1". Rules checked:
---   - the four Topic 1 slide lessons (positions 1-4) and their 71 slide images are in place and intact;
+--   - the four Topic 1 slide lessons (positions 1-4) and their 75 slide images are in place (slides updated 20261230007200) and intact;
 --     later Module 1 lessons (reading page, Topic 2, …) are checked in module1_topic2_content_checks.sql;
 --   - students can read Module 1 lessons and slides only when Module 1 is open for them
 --     (release / per-student override / not suspended) AND they completed Module 0;
 --   - an admin's per-student "Open" skips the Module 0 requirement (since 20261207003300; before, it did not);
 --     per-student "Locked" blocks;
+--   - (Module 0 has slides too since 20261230007500: Module 1 read checks count only non-Module-0 slides)
 --   - slides cannot be changed by students and are invisible to anonymous callers;
 --   - Module 1 progress is accepted only in order and only after Module 0.
 -- =============================================================================
@@ -96,7 +97,7 @@ begin
     raise exception 'FAIL: slides blocks do not match the slide images';
   end if;
   if (select string_agg(n::text, ',' order by p) from (select s.position p, count(i.*) n from public.course_subtopics s
-        left join public.course_slide_images i on i.subtopic_id = s.id where s.module_id = 2 and s.position <= 4 group by s.position) x) <> '24,23,12,12' then
+        left join public.course_slide_images i on i.subtopic_id = s.id where s.module_id = 2 and s.position <= 4 group by s.position) x) <> '25,24,12,14' then
     raise exception 'FAIL: slide counts per lesson wrong';
   end if;
   if exists (select 1 from public.course_slide_images where mime <> 'image/webp' or encode(sha256(decode(data, 'base64')), 'hex') <> sha256) then
@@ -127,7 +128,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 do $$
 begin
   if (select count(*) from public.course_subtopics where module_id = 1) <> 6 then raise exception 'FAIL: A cannot read Module 0'; end if;
-  if (select count(*) from public.course_subtopics where module_id = 2) <> 0 or (select count(*) from public.course_slide_images) <> 0 then
+  if (select count(*) from public.course_subtopics where module_id = 2) <> 0 or (select count(*) from public.course_slide_images where subtopic_id not like 'l0-%') <> 0 then
     raise exception 'FAIL: unreleased Module 1 readable';
   end if;
   if not public.module_prerequisite_met_for_me(2::smallint) then raise exception 'FAIL: A has completed Module 0'; end if;
@@ -157,8 +158,8 @@ do $$
 declare p record; l record;
 begin
   if (select count(*) from public.course_subtopics where module_id = 2) <> current_setting('aiw.m1_lessons')::int
-     or (select count(*) from public.course_slide_images) <> current_setting('aiw.m1_slides')::int
-     or current_setting('aiw.m1_slides')::int < 71 then
+     or (select count(*) from public.course_slide_images where subtopic_id not like 'l0-%') <> current_setting('aiw.m1_slides')::int
+     or current_setting('aiw.m1_slides')::int < 75 then
     raise exception 'FAIL: A cannot read Module 1 lessons and slides';
   end if;
   select * into p from public.my_module_progress() where module_id = 2;
@@ -200,7 +201,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 do $$
 begin
   if (select count(*) from public.course_subtopics where module_id = 1) <> 6 then raise exception 'FAIL: B cannot read Module 0'; end if;
-  if (select count(*) from public.course_subtopics where module_id = 2) <> 0 or (select count(*) from public.course_slide_images) <> 0 then
+  if (select count(*) from public.course_subtopics where module_id = 2) <> 0 or (select count(*) from public.course_slide_images where subtopic_id not like 'l0-%') <> 0 then
     raise exception 'FAIL: B reads Module 1 before completing Module 0';
   end if;
   if public.module_prerequisite_met_for_me(2::smallint) or not public.module_prerequisite_met_for_me(1::smallint) then
@@ -222,7 +223,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 do $$
 begin
   if (select count(*) from public.course_subtopics where module_id = 1) <> 6 then raise exception 'FAIL: C lost Module 0'; end if;
-  if (select count(*) from public.course_subtopics where module_id = 2) <> 0 or (select count(*) from public.course_slide_images) <> 0 then
+  if (select count(*) from public.course_subtopics where module_id = 2) <> 0 or (select count(*) from public.course_slide_images where subtopic_id not like 'l0-%') <> 0 then
     raise exception 'FAIL: Module 1 locked for C, but readable';
   end if;
 end $$;
@@ -230,7 +231,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 do $$
 begin
   -- 20261207003300: an admin's per-student "Open" opens the whole module, Module 0 complete or not.
-  if (select count(*) from public.course_subtopics where module_id = 2) = 0 or (select count(*) from public.course_slide_images) = 0 then
+  if (select count(*) from public.course_subtopics where module_id = 2) = 0 or (select count(*) from public.course_slide_images where subtopic_id not like 'l0-%') = 0 then
     raise exception 'FAIL: per-student Open must open Module 1 without the Module 0 requirement';
   end if;
 end $$;
@@ -269,7 +270,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000017a1","role":"authenticated"}', true);
 do $$
 begin
-  if (select count(*) from public.course_subtopics where module_id = 2) <> 0 or (select count(*) from public.course_slide_images) <> 0 then
+  if (select count(*) from public.course_subtopics where module_id = 2) <> 0 or (select count(*) from public.course_slide_images where subtopic_id not like 'l0-%') <> 0 then
     raise exception 'FAIL: locked Module 1 still readable';
   end if;
   begin

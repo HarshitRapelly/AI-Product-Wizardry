@@ -93,7 +93,7 @@ begin
   if (select is_open or reason <> 'not_released' from public.my_module_access() where module_id = 2) then
     raise exception 'FAIL B: Module 1 (not released) open for a student';
   end if;
-  if exists (select 1 from public.course_subtopics where module_id = 2) or exists (select 1 from public.course_slide_images) then
+  if exists (select 1 from public.course_subtopics where module_id = 2) or exists (select 1 from public.course_slide_images where subtopic_id not like 'l0-%') then
     raise exception 'FAIL B: a student reads unreleased Module 1';
   end if;
   begin

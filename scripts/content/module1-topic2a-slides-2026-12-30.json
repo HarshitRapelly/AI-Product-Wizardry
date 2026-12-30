@@ -1,0 +1,39 @@
+{
+  "comment": "Slide update 30 Dec 2026 (new PDFs from the course team). Same lesson ids, titles, positions, summaries, reading minutes, acknowledgments and links as before; only the slides (PDF) change. The migration keeps each lesson's quiz block and quiz_id, and touches no student data.",
+  "module_id": 2,
+  "topic_number": 2,
+  "topic_title": "How Products Get Built",
+  "migration": "supabase/migrations/20261230007300_module1_topic2_slides_update_a.sql",
+  "other_topic_lessons": [
+    "m1-marketing-and-product-strategy",
+    "m1-product-lifecycle-stages",
+    "m1-value-migration",
+    "m1-topic2-reading-material"
+  ],
+  "lessons": [
+    {
+      "id": "m1-npd-lifecycle",
+      "position": 6,
+      "title": "The NPD Lifecycle",
+      "summary": "How a rough idea becomes a product people actually use, one stage and one story at a time.",
+      "reading_minutes": 8,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T2_ST1_ The NPD Lifecycle.pptx (1).pdf",
+      "pdf_sha256": "db5838ccc96135c608fd1d55e420c1e145f470c407714522b87190179ca578e7",
+      "source_document_path": "module-1/topic-2/m1-t2-st1-npd-lifecycle.pdf",
+      "links": []
+    },
+    {
+      "id": "m1-value-vs-price",
+      "position": 7,
+      "title": "Value vs Price of a product",
+      "summary": "Why people sometimes skip the cheapest option, and how a buyer decides what something is worth.",
+      "reading_minutes": 5,
+      "acknowledgment_text": "I have gone through all the slides in this lesson and understood them.",
+      "pdf": "M1_T2_ST2_ Value vs Price.pptx (1).pdf",
+      "pdf_sha256": "c637b330980417d593db8b2a8c3b756639383bcd000fc1a198314e185bfab48d",
+      "source_document_path": "module-1/topic-2/m1-t2-st2-value-vs-price.pdf",
+      "links": []
+    }
+  ]
+}
