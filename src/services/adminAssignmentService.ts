@@ -276,6 +276,23 @@ export const aiMarks = (id: string, userId?: string) =>
 export const releaseStudentMarks = (id: string, userId: string, release: boolean, note: string) =>
   rpc<{ released: boolean; changed: boolean; released_at?: string | null }>('admin_release_submission_marks',
     { p_assignment: id, p_user: userId, p_release: release, p_note: note || null });
+/** An admin's OWN test upload (student view, migration 20261231007800): what was read from it and its AI marking. */
+export interface MyUploadReview {
+  upload_id: string;
+  assignment_id: string;
+  file_name: string;
+  storage_path: string;
+  checked_at: string;
+  pages: number | null;
+  words: number | null;
+  extracted: ExtractedAnswer | null;
+  columns: { key: string; label: string }[];
+  submitted_at: string | null;
+  ai: (Pick<AiMarkRow, 'status' | 'marks' | 'feedback' | 'strengths' | 'improvements' | 'rationale' | 'flags' | 'last_error'
+    | 'model' | 'prompt_version' | 'attempts' | 'marked_at' | 'report'> & { purpose: 'submission' | 'admin_preview'; total_marks: number }) | null;
+}
+export const myUploadReview = (uploadId: string) => rpc<MyUploadReview>('admin_my_upload_review', { p_upload: uploadId });
+
 /** Admins (student view): remove their OWN test submission so they can try again. */
 export const resetMyTestSubmission = (id: string) => rpc<{ removed: number }>('admin_reset_my_test_submission', { p_assignment: id });
 

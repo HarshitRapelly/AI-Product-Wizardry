@@ -6,6 +6,7 @@ import { Icon } from '../../components/aiw/Icon';
 import { AssignmentDialog, CardHead } from '../../components/assignments/AssignmentBrief';
 import { AssignmentUploader } from '../../components/assignments/AssignmentUploader';
 import { JuryCard } from '../../components/assignments/JuryCard';
+import { AdminTestReview } from '../../components/assignments/AdminTestReview';
 import { resetMyTestSubmission } from '../../services/adminAssignmentService';
 import { invalidateMyAssignments } from '../../lib/myAssignmentsStore';
 import { AwaitingApproval, ReportSummaryCard } from '../../components/assignments/EvaluationReport';
@@ -118,6 +119,7 @@ const Submitted: React.FC<{ a: MyAssignment; onChanged: () => Promise<void> }> =
           fileName: s.file_name, submittedAt: s.submitted_at, approved: true,
         }} />
       ) : <AwaitingApproval />}
+      {a.is_admin && !a.result && <AdminTestReview a={a} uploadId={s.upload_id} fileName={s.file_name} submittedAt={s.submitted_at} />}
       <div className="asg-actions" style={{ marginTop: 0, marginBottom: 14 }}>
         {link.url ? (
           <a className="btn btn-line btn-sm" href={link.url} target="_blank" rel="noopener noreferrer" data-testid="assignment-open-file">

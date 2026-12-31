@@ -115,56 +115,61 @@ export interface PdfDoc {
   setProperties(p: Record<string, string>): unknown;
 }
 
-/** Builds the report as a PDF (A4) in the layout of the programme's evaluation report. */
-export function buildReportPdf(d: ReportData, doc: PdfDoc): PdfDoc {
+/**
+ * Builds the report as a PDF (A4) in the layout of the programme's evaluation report. scale (0.6-1) shrinks every font
+ * and spacing: fitReportPdf picks the largest scale at which the report fits on ONE page (decided 31 Dec 2026).
+ */
+export function buildReportPdf(d: ReportData, doc: PdfDoc, scale = 1): PdfDoc {
+  const k = Math.min(1, Math.max(0.6, scale));
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
-  const M = 48;
+  const M = 40;
   const CW = W - 2 * M;
+  const BOTTOM = H - 44;
   let y = 0;
   const color = (c: RGB) => doc.setTextColor(c[0], c[1], c[2]);
   const fill = (c: RGB) => doc.setFillColor(c[0], c[1], c[2]);
-  const font = (style: 'normal' | 'bold' | 'italic', size: number) => { doc.setFont('helvetica', style); doc.setFontSize(size); };
-  const ensure = (h: number) => { if (y + h > H - 64) { doc.addPage(); y = 60; } };
+  const font = (style: 'normal' | 'bold' | 'italic', size: number) => { doc.setFont('helvetica', style); doc.setFontSize(size * k); };
+  const ensure = (h: number) => { if (y + h > BOTTOM) { doc.addPage(); y = 48; } };
   const lines = (t: string, w: number) => doc.splitTextToSize(pdfText(t), w);
 
   const para = (t: string, opts: { style?: 'normal' | 'italic' | 'bold'; size?: number; c?: RGB; indent?: number } = {}) => {
-    const size = opts.size ?? 10.5;
+    const size = opts.size ?? 9.5;
     font(opts.style ?? 'normal', size);
     color(opts.c ?? C.ink2);
-    const lh = size * 1.42;
+    const lh = size * k * 1.32;
     for (const ln of lines(t, CW - (opts.indent ?? 0))) { ensure(lh); doc.text(ln, M + (opts.indent ?? 0), y); y += lh; }
   };
   const heading = (n: number, t: string) => {
-    ensure(46);
-    y += 16;
-    font('bold', 14);
+    ensure(34 * k);
+    y += 11 * k;
+    font('bold', 11.5);
     color(C.teal);
     doc.text(`${n}. ${pdfText(t)}`, M, y);
-    y += 16;
+    y += 13 * k;
   };
-  const bullets = (items: string[]) => {
-    font('normal', 10.5);
-    const lh = 10.5 * 1.42;
+  const bullets = (items: string[], x0 = M, width = CW) => {
+    font('normal', 9.5);
+    const lh = 9.5 * k * 1.32;
     for (const it of items) {
-      const ls = lines(it, CW - 16);
+      const ls = lines(it, width - 14);
       ensure(lh);
       fill(C.teal);
-      doc.circle(M + 4, y - 3.4, 1.8, 'F');
+      doc.circle(x0 + 4, y - 3.2 * k, 1.6 * k, 'F');
       color(C.ink2);
-      for (const ln of ls) { ensure(lh); doc.text(ln, M + 14, y); y += lh; }
-      y += 2;
+      for (const ln of ls) { ensure(lh); doc.text(ln, x0 + 12, y); y += lh; }
+      y += 1.5 * k;
     }
   };
   /** A table: column widths, rows of cell texts, optional header row and per-cell colours. */
   const table = (widths: number[], rows: { cells: string[]; fills?: (RGB | null)[]; colors?: (RGB | null)[]; bold?: boolean[] }[], header?: string[]) => {
-    const pad = 6;
-    const lh = 9.5 * 1.38;
+    const pad = 4.5 * k;
+    const lh = 8.5 * k * 1.3;
     const drawRow = (cells: string[], fills: (RGB | null)[], colors: (RGB | null)[], bold: boolean[], isHeader: boolean) => {
-      const wrapped = cells.map((c, i) => { font(isHeader || bold[i] ? 'bold' : 'normal', 9.5); return lines(c, widths[i] - 2 * pad); });
+      const wrapped = cells.map((c, i) => { font(isHeader || bold[i] ? 'bold' : 'normal', 8.5); return lines(c, widths[i] - 2 * pad); });
       const h = Math.max(...wrapped.map((w) => w.length)) * lh + 2 * pad - 2;
-      if (y + h > H - 64) {
-        doc.addPage(); y = 60;
+      if (y + h > BOTTOM) {
+        doc.addPage(); y = 48;
         if (header && !isHeader) drawRow(header, header.map(() => C.dark), header.map(() => [255, 255, 255] as RGB), header.map(() => true), true);
       }
       let x = M;
@@ -173,61 +178,61 @@ export function buildReportPdf(d: ReportData, doc: PdfDoc): PdfDoc {
       cells.forEach((_, i) => {
         const f = fills[i];
         if (f) { fill(f); doc.rect(x, y, widths[i], h, 'FD'); } else doc.rect(x, y, widths[i], h, 'S');
-        font(isHeader || bold[i] ? 'bold' : 'normal', 9.5);
+        font(isHeader || bold[i] ? 'bold' : 'normal', 8.5);
         color(colors[i] ?? C.ink2);
-        doc.text(wrapped[i], x + pad, y + pad + 7.5);
+        doc.text(wrapped[i], x + pad, y + pad + 6.5 * k);
         x += widths[i];
       });
       y += h;
     };
-    if (header) { ensure(26); drawRow(header, header.map(() => C.dark), header.map(() => [255, 255, 255] as RGB), header.map(() => true), true); }
+    if (header) { ensure(22 * k); drawRow(header, header.map(() => C.dark), header.map(() => [255, 255, 255] as RGB), header.map(() => true), true); }
     for (const r of rows) drawRow(r.cells, r.fills ?? r.cells.map(() => null), r.colors ?? r.cells.map(() => null), r.bold ?? r.cells.map(() => false), false);
-    y += 4;
+    y += 3 * k;
   };
 
   doc.setProperties({ title: `Assignment Evaluation Report - Module ${d.moduleNumber}`, subject: pdfText(d.title), creator: 'AI Product Wizardry' });
 
   // Header
-  y = 46;
-  font('normal', 8.5);
+  y = 34;
+  font('normal', 8);
   color(C.muted);
   doc.text('AI PRODUCT WIZARDRY  |  ASSIGNMENT EVALUATION', W - M, y, { align: 'right' });
-  y += 34;
-  font('normal', 25);
+  y += 26 * k;
+  font('normal', 20);
   color(C.teal);
   doc.text('Assignment Evaluation Report', M, y);
-  y += 10;
+  y += 8 * k;
   doc.setDrawColor(C.teal[0], C.teal[1], C.teal[2]);
   doc.setLineWidth(1.2);
   doc.line(M, y, W - M, y);
-  y += 26;
-  font('bold', 13);
+  y += 18 * k;
+  font('bold', 12);
   color(C.ink);
-  for (const ln of lines(`Module ${d.moduleNumber} - ${d.title}`, CW)) { doc.text(ln, M, y); y += 17; }
-  y += 6;
+  for (const ln of lines(`Module ${d.moduleNumber} - ${d.title}`, CW)) { doc.text(ln, M, y); y += 15 * k; }
+  y += 3 * k;
 
   // Score band
   const st = scoreStatus(d.marks, d.totalMarks);
+  const bandH = 46 * k;
   fill(C.band);
-  doc.rect(M, y, CW, 62, 'F');
+  doc.rect(M, y, CW, bandH, 'F');
   const col = CW / 3;
   const cells: [string, string][] = [
     ['WRITTEN SCORE', `${fmtMark(d.marks)} / ${fmtMark(d.totalMarks)}`],
     ['PERCENTAGE', pctText(d.marks, d.totalMarks)],
     ['STATUS', st.label],
   ];
-  cells.forEach(([k, v], i) => {
+  cells.forEach(([key, v], i) => {
     const cx = M + col * i + col / 2;
-    font('bold', 8.5); color(C.muted); doc.text(k, cx, y + 20, { align: 'center' });
-    font('bold', i === 2 ? 16 : 20); color(i === 2 ? C.orange : C.dark); doc.text(v, cx, y + 44, { align: 'center' });
+    font('bold', 8); color(C.muted); doc.text(key, cx, y + 15 * k, { align: 'center' });
+    font('bold', i === 2 ? 14 : 17); color(i === 2 ? C.orange : C.dark); doc.text(v, cx, y + 35 * k, { align: 'center' });
   });
-  y += 72;
+  y += bandH + 4 * k;
 
   let n = 0;
   const r = d.report;
   heading(++n, 'Assignment overview');
   if (d.task) para(`Task: ${d.task}`);
-  y += 3;
   para(`Component evaluated: Part A - written assignment. Maximum score: ${fmtMark(d.totalMarks)} marks.`);
 
   if (r || d.fileName || d.submittedAt) {
@@ -237,14 +242,14 @@ export function buildReportPdf(d: ReportData, doc: PdfDoc): PdfDoc {
     if (r?.summary.description) rows.push(['Description', r.summary.description]);
     if (r?.summary.stages.length) rows.push(['Stages listed', r.summary.stages.join('; ')]);
     if (r?.summary.response_depth) rows.push(['Response depth', r.summary.response_depth]);
-    if (d.fileName) rows.push(['File', d.fileName]);
-    if (d.submittedAt) rows.push(['Submitted', fmtDate(d.submittedAt)]);
-    table([140, CW - 140], rows.map(([k, v]) => ({ cells: [k, v], fills: [C.label, null], colors: [C.ink, null], bold: [true, false] })));
+    const fileLine = [d.fileName ?? '', d.submittedAt ? `submitted ${fmtDate(d.submittedAt)}` : ''].filter(Boolean).join(', ');
+    if (fileLine) rows.push(['File', fileLine]);
+    table([110, CW - 110], rows.map(([key, v]) => ({ cells: [key, v], fills: [C.label, null], colors: [C.ink, null], bold: [true, false] })));
   }
 
   if (r?.requirements.length) {
     heading(++n, 'Requirement check');
-    table([130, 112, CW - 242], r.requirements.map((q) => ({
+    table([104, 86, CW - 190], r.requirements.map((q) => ({
       cells: [q.label, STATUS_TEXT[q.status], q.remark],
       fills: [null, STATUS_FILL[q.status][0], null],
       colors: [C.ink, STATUS_FILL[q.status][1], null],
@@ -253,45 +258,79 @@ export function buildReportPdf(d: ReportData, doc: PdfDoc): PdfDoc {
   }
 
   heading(++n, 'How your score was decided');
-  para(`Awarded score: ${fmtMark(d.marks)} / ${fmtMark(d.totalMarks)} marks`, { style: 'bold', size: 12, c: C.dark });
-  y += 3;
-  if (r?.score_explanation) { para(r.score_explanation); y += 3; }
+  para(`Awarded score: ${fmtMark(d.marks)} / ${fmtMark(d.totalMarks)} marks`, { style: 'bold', size: 10.5, c: C.dark });
+  if (r?.score_explanation) para(r.score_explanation);
   if (r?.next_level) para(`To reach the next mark: ${r.next_level}`);
 
-  if (d.strengths.length) { heading(++n, 'Strengths'); bullets(d.strengths); }
-  if (r?.weaknesses.length) { heading(++n, 'Weaknesses'); bullets(r.weaknesses); }
+  // Strengths and weaknesses side by side (each in its own column) to save space.
+  const weak = r?.weaknesses ?? [];
+  if (d.strengths.length || weak.length) {
+    let both = d.strengths.length > 0 && weak.length > 0;
+    const half = (CW - 16) / 2;
+    ensure(60 * k);
+    const top = y;
+    const page = doc.getNumberOfPages();
+    let left = y;
+    if (d.strengths.length) { heading(++n, 'Strengths'); bullets(d.strengths, M, both ? half : CW); left = y; }
+    // The left column ran onto a new page: put the weaknesses below instead.
+    if (doc.getNumberOfPages() !== page) both = false;
+    if (weak.length) {
+      if (both) {
+        y = top;
+        ensure(34 * k);
+        y += 11 * k;
+        font('bold', 11.5);
+        color(C.teal);
+        doc.text(`${++n}. Weaknesses`, M + half + 16, y);
+        y += 13 * k;
+        bullets(weak, M + half + 16, half);
+        y = Math.max(y, left);
+      } else { heading(++n, 'Weaknesses'); bullets(weak); }
+    }
+  }
   const sugg = r?.suggestions.length ? r.suggestions : d.improvements.map((t) => ({ area: '', suggestion: t }));
   if (sugg.length) {
     heading(++n, 'Suggested improvements');
-    for (const s of sugg) {
-      if (s.area) para(`${s.area}:`, { style: 'bold', c: C.ink });
-      para(s.suggestion);
-      y += 4;
-    }
+    bullets(sugg.map((s) => (s.area ? `${s.area}: ${s.suggestion}` : s.suggestion)));
   }
   if (d.feedback) {
     heading(++n, 'Overall comment');
-    para(`"${d.feedback}"`, { style: 'italic', c: C.ink2, indent: 14 });
+    para(`"${d.feedback}"`, { style: 'italic', c: C.ink2, indent: 12 });
   }
-  heading(++n, 'Notes');
-  bullets(reportNotes(d));
+  y += 6 * k;
+  for (const note of reportNotes(d)) para(note, { size: 8, c: C.muted });
 
   // Footer on every page
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i);
-    font('normal', 8.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
     color(C.muted);
-    doc.text(d.approved ? 'AI-assisted evaluation - approved by the programme team' : 'Admin preview - not approved, not shared with students', W / 2, H - 32, { align: 'center' });
-    doc.text(`Page ${i} of ${pages}`, W - M, H - 32, { align: 'right' });
+    doc.text(d.approved ? 'AI-assisted evaluation - approved by the programme team' : 'Admin preview - not approved, not shared with students', W / 2, H - 26, { align: 'center' });
+    doc.text(`Page ${i} of ${pages}`, W - M, H - 26, { align: 'right' });
   }
   return doc;
 }
 
-/** Builds the PDF and saves it in the browser (jsPDF is loaded only now). */
+/** Scales tried in turn: the largest at which the report fits on one page is used. */
+export const FIT_SCALES = [1, 0.92, 0.85, 0.78, 0.72, 0.66, 0.6];
+
+/** Builds the report on ONE page if it fits at any of FIT_SCALES (a new document per try), else at the smallest scale. */
+export function fitReportPdf<T extends PdfDoc>(d: ReportData, make: () => T): { doc: T; scale: number } {
+  let last: { doc: T; scale: number } | null = null;
+  for (const scale of FIT_SCALES) {
+    const doc = make();
+    buildReportPdf(d, doc, scale);
+    last = { doc, scale };
+    if (doc.getNumberOfPages() === 1) break;
+  }
+  return last!;
+}
+
+/** Builds the PDF (one page whenever possible) and saves it in the browser (jsPDF is loaded only now). */
 export async function downloadReportPdf(d: ReportData): Promise<void> {
   const { jsPDF } = await import('jspdf');
-  const doc = new jsPDF({ unit: 'pt', format: 'a4' }) as unknown as PdfDoc & { save(name: string): void };
-  buildReportPdf(d, doc);
+  const { doc } = fitReportPdf(d, () => new jsPDF({ unit: 'pt', format: 'a4' }) as unknown as PdfDoc & { save(name: string): void });
   doc.save(reportFileName(d));
 }

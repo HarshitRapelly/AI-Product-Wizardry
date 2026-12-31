@@ -3,6 +3,7 @@ import { Icon } from '../aiw/Icon';
 import { NoticeDialog } from './NoticeDialog';
 import { aiErrorText } from './AiResult';
 import { ReportSummaryCard } from './EvaluationReport';
+import { AdminFileActions } from './AdminTestReview';
 import { BusyOverlay, pause } from './BusyOverlay';
 import {
   DEFAULT_MAX_BYTES, DOCX_MIME, ONLY_DOCX, precheckFile, previewMarking, requestMyMarking, submitAssignment, uploadAndCheck,
@@ -93,6 +94,7 @@ const AdminPreview: React.FC<{ a: MyAssignment; file: Checked; onChanged: () => 
         Marks your latest checked file: <b>{file.fileName}</b> <span>(checked {fmtTime(file.checkedAt)})</span>.
         To preview another file, upload it first.
       </p>
+      <AdminFileActions a={a} uploadId={uploadId} />
       <button type="button" className="btn btn-dark btn-sm" onClick={() => void run()} disabled={busy} data-testid="assignment-ai-preview-run">
         <Icon name="star" size={15} /> {busy ? 'Marking with AI…' : p?.status === 'marked' ? 'Mark again with AI' : 'Preview AI marking'}
       </button>
