@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import mammoth from 'mammoth';
 import { checkUpload } from '../supabase/functions/assignment-check/pipeline.ts';
-import type { MammothLike } from '../supabase/functions/assignment-check/docx.ts';
+import type { Block, MammothLike } from '../supabase/functions/assignment-check/docx.ts';
+import { extractAnswer } from '../supabase/functions/assignment-check/extract.ts';
 import {
-  allowedMarks, buildPrompt, callGemini, DEFAULT_MODEL, parseReply, RESPONSE_SCHEMA, validModel, type Job,
+  allowedMarks, buildPrompt, callGemini, DEFAULT_MODEL, parseReply, RESPONSE_SCHEMA, textOutsideTable, validModel, type Job,
 } from '../supabase/functions/assignment-mark/marking.ts';
 
 const cfg = JSON.parse(readFileSync(new URL('../scripts/content/assignment-module1.json', import.meta.url), 'utf8')).assignment;
@@ -104,6 +105,51 @@ test('Module 1: who the students are and what they were taught is in the prompt;
   other.assignment = { ...other.assignment, id: 'm2-assignment', module_number: 2 };
   const q = buildPrompt(other);
   assert.ok(q.ok && !q.user.includes('## About the students'));
+});
+
+/** A made-up answer shaped like a real one (31 Dec 2026): the older column heading "Stages of product development life
+ * cycle" in the table, then a separate product life cycle section written OUTSIDE the table, then the references. */
+function outsideTableAnswer(): Job['answer'] {
+  const p = (text: string): Block => ({ kind: 'p', text, list: false, heading: false, links: [] });
+  const cell = (...paras: string[]) => ({ paras, colspan: 1, rowspan: 1, header: false });
+  const blocks: Block[] = [
+    p('Module 1: Foundations of Product Management'),
+    p('Product Name: TuneBox'),
+    p('Product detail: A made-up music streaming app with free and paid plans.'),
+    { kind: 'table', links: [], rows: [
+      [cell('Stages of product development life cycle'), cell('What’s happening?'), cell('Engineer thinks'), cell('Product manager thinks')],
+      [cell('1. Strategy'), cell('The company sets its goal.'), cell('What can our systems support?', 'What investment is needed?'), cell('Which users are we serving?')],
+      [cell('7. Launch'), cell('The feature is released gradually.'), cell('Can the system handle the load?'), cell('How do we tell users?', 'Are we meeting the success measures?')],
+    ] },
+    p('TuneBox product life cycle'),
+    p('Introduction (2020–2021): Launched in one city with a free plan.'),
+    p('Decline: TuneBox is not in decline; competition is the main risk.'),
+    p('References for the existing products (if chosen):'),
+    p('TuneBox (2026). Made-up annual report. https://example.com/tunebox-report'),
+  ];
+  const rawText = blocks.map((b) => (b.kind === 'p' ? b.text : b.rows.flat().map((c) => c.paras.join(' ')).join(' '))).join('\n');
+  return extractAnswer({ blocks, rawText, imageCount: 0 }, { fields: cfg.template.fields, table: { columns: cfg.template.table.columns }, references: cfg.template.references }) as Job['answer'];
+}
+
+test('text written outside the table (not the references) is sent to the AI and marked too', async () => {
+  const answer = outsideTableAnswer()!;
+  assert.equal(answer.table?.found, true, 'the older column heading still finds the table');
+  assert.equal(textOutsideTable(answer), 'TuneBox product life cycle\nIntroduction (2020–2021): Launched in one city with a free plan.\nDecline: TuneBox is not in decline; competition is the main risk.');
+  const p = buildPrompt(await jobFor('good.docx', { answer }));
+  assert.ok(p.ok);
+  if (!p.ok) return;
+  const section = p.user.slice(p.user.indexOf('Text written outside the table (mark this too):'), p.user.indexOf('References:'));
+  assert.match(section, /TuneBox product life cycle\nIntroduction \(2020–2021\)[\s\S]*Decline: TuneBox is not in decline/);
+  assert.doesNotMatch(section, /Made-up annual report|Are we meeting the success measures/, 'neither the references nor the table');
+  assert.ok(p.user.indexOf('Text written outside the table') > p.user.indexOf('<student_answer>') && p.user.indexOf('Text written outside the table') < p.user.indexOf('</student_answer>'), 'inside the fence');
+  assert.match(p.user.slice(p.user.indexOf('References:')), /TuneBox \(2026\)\. Made-up annual report/, 'the references are still sent, in their own section');
+  assert.match(p.system, /Mark everything the student wrote: the template fields, the table AND any text written outside the table/);
+  assert.match(p.user, /"Stages of product development life cycle"[\s\S]*Accept either[\s\S]*give credit for both/);
+  // a file without extra text gets no such section; when the table cannot be found in the text, the whole text is sent
+  const plain = buildPrompt(await jobFor('good.docx'));
+  assert.ok(plain.ok && !plain.user.includes('Text written outside the table'));
+  const odd = buildPrompt(await jobFor('good.docx', { answer: { ...answer, text: 'Some text without the table rows.\nMore text.' } }));
+  assert.ok(odd.ok && odd.user.includes('All typed text of the file, in reading order (the table appears in it again; mark any text outside the table too):\nSome text without the table rows.'));
 });
 
 test('an answer cannot close the fence or smuggle instructions outside it', async () => {
