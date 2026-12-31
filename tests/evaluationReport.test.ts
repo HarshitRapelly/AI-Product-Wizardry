@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { buildReportPdf, pdfText, reportFileName, reportNotes, scoreStatus, type PdfDoc, type ReportData } from '../src/lib/evaluationReport.ts';
+import { buildReportPdf, fitReportPdf, pdfText, reportFileName, reportNotes, scoreStatus, type PdfDoc, type ReportData } from '../src/lib/evaluationReport.ts';
 
 const require = createRequire(import.meta.url);
 const { jsPDF } = require('jspdf') as { jsPDF: new (o: Record<string, unknown>) => PdfDoc & { output(t: 'arraybuffer'): ArrayBuffer } };
@@ -67,4 +67,39 @@ test('an older evaluation without a full report, an admin preview, and a long re
     suggestions: Array.from({ length: 5 }, (_, i) => ({ area: `Area ${i}`, suggestion: 'Explain more. '.repeat(60) })) } };
   const { doc } = pdf(long);
   assert.ok(doc.getNumberOfPages() >= 2);
+});
+
+const words = (n: number, w = 'detail') => Array.from({ length: n }, (_, i) => (i === 0 ? 'Specific' : w)).join(' ') + '.';
+/** A made-up report written to the prompt's one-page limits (31 Dec 2026), every part at its longest. */
+const atLimits: ReportData = {
+  ...base,
+  task: 'Pick any digital product of your choice, or your own idea, and divide it into its potential product life cycle stages. For each stage, explain how an engineer would think about it and how a PM would think about it.',
+  feedback: `${words(20)} ${words(20)} ${words(20)}`,
+  strengths: [words(14), words(14), words(14)],
+  report: {
+    summary: { product: 'StudySprint - Student Assignment Planner for colleges', description: words(14), stages: ['Introduction', 'Growth', 'Maturity', 'Saturation', 'Decline', 'Renewal'], response_depth: words(14) },
+    requirements: ['product_selection', 'template_adherence', 'lifecycle_mapping', 'role_differentiation', 'writing_guidelines', 'sources']
+      .map((key, i) => ({ key, label: ['Product selection', 'Template adherence', 'Life cycle mapping', 'Role differentiation', 'Writing guidelines', 'Sources'][i], status: 'partially_satisfied' as const, remark: words(14) })),
+    score_explanation: `${words(20)} ${words(20)}`,
+    next_level: words(24),
+    weaknesses: [words(14), words(14), words(14)],
+    suggestions: [1, 2, 3].map((i) => ({ area: `Area ${i} name`, suggestion: words(24) })),
+  },
+};
+
+test('a report at the prompt\'s length limits fits on ONE page, at full size or close to it', () => {
+  const { doc, scale } = fitReportPdf(atLimits, () => new jsPDF({ unit: 'pt', format: 'a4' }));
+  assert.equal(doc.getNumberOfPages(), 1);
+  assert.ok(scale >= 0.85, `scale ${scale}`);
+  const text = Buffer.from((doc as PdfDoc & { output(t: 'arraybuffer'): ArrayBuffer }).output('arraybuffer')).toString('latin1');
+  for (const s of ['Strengths', 'Weaknesses', 'Suggested improvements', 'Overall comment', 'Page 1 of 1']) assert.ok(text.includes(s), `missing: ${s}`);
+});
+
+test('a longer report (older, wordier evaluations) is shrunk onto one page too', () => {
+  const wordy: ReportData = { ...atLimits, feedback: `${words(30)} `.repeat(5), strengths: Array.from({ length: 4 }, () => words(30)),
+    report: { ...atLimits.report!, weaknesses: Array.from({ length: 4 }, () => words(30)), suggestions: [1, 2, 3, 4].map((i) => ({ area: `Area ${i}`, suggestion: words(45) })),
+      score_explanation: `${words(30)} `.repeat(3), requirements: atLimits.report!.requirements.map((q) => ({ ...q, remark: words(30) })) } };
+  const { doc, scale } = fitReportPdf(wordy, () => new jsPDF({ unit: 'pt', format: 'a4' }));
+  assert.equal(doc.getNumberOfPages(), 1);
+  assert.ok(scale < 1, `scale ${scale}`);
 });
