@@ -163,6 +163,8 @@ test('"wait" errors (not the answer\'s fault) and real errors', async () => {
   assert.deepEqual(await run(404), { ok: false, error: 'wait_model_unavailable', retrySeconds: 900 });
   assert.deepEqual(await run(429, '{"error":{"details":[{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"37s"}]}}'), { ok: false, error: 'wait_rate_limited', retrySeconds: 37 });
   assert.deepEqual(await run(429, '{"error":{"message":"Quota exceeded for metric: GenerateRequestsPerDayPerProjectPerModel"}}'), { ok: false, error: 'wait_daily_quota', retrySeconds: 3600 });
+  assert.deepEqual(await run(402, '{"error":{"code":402,"message":"Insufficient prepaid credits."}}'), { ok: false, error: 'wait_no_credit', retrySeconds: 1800 });
+  assert.deepEqual(await run(429, '{"error":{"message":"Your prepayment credits are depleted. Please buy more credits."}}'), { ok: false, error: 'wait_no_credit', retrySeconds: 1800 });
   assert.deepEqual(await run(503), { ok: false, error: 'wait_service_unavailable', retrySeconds: 120 });
   assert.deepEqual(await callGemini({ fetch: fakeFetch(() => { throw new TypeError('network'); }).fn, apiKey: 'k', model: 'm', system: 'S', user: 'U', levels: [1] }), { ok: false, error: 'wait_network', retrySeconds: 120 });
   assert.deepEqual(await run(200, JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } })), { ok: false, error: 'blocked_prompt', retrySeconds: 300 });
