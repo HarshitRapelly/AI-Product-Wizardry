@@ -440,6 +440,8 @@ export async function callGemini(opts: {
     if (status === 400 && i < variants.length - 1 && /responseJsonSchema|responseSchema|response_schema|Unknown name|Invalid JSON payload|schema/i.test(body)) continue;
     if (status === 401 || status === 403) return { ok: false, error: 'wait_key_rejected', retrySeconds: 900 };
     if (status === 404) return { ok: false, error: 'wait_model_unavailable', retrySeconds: 900 };
+    // Prepaid Gemini credit used up (HTTP 402, or a 429 that says so): wait, retry every 30 minutes, resume after a top-up.
+    if (status === 402 || (status === 429 && /credit|prepa(y|id)|billing/i.test(body))) return { ok: false, error: 'wait_no_credit', retrySeconds: 1800 };
     if (status === 429) return { ok: false, error: /per ?day|PerDay|daily/i.test(body) ? 'wait_daily_quota' : 'wait_rate_limited', retrySeconds: retryAfter(body, retryHeader) };
     if (status >= 500) return { ok: false, error: 'wait_service_unavailable', retrySeconds: 120 };
     if (status !== 200) return { ok: false, error: `http_${status}`, retrySeconds: 300 };
