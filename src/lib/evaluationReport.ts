@@ -334,3 +334,10 @@ export async function downloadReportPdf(d: ReportData): Promise<void> {
   const { doc } = fitReportPdf(d, () => new jsPDF({ unit: 'pt', format: 'a4' }) as unknown as PdfDoc & { save(name: string): void });
   doc.save(reportFileName(d));
 }
+
+/** The same PDF as downloadReportPdf, as a Blob (for the admin's in-page preview). */
+export async function reportPdfBlob(d: ReportData): Promise<Blob> {
+  const { jsPDF } = await import('jspdf');
+  const { doc } = fitReportPdf(d, () => new jsPDF({ unit: 'pt', format: 'a4' }) as unknown as PdfDoc & { output(type: 'blob'): Blob });
+  return doc.output('blob');
+}
