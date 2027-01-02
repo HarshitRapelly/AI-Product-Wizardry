@@ -144,7 +144,12 @@ test('text written outside the table (not the references) is sent to the AI and 
   assert.ok(p.user.indexOf('Text written outside the table') > p.user.indexOf('<student_answer>') && p.user.indexOf('Text written outside the table') < p.user.indexOf('</student_answer>'), 'inside the fence');
   assert.match(p.user.slice(p.user.indexOf('References:')), /TuneBox \(2026\)\. Made-up annual report/, 'the references are still sent, in their own section');
   assert.match(p.system, /Mark everything the student wrote: the template fields, the table AND any text written outside the table/);
-  assert.match(p.user, /"Stages of product development life cycle"[\s\S]*Accept either[\s\S]*give credit for both/);
+  assert.match(p.user, /both are fully valid[\s\S]*"Stages of product development life cycle"[\s\S]*give credit for both/);
+  // 2 Jan 2027: a product development life cycle answer is marked on its own terms, and its report never asks for the PLC stages
+  assert.match(p.user, /even when one of its stages is called "growth"/);
+  assert.match(p.user, /it is never incomplete for lacking maturity, decline, retirement or renewal\. If its stages are correct and well explained, it earns the same marks/);
+  assert.match(p.user, /never mention maturity, decline, retirement, renewal, end of life or "later" or "post-launch" life cycle stages anywhere/);
+  assert.match(p.system, /Every weakness, suggestion and "next_level" point must fit this student's own answer and the task's objective/);
   // a file without extra text gets no such section; when the table cannot be found in the text, the whole text is sent
   const plain = buildPrompt(await jobFor('good.docx'));
   assert.ok(plain.ok && !plain.user.includes('Text written outside the table'));

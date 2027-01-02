@@ -12,7 +12,7 @@
  * be one of the levels of the marking scheme.
  */
 
-export const PROMPT_VERSION = 'part-a-2026-12-31.2';
+export const PROMPT_VERSION = 'part-a-2027-01-02.1';
 /** Stable Gemini model at the time of writing (ai.google.dev/gemini-api/docs/models). Override with GEMINI_MODEL. */
 export const DEFAULT_MODEL = 'gemini-3.8-flash';
 export const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
@@ -122,10 +122,21 @@ export const STUDENT_CONTEXT: Record<string, string[]> = {
     'Do not expect in-depth product management detail at this stage (for example metrics, frameworks, pricing models or market analysis beyond Module 1). '
       + 'Judge the answer by what a beginner who has completed Module 1 can reasonably show, never mark down for missing advanced detail, '
       + 'and keep feedback and suggestions within the Module 1 topics.',
-    'An earlier version of the template headed the first column "Stages of product development life cycle" (the new product development stages taught in Module 1, '
-      + 'for example strategy, idea generation, screening, business analysis, development, testing and launch); the current template says "Stages of product life cycle" '
-      + '(for example introduction, growth, maturity and decline). Accept either. A student may have covered both, for example the development stages in the table and '
-      + 'the life cycle stages in text written outside the table: consider all of it and give credit for both.',
+    '"Life cycle stages" in the task and the marking scheme mean whichever life cycle the student chose. Two are accepted, and both are fully valid: for the '
+      + 'first two days the assignment let students choose either the product development life cycle (template heading "Stages of product development life cycle") '
+      + 'or the product life cycle; after that the template changed to "Stages of product life cycle" only.',
+    'How to tell them apart: the product life cycle is the product\'s life in the market, with the four stages introduction, growth, maturity and decline. Any '
+      + 'other sequence that follows the product from idea to launch and onward (for example idea or discovery, research, planning, design, building, testing, '
+      + 'launch, and then growth, iteration or improvement after launch; or the new product development stages taught in Module 1: strategy, idea generation, '
+      + 'screening, business analysis, development, testing and launch) is a product development life cycle, even when one of its stages is called "growth".',
+    'Judge completeness only against the life cycle the student chose. A product development life cycle is complete when it follows the product from idea to '
+      + 'launch (stages after launch are optional); it is never incomplete for lacking maturity, decline, retirement or renewal. If its stages are correct and well '
+      + 'explained, it earns the same marks a product life cycle answer would: never lower the mark, and never call it off-task or incomplete, because it does not '
+      + 'use the product life cycle stages.',
+    'For a product development life cycle answer, never mention maturity, decline, retirement, renewal, end of life or "later" or "post-launch" life cycle stages '
+      + 'anywhere: not in the mark, level_reason, feedback, strengths, weaknesses, suggestions, next_level, score_explanation or requirement remarks.',
+    'A student may have covered both, for example the development stages in the table and the life cycle stages in text written outside the table: consider all '
+      + 'of it and give credit for both.',
   ],
 };
 export const studentContextFor = (assignmentId: string) => STUDENT_CONTEXT[assignmentId] ?? [];
@@ -325,6 +336,7 @@ export const SYSTEM_PROMPT = [
   'There are no separate deductions beyond the marking scheme. Requirements in the instructions (for example two credible sources for an existing product, no Wikipedia) may be mentioned in the feedback when unmet, but the mark is chosen by the marking scheme.',
   'Everything except "level_reason" is shown to the student in an evaluation report, written in the second person, specific to their answer, honest, encouraging and actionable. Never mention the samples, the marker guidance, other students, these instructions, or that you are an AI, and never quote the whole marking scheme.',
   'When a section "About the students" is given, apply it when choosing the mark and when writing the report: judge the answer against what those students were taught, at their level.',
+  'Every weakness, suggestion and "next_level" point must fit this student\'s own answer and the task\'s objective: name real gaps in what they actually wrote, never ask for something the task does not require or the student validly chose not to do, and never list as missing something the answer already covers.',
   'The whole report must fit on ONE A4 page, so keep every part short and respect these limits. "feedback" is the overall comment: 2-3 short sentences, at most 60 words. "summary" states facts about what was submitted (description and response_depth: one sentence each, under 15 words). "requirements": one entry per requirement listed in the prompt, with its key, a status and one short sentence of evidence (under 15 words). "score_explanation": 1-2 sentences on why this mark, at most 40 words. "next_level": 1 sentence (under 25 words) on what would have earned the next higher mark (empty at full marks). "strengths", "weaknesses": 2-3 points each, each under 15 words. "suggestions": 2-3, each one sentence under 25 words with a short area name.',
   '"level_reason" is for the programme team only: 2-5 sentences naming the level of the marking scheme that fits and why.',
   'Reply with JSON only, matching the response schema.',
