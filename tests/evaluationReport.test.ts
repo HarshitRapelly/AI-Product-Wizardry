@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { buildReportPdf, fitReportPdf, pdfText, reportFileName, reportNotes, scoreStatus, type PdfDoc, type ReportData } from '../src/lib/evaluationReport.ts';
+import { buildReportPdf, fitReportPdf, pdfText, reportFileName, reportNotes, reportPdfBlob, scoreStatus, type PdfDoc, type ReportData } from '../src/lib/evaluationReport.ts';
 
 const require = createRequire(import.meta.url);
 const { jsPDF } = require('jspdf') as { jsPDF: new (o: Record<string, unknown>) => PdfDoc & { output(t: 'arraybuffer'): ArrayBuffer } };
@@ -102,4 +102,13 @@ test('a longer report (older, wordier evaluations) is shrunk onto one page too',
   const { doc, scale } = fitReportPdf(wordy, () => new jsPDF({ unit: 'pt', format: 'a4' }));
   assert.equal(doc.getNumberOfPages(), 1);
   assert.ok(scale < 1, `scale ${scale}`);
+});
+
+test('the admin preview shows the same one-page PDF as the download', async () => {
+  const blob = await reportPdfBlob(atLimits);
+  assert.equal(blob.type, 'application/pdf');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  assert.equal(new TextDecoder().decode(bytes.slice(0, 5)), '%PDF-');
+  const pages = new TextDecoder('latin1').decode(bytes).match(/\/Type \/Page\b/g) ?? [];
+  assert.equal(pages.length, 1);
 });

@@ -4,6 +4,8 @@ import { AdminLayout } from '../../layouts/AdminLayout';
 import { Icon } from '../../components/aiw/Icon';
 import { AdminPageHead, ConfirmDialog, LoadState, fmtDateTime, useAdminData, useToast } from '../../components/admin/AdminUI';
 import { DownloadReportButton } from '../../components/assignments/EvaluationReport';
+import { ReportPreviewButton, WordPreviewButton } from '../../components/assignments/AdminPreviews';
+import type { ReportData } from '../../lib/evaluationReport';
 import {
   adminFileUrl, aiMarkingStatus, aiMarks, assignmentStudents, assignmentSubmission, listAssignments, markWaitingNow,
   releaseStudentMarks, setAssignmentStatus, setMarksRelease,
@@ -75,16 +77,22 @@ const AiRow: React.FC<{ a: AdminAssignment; onRelease: (a: AdminAssignment, to: 
   );
 };
 
+/** A short-lived link to the student's submitted Word file (the path is looked up when needed). */
+async function submissionFileUrl(assignmentId: string, userId: string): Promise<{ url: string | null; message: string }> {
+  const d = await assignmentSubmission(assignmentId, userId);
+  const path = d.ok ? d.value.submission?.upload.storage_path ?? null : null;
+  const url = path ? await adminFileUrl(path) : null;
+  return { url, message: d.ok ? 'The file couldn\u2019t be opened.' : d.message };
+}
+
 /** Downloads the student's submitted Word file (the path is looked up when clicked; short-lived link). */
 const SubmissionFileButton: React.FC<{ assignmentId: string; userId: string; onError: (m: string) => void }> = ({ assignmentId, userId, onError }) => {
   const [busy, setBusy] = useState(false);
   const open = async () => {
     setBusy(true);
-    const d = await assignmentSubmission(assignmentId, userId);
-    const path = d.ok ? d.value.submission?.upload.storage_path ?? null : null;
-    const url = path ? await adminFileUrl(path) : null;
+    const { url, message } = await submissionFileUrl(assignmentId, userId);
     setBusy(false);
-    if (!url) { onError(d.ok ? 'The file couldn\u2019t be opened.' : d.message); return; }
+    if (!url) { onError(message); return; }
     const w = window.open(url, '_blank', 'noopener,noreferrer');
     if (!w) window.location.assign(url);
   };
@@ -131,6 +139,12 @@ const AiSubmissions: React.FC<{ a: AdminAssignment; version: number; onChanged: 
                 const m = byUser.get(x.user_id) ?? null;
                 const marked = m?.status === 'marked' && m.marks !== null;
                 const shown = !!m?.released;
+                const who = x.full_name || 'the student';
+                const report: ReportData | null = marked && m ? {
+                  moduleNumber: a.module_number, title: a.title, task: null, totalMarks: o.total_marks, marks: m.marks!,
+                  feedback: m.feedback, strengths: m.strengths ?? [], improvements: m.improvements ?? [], report: m.report ?? null,
+                  fileName: x.file_name, submittedAt: x.submitted_at, approved: shown,
+                } : null;
                 return (
                   <tr key={x.user_id} data-testid="ai-sub-row" data-released={String(shown)}>
                     <td>
@@ -146,13 +160,15 @@ const AiSubmissions: React.FC<{ a: AdminAssignment; version: number; onChanged: 
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <SubmissionFileButton assignmentId={a.id} userId={x.user_id} onError={(msg) => onToast(msg, 'err')} />
-                        {marked && m && (
-                          <DownloadReportButton testId="ai-sub-pdf" data={{
-                            moduleNumber: a.module_number, title: a.title, task: null, totalMarks: o.total_marks, marks: m.marks!,
-                            feedback: m.feedback, strengths: m.strengths ?? [], improvements: m.improvements ?? [], report: m.report ?? null,
-                            fileName: x.file_name, submittedAt: x.submitted_at, approved: shown,
-                          }} />
+                        <span style={{ display: 'inline-flex', gap: 4 }}>
+                          <SubmissionFileButton assignmentId={a.id} userId={x.user_id} onError={(msg) => onToast(msg, 'err')} />
+                          <WordPreviewButton fileName={x.file_name} who={who} getUrl={async () => (await submissionFileUrl(a.id, x.user_id)).url} />
+                        </span>
+                        {report && (
+                          <span style={{ display: 'inline-flex', gap: 4 }}>
+                            <DownloadReportButton testId="ai-sub-pdf" data={report} />
+                            <ReportPreviewButton data={report} who={who} />
+                          </span>
                         )}
                         <Link className="btn btn-line btn-sm" to={`/admin/assignments/${encodeURIComponent(a.id)}/students/${x.user_id}`}>Review</Link>
                       </div>
