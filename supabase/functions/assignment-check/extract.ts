@@ -80,11 +80,37 @@ export function afterLabel(text: string, label: string): string | null {
   return null;
 }
 
-/** Does this table cell hold the template heading? (exact, the heading plus more words, or its first words) */
+/** Little words left out when headings are compared as sets of words ("Stages of product life cycle"). */
+const HEADING_STOPWORDS = new Set(['of', 'the', 'a', 'an', 'is', 'are', 'in', 'at', 'for', 'each', 'does', 'do']);
+/** Spellings that mean the same in a heading (after norm: apostrophes removed, lower case). */
+const HEADING_SYNONYMS: Record<string, string[]> = {
+  whats: ['what', 'is'], lifecycle: ['life', 'cycle'], plc: ['product', 'life', 'cycle'], pm: ['product', 'manager'], pms: ['product', 'manager'],
+  thought: ['think'], thoughts: ['think'], thinking: ['think'],
+};
+/** The content words of a heading, each in its singular form (stages → stage, thinks → think, managers → manager). */
+export function headingWords(s: string): Set<string> {
+  const out = new Set<string>();
+  for (const raw of wordsOf(s)) {
+    for (const w of HEADING_SYNONYMS[raw] ?? [raw]) {
+      if (HEADING_STOPWORDS.has(w)) continue;
+      out.add(w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+    }
+  }
+  return out;
+}
+
+/**
+ * Does this table cell hold the template heading? Exact, the heading plus more words, or its first words; or the
+ * same words in another order or form ("Product life cycle stage" = "Stages of product life cycle", "What is
+ * happening?" = "What's happening?"), possibly with a few more words.
+ */
 function headingMatches(cell: string, labelWords: string[]): boolean {
   const w = wordsOf(cell);
   if (!w.length) return false;
-  return startsWithWords(w, labelWords) || (startsWithWords(labelWords, w) && w.length >= Math.min(2, labelWords.length));
+  if (startsWithWords(w, labelWords) || (startsWithWords(labelWords, w) && w.length >= Math.min(2, labelWords.length))) return true;
+  const have = headingWords(cell);
+  const want = headingWords(labelWords.join(' '));
+  return want.size > 0 && have.size <= want.size + 3 && [...want].every((x) => have.has(x));
 }
 
 /** The cell matches the heading or one of its earlier wordings. */
@@ -110,6 +136,9 @@ function isReferencesHeading(text: string, matchWords: string[]): boolean {
 
 interface HeaderHit { block: number; row: number; colIdx: (number | null)[]; score: number; width: number }
 
+/** A heading-like cell: some text, at most 12 words. */
+const isShortHeading = (text: string): boolean => { const n = wordsOf(text).length; return n >= 1 && n <= 12; };
+
 /** The table row holding the most template headings (each heading in its own cell). */
 function findHeader(blocks: Block[], labels: string[][][]): HeaderHit | null {
   let best: HeaderHit | null = null;
@@ -127,6 +156,14 @@ function findHeader(blocks: Block[], labels: string[][][]): HeaderHit | null {
         colIdx.push(j >= 0 ? j : null);
       }
       const score = colIdx.filter((x) => x !== null).length;
+      // Headings reworded beyond recognition: when at least two headings are found in their own template
+      // positions and the table has exactly the template's columns, the other columns are taken by position
+      // (each must hold a short heading).
+      if (score >= 2 && score < labels.length && width === labels.length
+          && colIdx.every((j, k) => j === null || j === k)
+          && colIdx.every((j, k) => j !== null || (!used.has(k) && isShortHeading(grid[r][k]?.text ?? '')))) {
+        colIdx.forEach((j, k) => { if (j === null) colIdx[k] = k; });
+      }
       if (score >= 2 && (best === null || score > best.score)) best = { block: bi, row: r, colIdx, score, width };
     }
   }

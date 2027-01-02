@@ -1284,8 +1284,8 @@
 }
 
 /* ---- Live sessions ---- */
-.aiw .ls-tabs{display:inline-flex;gap:4px;background:rgba(255,255,255,.08);padding:5px;border-radius:999px;margin-bottom:20px}
-.aiw .ls-tabs button{padding:9px 18px;border-radius:999px;font-weight:600;font-size:14px;color:rgba(250,247,242,.8)}
+.aiw .ls-tabs{display:inline-flex;gap:4px;background:rgba(255,255,255,.08);padding:5px;border-radius:999px;margin-bottom:20px;max-width:100%;overflow-x:auto}
+.aiw .ls-tabs button{padding:9px 18px;border-radius:999px;font-weight:600;font-size:14px;color:rgba(250,247,242,.8);white-space:nowrap}
 .aiw .ls-tabs button.on{background:var(--cream);color:var(--ink)}
 .aiw .ls-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .aiw .ls-card{display:grid;grid-template-columns:84px 1fr auto;gap:20px;align-items:center;background:var(--cream);border-radius:20px;padding:18px 22px}

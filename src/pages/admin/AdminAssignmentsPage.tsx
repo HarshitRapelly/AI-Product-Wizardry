@@ -111,6 +111,7 @@ const AiSubmissions: React.FC<{ a: AdminAssignment; version: number; onChanged: 
   const students = useAdminData<AdminAssignmentStudent[]>(() => assignmentStudents(a.id), [a.id, version]);
   const ai = useAdminData<AiMarksOverview>(() => aiMarks(a.id), [a.id, version]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [q, setQ] = useState('');
   if (students.status !== 'ready' || ai.status !== 'ready') {
     const err = students.status === 'error' ? students : ai.status === 'error' ? ai : null;
     return <p className="muted" style={{ fontSize: 13.5, margin: '14px 0 0' }}>{err ? 'Could not load the submissions.' : 'Loading the submissions…'}</p>;
@@ -118,6 +119,10 @@ const AiSubmissions: React.FC<{ a: AdminAssignment; version: number; onChanged: 
   const o = ai.data;
   const byUser = new Map<string, AiMarkRow>(o.marks.map((m) => [m.user_id, m]));
   const rows = students.data.filter((x) => x.state === 'submitted' && x.submitted_at);
+  const needle = q.trim().toLowerCase().replace(/\s+/g, ' ');
+  const shownRows = needle
+    ? rows.filter((x) => [x.full_name, x.student_code, x.email].some((v) => (v ?? '').toLowerCase().replace(/\s+/g, ' ').includes(needle)))
+    : rows;
   const release = async (x: AdminAssignmentStudent, on: boolean) => {
     const name = x.full_name || 'the student';
     setBusy(x.user_id);
@@ -130,12 +135,25 @@ const AiSubmissions: React.FC<{ a: AdminAssignment; version: number; onChanged: 
   return (
     <div style={{ marginTop: 18 }} data-testid="ai-submissions" data-assignment={a.id}>
       <h3 style={{ fontSize: 16, margin: '0 0 8px' }}>Module {a.module_number} · submissions ({rows.length})</h3>
-      {rows.length === 0 ? <div className="empty">Nobody has submitted yet.</div> : (
+      {rows.length > 0 && (
+        <div className="adm-tools">
+          <label className="adm-search" htmlFor={`ai-sub-q-${a.id}`}>
+            <Icon name="search" size={16} />
+            <span className="sr-only">Search students who submitted</span>
+            <input id={`ai-sub-q-${a.id}`} type="search" value={q} onChange={(e) => setQ(e.target.value)}
+              placeholder="Search by student name, ID or email" autoComplete="off" data-testid="ai-sub-search" />
+          </label>
+          {needle && <span className="muted" role="status" style={{ fontSize: 13 }}>{shownRows.length} of {rows.length} shown</span>}
+        </div>
+      )}
+      {rows.length === 0 ? <div className="empty">Nobody has submitted yet.</div> : shownRows.length === 0 ? (
+        <div className="empty" data-testid="ai-sub-none">No student matches &ldquo;{q.trim()}&rdquo;.</div>
+      ) : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col">AI mark</th><th scope="col">Answer &amp; evaluation</th><th scope="col">Student sees marks</th></tr></thead>
             <tbody>
-              {rows.map((x) => {
+              {shownRows.map((x) => {
                 const m = byUser.get(x.user_id) ?? null;
                 const marked = m?.status === 'marked' && m.marks !== null;
                 const shown = !!m?.released;

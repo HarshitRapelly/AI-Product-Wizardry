@@ -30,13 +30,13 @@ do $$
 begin
   if not exists (select 1 from public.course_subtopics s where s.id = 'l0-program-introduction' and s.module_id = 1 and s.position = 1
                     and s.title = 'Program introduction' and s.quiz_id is null
-                    and s.body -> 0 ->> 'type' = 'slides' and jsonb_array_length(s.body -> 0 -> 'slides') = 24
+                    and s.body -> 0 ->> 'type' = 'slides' and jsonb_array_length(s.body -> 0 -> 'slides') = 22
                     and (select count(*) from jsonb_array_elements(s.body) b where b ->> 'type' = 'slides') = 1
                     and md5((select jsonb_agg(b order by k) from jsonb_array_elements(s.body) with ordinality e(b, k)
                               where b ->> 'type' <> 'slides')::text) = 'ffff5a71e383ca55bea993d235c80002') then
     raise exception 'FAIL A: Program introduction is not deck first + unchanged text';
   end if;
-  if (select count(*) from public.course_slide_images where subtopic_id = 'l0-program-introduction') <> 24
+  if (select count(*) from public.course_slide_images where subtopic_id = 'l0-program-introduction') <> 22
      or exists (select 1 from public.course_slide_images where subtopic_id = 'l0-program-introduction'
                  and (mime <> 'image/webp' or encode(sha256(decode(data, 'base64')), 'hex') <> sha256)) then
     raise exception 'FAIL A: Orientation slide images';
@@ -110,7 +110,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8076-0000000
 set local role authenticated;
 do $$
 begin
-  if (select count(*) from public.course_slide_images where subtopic_id = 'l0-program-introduction') <> 24
+  if (select count(*) from public.course_slide_images where subtopic_id = 'l0-program-introduction') <> 22
      or (select jsonb_array_length(body) from public.course_subtopics where id = 'l0-program-introduction') <> 20 then
     raise exception 'FAIL C: new student cannot read the Orientation deck and text';
   end if;
