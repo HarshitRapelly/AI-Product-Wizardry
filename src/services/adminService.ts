@@ -192,9 +192,11 @@ export interface AdminEvent {
   id: number; title: string; description: string | null; category: AdminEventCategory; start_at: string; end_at: string | null;
   location: string | null; learning_mode: 'online' | 'offline' | null; is_published: boolean; created_at: string; updated_at: string;
   all_day: boolean; module_number: number | null; kind: EventKind; meeting_url: string | null; seed_key: string | null;
+  /** Recording link (migration 20270102008000; missing before it). */
+  recording_url?: string | null;
 }
 export type AdminEventInput = Partial<Pick<AdminEvent, 'title' | 'description' | 'category' | 'start_at' | 'end_at' | 'all_day' |
-  'location' | 'meeting_url' | 'module_number' | 'is_published'>>;
+  'location' | 'meeting_url' | 'recording_url' | 'module_number' | 'is_published'>>;
 export const listEvents = (from?: Date | null, to?: Date | null) =>
   rpc<AdminEvent[]>('admin_list_events', { p_from: from ? from.toISOString() : null, p_to: to ? to.toISOString() : null });
 export const saveEvent = (id: number | null, input: AdminEventInput) => rpc<AdminEvent>('admin_save_event', { p_id: id, p_event: input });

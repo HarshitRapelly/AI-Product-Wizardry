@@ -10,7 +10,7 @@
 -- (Registering test students uses Student IDs; on staging run student_id_counter_restore_staging_only.sql after.)
 --
 -- Rules checked:
---   - Module 2 = 5 lessons so far (Topic 1 positions 1-3, Topic 2 positions 4-5), 35 + 25 + 18 + 37 + 35 intact slides (new decks, 30 Dec),
+--   - Module 2 = 5 lessons so far (Topic 1 positions 1-3, Topic 2 positions 4-5), 34 + 25 + 17 + 37 + 34 intact slides (new decks, 30 Dec; end QR slides removed 20270102007900),
 --     verbatim slide text;
 --   - each lesson has a 20-question quiz (Module 2, 80 %, 3 attempts, question order shuffled); students read the
 --     questions, never the keys;
@@ -82,10 +82,10 @@ begin
   if (select count(*) from public.course_subtopics where module_id = 2) <> 12 then
     raise exception 'FAIL: Module 1 changed';
   end if;
-  -- slides: 35 + 25 + 18 + 37 + 35 (new decks, 30 Dec), block matches images, images intact WebP
+  -- slides: 34 + 25 + 17 + 37 + 34 (new decks, 30 Dec; QR end slides removed 20270102007900), block matches images, images intact WebP
   if (select string_agg(s.id || ':' || (select count(*) from public.course_slide_images i where i.subtopic_id = s.id), ' ' order by s.position)
         from public.course_subtopics s where s.module_id = 3)
-     is distinct from 'm2-ansoff-matrix:35 m2-market-research-process:25 m2-primary-secondary-research:18 m2-market-sizing:37 m2-segmentation-targeting:35'
+     is distinct from 'm2-ansoff-matrix:34 m2-market-research-process:25 m2-primary-secondary-research:17 m2-market-sizing:37 m2-segmentation-targeting:34'
      or exists (select 1 from public.course_subtopics s where s.module_id = 3
                  and (s.body -> 0 ->> 'type' <> 'slides'
                       or jsonb_array_length(s.body -> 0 -> 'slides') <> (select count(*) from public.course_slide_images i where i.subtopic_id = s.id)))
@@ -166,7 +166,7 @@ begin
     raise exception 'FAIL: Module 2 not open for A after completing Module 1';
   end if;
   if (select count(*) from public.course_subtopics where module_id = 3) <> 5
-     or (select count(*) from public.course_slide_images where subtopic_id like 'm2-%') <> 150
+     or (select count(*) from public.course_slide_images where subtopic_id like 'm2-%') <> 147
      or (select count(*) from public.quiz_questions where quiz_id like 'm2-%-quiz') <> 100 then
     raise exception 'FAIL: A cannot read Module 2';
   end if;

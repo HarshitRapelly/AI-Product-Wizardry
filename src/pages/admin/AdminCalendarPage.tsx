@@ -396,27 +396,27 @@ export const AdminCalendarPage: React.FC = () => {
 
 interface EventForm {
   title: string; category: AdminEventCategory | ''; allDay: boolean; date: string; start: string; end: string;
-  location: string; meetingUrl: string; module: string; description: string; publish: boolean;
+  location: string; meetingUrl: string; recordingUrl: string; module: string; description: string; publish: boolean;
 }
-type FieldKey = 'title' | 'category' | 'date' | 'start' | 'end' | 'location' | 'meetingUrl' | 'module' | 'description';
+type FieldKey = 'title' | 'category' | 'date' | 'start' | 'end' | 'location' | 'meetingUrl' | 'recordingUrl' | 'module' | 'description';
 const FIELD_ID: Record<FieldKey, string> = {
   title: 'ev-title', category: 'ev-category', date: 'ev-date', start: 'ev-start', end: 'ev-end',
-  location: 'ev-location', meetingUrl: 'ev-url', module: 'ev-module', description: 'ev-description',
+  location: 'ev-location', meetingUrl: 'ev-url', recordingUrl: 'ev-recording', module: 'ev-module', description: 'ev-description',
 };
-const FIELD_ORDER: FieldKey[] = ['title', 'category', 'module', 'date', 'start', 'end', 'location', 'meetingUrl', 'description'];
+const FIELD_ORDER: FieldKey[] = ['title', 'category', 'module', 'date', 'start', 'end', 'location', 'meetingUrl', 'recordingUrl', 'description'];
 
 function initialForm(e: AdminEvent | null, preset?: AdminEventCategory, day?: string | null): EventForm {
   if (e) {
     return {
       title: e.title, category: e.category, allDay: e.all_day, date: istYmd(e.start_at),
       start: e.all_day ? '' : toIstInput(e.start_at), end: e.all_day ? '' : toIstInput(e.end_at),
-      location: e.location ?? '', meetingUrl: e.meeting_url ?? '', module: e.module_number === null ? '' : String(e.module_number),
+      location: e.location ?? '', meetingUrl: e.meeting_url ?? '', recordingUrl: e.recording_url ?? '', module: e.module_number === null ? '' : String(e.module_number),
       description: e.description ?? '', publish: e.is_published,
     };
   }
   return {
     title: '', category: preset ?? '', allDay: false, date: day ?? '', start: day ? `${day}T10:00` : '', end: '',
-    location: '', meetingUrl: '', module: '', description: '', publish: false,
+    location: '', meetingUrl: '', recordingUrl: '', module: '', description: '', publish: false,
   };
 }
 
@@ -435,6 +435,8 @@ function validate(f: EventForm): Partial<Record<FieldKey, string>> {
   }
   const url = f.meetingUrl.trim();
   if (url && (!HTTPS_RE.test(url) || url.length > 500)) err.meetingUrl = 'Links must start with https:// (no spaces).';
+  const rec = f.recordingUrl.trim();
+  if (rec && (!HTTPS_RE.test(rec) || rec.length > 500)) err.recordingUrl = 'Links must start with https:// (no spaces).';
   if (f.location.trim().length > 200) err.location = 'Keep the location to 200 characters or fewer.';
   if (f.description.trim().length > 2000) err.description = 'Keep the description to 2000 characters or fewer.';
   return err;
@@ -447,6 +449,7 @@ function buildInput(f: EventForm, init: EventForm, isNew: boolean): AdminEventIn
   const full: AdminEventInput = {
     title: f.title.trim(), category: f.category as AdminEventCategory, all_day: f.allDay, start_at: startAt, end_at: endAt,
     location: f.location.trim() || null, meeting_url: f.meetingUrl.trim() || null,
+    ...(f.recordingUrl.trim() ? { recording_url: f.recordingUrl.trim() } : {}),
     module_number: f.module === '' ? null : Number(f.module), description: f.description.trim() || null, is_published: f.publish,
   };
   if (isNew) return full;
@@ -465,6 +468,7 @@ function buildInput(f: EventForm, init: EventForm, isNew: boolean): AdminEventIn
   }
   if (f.location.trim() !== init.location.trim()) out.location = full.location;
   if (f.meetingUrl.trim() !== init.meetingUrl.trim()) out.meeting_url = full.meeting_url;
+  if (f.recordingUrl.trim() !== init.recordingUrl.trim()) out.recording_url = f.recordingUrl.trim() || null;
   if (f.module !== init.module) out.module_number = full.module_number;
   if (f.description.trim() !== init.description.trim()) out.description = full.description;
   if (f.publish !== init.publish) out.is_published = full.is_published;
@@ -477,6 +481,7 @@ function serverField(field: string | undefined, f: EventForm): FieldKey | null {
     case 'title': return 'title';
     case 'category': return 'category';
     case 'url': case 'meeting_url': return 'meetingUrl';
+    case 'recording_url': return 'recordingUrl';
     case 'end': case 'end_at': return 'end';
     case 'start_at': case 'all_day': return f.allDay ? 'date' : 'start';
     case 'location': return 'location';
@@ -651,6 +656,18 @@ const EventModal: React.FC<{
             <span className="hint" id="ev-url-hint">Must start with https://</span>
           </div>
         </div>
+
+        {(f.category === 'guest_lecture' || init.recordingUrl) && (
+          <div className={cls('recordingUrl')}>
+            <label htmlFor={FIELD_ID.recordingUrl}>Recording link <span style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</span></label>
+            <input id={FIELD_ID.recordingUrl} type="url" inputMode="url" value={f.recordingUrl} maxLength={500} onChange={(e) => set('recordingUrl', e.target.value)}
+              placeholder="https://" aria-invalid={!!errors.recordingUrl} aria-describedby={desc('recordingUrl', 'ev-recording-hint')} data-testid="ev-recording" />
+            {errText('recordingUrl')}
+            <span className="hint" id="ev-recording-hint">
+              YouTube (unlisted) or Google Drive link, starting with https://. After the lecture, students see it under Live sessions → Guest lecture recordings; until then they see &ldquo;Recording will be uploaded soon&rdquo;.
+            </span>
+          </div>
+        )}
 
         <div className={cls('description')}>
           <label htmlFor={FIELD_ID.description}>Description <span style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</span></label>

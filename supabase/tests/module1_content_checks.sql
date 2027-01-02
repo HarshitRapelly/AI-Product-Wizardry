@@ -6,7 +6,7 @@
 -- "ALL MODULE 1 CONTENT CHECKS PASSED" means every check passed.
 --
 -- module_id 1 = "Module 0", 2 = "Module 1". Rules checked:
---   - the four Topic 1 slide lessons (positions 1-4) and their 75 slide images are in place (slides updated 20261230007200) and intact;
+--   - the four Topic 1 slide lessons (positions 1-4) and their 73 slide images are in place (slides updated 20261230007200, end QR slides removed 20270102007900) and intact;
 --     later Module 1 lessons (reading page, Topic 2, …) are checked in module1_topic2_content_checks.sql;
 --   - students can read Module 1 lessons and slides only when Module 1 is open for them
 --     (release / per-student override / not suspended) AND they completed Module 0;
@@ -97,7 +97,7 @@ begin
     raise exception 'FAIL: slides blocks do not match the slide images';
   end if;
   if (select string_agg(n::text, ',' order by p) from (select s.position p, count(i.*) n from public.course_subtopics s
-        left join public.course_slide_images i on i.subtopic_id = s.id where s.module_id = 2 and s.position <= 4 group by s.position) x) <> '25,24,12,14' then
+        left join public.course_slide_images i on i.subtopic_id = s.id where s.module_id = 2 and s.position <= 4 group by s.position) x) <> '25,23,12,13' then
     raise exception 'FAIL: slide counts per lesson wrong';
   end if;
   if exists (select 1 from public.course_slide_images where mime <> 'image/webp' or encode(sha256(decode(data, 'base64')), 'hex') <> sha256) then
@@ -159,7 +159,7 @@ declare p record; l record;
 begin
   if (select count(*) from public.course_subtopics where module_id = 2) <> current_setting('aiw.m1_lessons')::int
      or (select count(*) from public.course_slide_images where subtopic_id not like 'l0-%') <> current_setting('aiw.m1_slides')::int
-     or current_setting('aiw.m1_slides')::int < 75 then
+     or current_setting('aiw.m1_slides')::int < 73 then
     raise exception 'FAIL: A cannot read Module 1 lessons and slides';
   end if;
   select * into p from public.my_module_progress() where module_id = 2;

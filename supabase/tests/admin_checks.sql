@@ -37,8 +37,9 @@ insert into private.admin_users (user_id, note) values ('00000000-0000-4000-8000
 -- ===========================================================================
 do $$
 begin
-  -- 34 milestones (1100) + 41 classes, guest lectures, holidays and breaks (20261201002400)
-  if (select count(*) from public.cohort_events where seed_key like 'programme:%') <> 75
+  -- 34 milestones (1100) + 41 classes, guest lectures, holidays and breaks (20261201002400), less the two
+  -- "No classes this week" entries of 11-12 Jan 2027 removed on 2 Jan 2027 (classes moved there)
+  if (select count(*) from public.cohort_events where seed_key like 'programme:%') <> 73
      or (select count(*) from public.cohort_events where seed_key like 'programme:%' and kind <> 'event') <> 34 then
     raise exception 'FAIL: programme calendar rows';
   end if;

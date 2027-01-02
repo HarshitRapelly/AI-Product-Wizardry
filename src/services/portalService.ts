@@ -94,6 +94,8 @@ export interface CohortEvent {
   kind?: 'event' | 'orientation' | 'module_start' | 'module_end' | 'assignment_due';
   /** Optional https link to join the session (set by an admin). */
   meetingUrl?: string | null;
+  /** Optional https link to the session's recording (set by an admin; migration 20270102008000). */
+  recordingUrl?: string | null;
   /** Temporary placeholder (src/data/demoEvents.ts), never a database row. */
   demo?: boolean;
 }
@@ -114,6 +116,7 @@ function parseEvent(v: unknown): CohortEvent | null {
   const mode = r.learning_mode === 'online' || r.learning_mode === 'offline' ? r.learning_mode : null;
   const kind = KINDS.has(String(r.kind)) ? (r.kind as CohortEvent['kind']) : 'event';
   const url = str(r.meeting_url);
+  const rec = str(r.recording_url);
   return {
     id, title, description: str(r.description), category: r.category as EventCategory, startAt,
     endAt: endAt && !Number.isNaN(endAt.getTime()) ? endAt : null, location: str(r.location), learningMode: mode,
@@ -122,11 +125,14 @@ function parseEvent(v: unknown): CohortEvent | null {
     ...(typeof r.module_number === 'number' ? { moduleNumber: r.module_number } : {}),
     kind,
     meetingUrl: url && /^https:\/\/\S+$/.test(url) ? url : null,
+    recordingUrl: rec && /^https:\/\/\S+$/.test(rec) ? rec : null,
   };
 }
 
 const KINDS = new Set(['event', 'orientation', 'module_start', 'module_end', 'assignment_due']);
 const EVENT_COLUMNS = 'id, title, description, category, start_at, end_at, location, learning_mode, all_day, module_number, kind, meeting_url';
+/** EVENT_COLUMNS plus the recording link (migration 20270102008000); a database without it falls back to EVENT_COLUMNS. */
+const RECORDING_EVENT_COLUMNS = `${EVENT_COLUMNS}, recording_url`;
 const LEGACY_EVENT_COLUMNS = 'id, title, description, category, start_at, end_at, location, learning_mode';
 const isMissingColumn = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === '42703' || /column .* does not exist/i.test(e.message ?? ''));
@@ -146,7 +152,8 @@ export function fetchEvents(from: Date, to: Date, mode: 'online' | 'offline' | n
       .order('start_at', { ascending: true })
       .limit(300);
     let legacy = false;
-    let { data, error } = await query(EVENT_COLUMNS);
+    let { data, error } = await query(RECORDING_EVENT_COLUMNS);
+    if (isMissingColumn(error)) ({ data, error } = await query(EVENT_COLUMNS));
     if (isMissingColumn(error)) {
       legacy = true;
       ({ data, error } = await query(LEGACY_EVENT_COLUMNS));

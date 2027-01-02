@@ -264,8 +264,39 @@ test('the table is found under the new heading "Stages of product life cycle" an
     assert.equal(x.table.found, true, first);
     assert.deepEqual(x.table.rows, [['Idea', 'a', 'b', 'c']], first);
   }
-  // A different first heading is still not accepted.
+  // A different first heading in the template's place (and three headings that match) is read by position (2 Jan 2027).
   const other = htmlToBlocks('<table><tr><td>Phases</td><td>What’s happening?</td><td>Engineer thinks</td><td>Product manager thinks</td></tr>'
     + '<tr><td>Idea</td><td>a</td><td>b</td><td>c</td></tr></table>')[0];
-  assert.equal(extractAnswer({ blocks: [p('Product Name: X'), other], rawText: 'x y', imageCount: 0 }, template).table.found, false);
+  const o = extractAnswer({ blocks: [p('Product Name: X'), other], rawText: 'x y', imageCount: 0 }, template);
+  assert.equal(o.table.found, true);
+  assert.deepEqual(o.table.rows, [['Idea', 'a', 'b', 'c']]);
+});
+
+test('regression (2 Jan 2027): reworded headings "Product life cycle stage" and "What is happening?" still find the table', () => {
+  const p = (text: string) => ({ kind: 'p' as const, text, list: false, heading: false, links: [] as string[] });
+  const row = '<tr><td>1. Idea and research</td><td>We study the problem.</td><td>Can I build a demo?</td><td>Is this a real problem?</td></tr>';
+  const body = (head: string) => htmlToBlocks(`<table><tr>${head}</tr>${row}</table>`)[0];
+  const read = (head: string) => extractAnswer({ blocks: [p('Product Name: X'), body(head)], rawText: 'x y', imageCount: 0 }, template);
+  // the student's file: every heading matches by its words
+  const x = read('<td>Product life cycle stage</td><td>What is happening?</td><td>Engineer thinks</td><td>Product manager thinks</td>');
+  assert.deepEqual(x.table.headingsFound, ['stage', 'happening', 'engineer', 'pm']);
+  assert.equal(x.table.found, true);
+  assert.deepEqual(x.table.rows, [['1. Idea and research', 'We study the problem.', 'Can I build a demo?', 'Is this a real problem?']]);
+  assert.match(x.text, /Stages of product life cycle: 1\. Idea and research/);
+  // other common wordings
+  for (const head of [
+    '<td>Product lifecycle stages</td><td>What’s happening</td><td>What the engineer thinks</td><td>What the PM thinks</td>',
+    '<td>Stage</td><td>What is happening at this stage?</td><td>Engineer’s thoughts</td><td>Product Manager’s thoughts</td>',
+    '<td>PLC stage</td><td>Description</td><td>Engineer thinks</td><td>Product manager thinks</td>',
+  ]) {
+    const y = read(head);
+    assert.equal(y.table.found, true, head);
+    assert.deepEqual(y.table.rows?.[0], ['1. Idea and research', 'We study the problem.', 'Can I build a demo?', 'Is this a real problem?'], head);
+  }
+  // still NOT a template table: only one heading matches, or the table does not have the template's four columns
+  assert.equal(read('<td>Stage</td><td>Notes</td><td>Engineer thinks</td><td>Thoughts</td>').table.found, false);
+  const three = htmlToBlocks('<table><tr><td>Stage</td><td>Engineer thinks</td><td>Product manager thinks</td></tr><tr><td>a</td><td>b</td><td>c</td></tr></table>')[0];
+  assert.equal(extractAnswer({ blocks: [p('Product Name: X'), three], rawText: 'x', imageCount: 0 }, template).table.found, false);
+  // columns in another order are not guessed by position
+  assert.equal(read('<td>Engineer thinks</td><td>Product manager thinks</td><td>Stage</td><td>Notes</td>').table.found, false);
 });
